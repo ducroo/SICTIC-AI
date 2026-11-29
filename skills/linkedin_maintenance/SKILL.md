@@ -1,6 +1,6 @@
 ---
 name: linkedin_maintenance
-description: Identify outstanding LinkedIn profiles, import manually retrieved JSON and diagnose registry/cache state. Use for the manual profile-retrieval workflow.
+description: Identify outstanding LinkedIn profiles, import manual JSON, diagnose cache state and migrate profile filenames with related dataset files and generated insights.
 ---
 
 # LinkedIn maintenance
@@ -18,10 +18,25 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
   then remove resolved registry identities. Provider error/not-found records
   update registry status. Invalid/unidentified entries or entries without a
   target are skipped; writes already completed can remain after a later error.
+  `publicIdentifier` takes precedence over URL/request fields. Stored filenames
+  use its slug, while the payload retains the original normalized ID. Filename
+  collisions and existing noncanonical filenames require separate migration;
+  imports do not rename or consolidate existing cache files implicitly.
 - `diagnose`: report registry entries and missing/cached datasets without fetching
   profiles or writing changes.
+- `migrate`: preview portable filename migration; `--apply --plan PATH` applies
+  the unchanged saved preview with backups. Read [the migration workflow](references/migration.md)
+  before using it. Keep the newest same-identity JSON by file modification time,
+  rename related source filenames, remove matching generated insights and preserve
+  manual insights for review. Conflicts block apply; there is no scraping.
+- `retry --linkedin-ids`: explicitly reset only the named failed requests for
+  a later resolver pass. This command makes no external requests. Collection
+  failures retain their known run ID; other failures receive a fresh attempt
+  budget. Unknown IDs, open requests and confirmed missing profiles are rejected
+  before any changes. Prior run journals are retained.
 
-`lib.people.linkedin.maintenance` owns import and diagnostic behavior. These
+`lib.people.linkedin.maintenance` owns import and diagnostic behavior;
+`lib.people.linkedin.migration` owns migration planning and application. These
 operations do not generate person profiles or edit the manual roster. There is
 no harness command or bulk-refresh registration.
 
@@ -31,10 +46,14 @@ no harness command or bulk-refresh registration.
 conda run -n sictic-env python -m skills.linkedin_maintenance missing
 conda run -n sictic-env python -m skills.linkedin_maintenance import profiles.json --dataset sictic-members
 conda run -n sictic-env python -m skills.linkedin_maintenance diagnose
+conda run -n sictic-env python -m skills.linkedin_maintenance migrate
+conda run -n sictic-env python -m skills.linkedin_maintenance migrate --apply --plan /path/to/preview.json
+conda run -n sictic-env python -m skills.linkedin_maintenance retry --linkedin-ids jane-doe,john-doe
 ```
 
 ## References
 
 - [Workflow adapter](maintenance.py), [CLI](__main__.py)
 - [Shared import and diagnostics](../../lib/people/linkedin/maintenance.py)
+- [Migration workflow](references/migration.md), [implementation](../../lib/people/linkedin/migration.py)
 - [LinkedIn persistence contracts](../standards_and_architecture/SKILL.md#linkedin-retrieval-and-persistence)

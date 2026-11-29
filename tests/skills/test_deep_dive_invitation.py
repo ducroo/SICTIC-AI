@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 import importlib
+import json
 from email.utils import getaddresses
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -97,6 +99,10 @@ async def test_deep_dive_invitation_renders_review_only_draft(
     monkeypatch.setattr(module, "expert_search", fake_expert_search)
     monkeypatch.setattr(module, "member_preferences", lambda *_args: members)
     monkeypatch.setattr(module, "llm_model", lambda: "ollama/test_model:1b")
+    generate = AsyncMock(return_value={
+        "additional_actions": [], "additional_information": [],
+    })
+    monkeypatch.setattr(module, "generate_json", generate)
 
     [insight] = await deep_dive_invitation(
         "Example Startup",
@@ -133,6 +139,16 @@ async def test_deep_dive_invitation_renders_review_only_draft(
     assert "To:  \njane@startup.ch,  \n\nCc:" in email
     assert "Member preference opt-outs excluded from expert search: 1" in content
     assert "Interested investors with an email in Cc: 1" in content
+    generate.assert_awaited_once()
+    review_input = json.loads(generate.call_args.args[0].split("Review input (JSON):\n", 1)[1])
+    assert "reason 0" in review_input["expert_ranking"]
+    assert len(review_input["selected_bcc_experts"]) == 10
+    assert review_input["selected_bcc_experts"][0]["member_preferences"] == {
+        "deep_dive_invitation": "standard",
+    }
+    assert review_input["reconciled_contacts"][1]["person"]["member_preferences"] == {
+        "deep_dive_invitation": "none",
+    }
 
 
 @pytest.mark.parametrize("label", ["To", "Cc", "Bcc"])

@@ -20,6 +20,11 @@ Read the roster and files under its `person-profile` insight directory. Read
 track records from `datasets/track-record/<linkedin-id>.md` in the same dataset;
 save the combined result under `insights/investor-profile/<linkedin-id>-<model>.md`.
 Use configured dataset locations for these paths.
+The `<linkedin-id>` filename component is `slugify` of the canonical roster ID;
+the original ID remains in profile metadata and returned person associations.
+Use shared person-profile filename ownership and metadata checks, including for
+the read-only selector. Preserve all source model variants and reject filename
+collisions rather than treating a filename slug as the actual LinkedIn handle.
 
 Direct composition requires the existing roster and person-profile directory.
 It does not refresh these inputs. Bulk refresh declares `person-profile` as

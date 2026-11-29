@@ -25,3 +25,9 @@ def test_slugify_empty():
     """Test handling of empty or None inputs."""
     assert slugify("") == ""
     assert slugify(None) == ""
+
+
+@pytest.mark.parametrize("value", ["eloïse-casartelli", "elo%C3%AFse-casartelli", "eloi\u0308se-casartelli"])
+def test_slugify_decodes_before_ascii_normalization(value):
+    assert slugify(value) == "eloise-casartelli"
+    assert slugify(value).isascii()

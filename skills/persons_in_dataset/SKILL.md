@@ -15,6 +15,8 @@ supported people are found. Its async `persons_in_dataset_as_person_objects`
 adapter shares the workflow and returns `list[Person]`, retaining gathered
 evidence in memory when discovery runs. Stored tables retain the three columns
 `full-name`, `linkedin-id`, and `email-addresses`.
+Roster LinkedIn IDs preserve the original handle through the shared Unicode-aware
+parser. Slugification applies to stored filenames, not to roster identity cells.
 
 Generated files use the configured model's normal InsightFile suffix. Their
 introductory reminder contains the actual generated and manual filenames:
@@ -64,6 +66,12 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    Resolve candidate LinkedIn IDs through the existing cache and registry.
    Expected acquisition errors are logged and mark newly generated rosters
    incomplete; successful enrichment and outstanding registry requests are retained.
+   The shared acquisition coordinator serializes paid submissions and result
+   collection across threads and processes, while waits occur outside its lock.
+   Definite transient failures receive bounded, persisted retries on later resolver
+   passes; historical failures without diagnostics are not automatically retried.
+   Actor success without usable profile results is a retrieval failure, not
+   confirmed absence. See the shared LinkedIn retrieval contract for diagnostics.
 7. Synchronize acquired profiles and retrieve a small supplementary set of team
    chunks. Condense structured LinkedIn employment history locally; no preliminary
    person-profile generation is performed.

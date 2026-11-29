@@ -52,3 +52,14 @@ def test_registry_can_find_identity_stored_under_legacy_name_key(tmp_path):
     assert key == "schulerp"
     assert entry["linkedin_id"] == "schulerp"
     assert entry["status"] == "open"
+
+
+def test_registration_without_status_preserves_active_run_and_retry_metadata(tmp_path):
+    registry = LinkedInRegistry(tmp_path / "registry.json")
+    registry.upsert("jane", dataset="one", full_name="Jane", linkedin_id="jane", status="active-run")
+    registry.update(lambda entries: entries["jane"].update(attempt_count=2))
+    registry.upsert("jane", dataset="two", full_name="Jane", linkedin_id="jane")
+    assert registry.load()["jane"] == {
+        "datasets": ["one", "two"], "full_name": "Jane", "linkedin_id": "jane",
+        "status": "active-run", "attempt_count": 2,
+    }

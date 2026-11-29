@@ -5,6 +5,11 @@ from typing import List
 from lib.insights import InsightFile, InsightResult, strip_model_tag
 from lib.infrastructure.logging import get_logger
 from lib.people.model import Person
+from lib.people.linkedin import extract_linkedin_id
+from lib.people.profiles import (
+    persons_by_profile_slug, read_person_profile, validate_profile_destination,
+    validate_profile_identity,
+)
 from lib.slugify import slugify
 from lib.storage import get_storage
 from lib.datasets.paths import dataset_insights_path, dataset_raw_path
@@ -55,6 +60,7 @@ async def _investor_profile_result(
     from lib.people.discovery import persons_in_dataset
 
     members = persons_in_dataset(dataset_slug)
+    owners = persons_by_profile_slug(person for person in members if person.linkedin_id)
     if names is None:
         selected_members = members
     else:
@@ -71,7 +77,8 @@ async def _investor_profile_result(
     filenames = [
         filename
         for filename in storage.list(person_profile_dir, suffix=".md")
-        if strip_model_tag(filename) in member_ids
+        if strip_model_tag(filename) in owners
+        and owners[strip_model_tag(filename)].linkedin_id in member_ids
     ]
     written = 0
     unchanged = 0
@@ -82,15 +89,17 @@ async def _investor_profile_result(
 
     for filename in filenames:
         stem = PurePosixPath(filename).stem
-        linkedin_id = strip_model_tag(filename)
-        if not linkedin_id or linkedin_id == stem:
+        file_identifier = strip_model_tag(filename)
+        if not file_identifier or file_identifier == stem:
             logger.warning(f"[{dataset_slug}] Skipping malformed person profile filename: {filename}")
             skipped += 1
             continue
 
         source_path = f"{person_profile_dir}/{filename}"
-        track_record_path = f"{track_record_dir}/{linkedin_id}.md"
-        source_model = stem[len(linkedin_id) + 1 :]
+        person = owners[file_identifier]
+        linkedin_id = person.linkedin_id
+        track_record_path = f"{track_record_dir}/{slugify(linkedin_id)}.md"
+        source_model = stem[len(file_identifier) + 1 :]
         insight = InsightFile(
             dataset=dataset_slug,
             skill="investor_profile",
@@ -102,6 +111,8 @@ async def _investor_profile_result(
 
         try:
             person_profile_content = storage.read_text(source_path)
+            validate_profile_identity(person, person_profile_content, path=source_path)
+            validate_profile_destination(person, insight)
             track_record_content = (
                 storage.read_text(track_record_path)
                 if storage.exists(track_record_path)
@@ -174,9 +185,10 @@ def read_investor_profiles(
     from lib.people.discovery import persons_in_dataset
 
     discovered = persons_in_dataset(dataset_slug)
+    persons_by_profile_slug(person for person in discovered if person.linkedin_id)
     results: dict[str, str] = {}
     for name in names:
-        matched = Person(full_name=name, linkedin_id=slugify(name)).find_best_match(discovered)
+        matched = Person(full_name=name, linkedin_id=extract_linkedin_id(name)).find_best_match(discovered)
         if matched is None:
             matched = Person(full_name=name).find_best_match(discovered)
         if matched is None or not matched.linkedin_id:
@@ -193,6 +205,6 @@ def read_investor_profiles(
         if selected is None:
             logger.warning(f"[{dataset_slug}] No investor profile found for '{name}'.")
             continue
-        results[name] = selected.content()
+        results[name] = read_person_profile(matched, selected)
 
     return results

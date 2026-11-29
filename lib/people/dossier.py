@@ -23,6 +23,7 @@ from lib.storage import get_storage
 logger = get_logger(__name__)
 
 MAX_FULL_DOCUMENT_CHARACTERS = 20_000
+DOSSIER_RETRIEVAL_VERSION = 2
 _PERSONAL_DOCUMENT_PATTERNS = (
     re.compile(r"\bcvs?\b"),
     re.compile(r"\bcurriculum vitae\b"),
@@ -114,6 +115,13 @@ def _without_diacritics(text: str) -> str:
     )
 
 
+def _identifier_in_filename(filename: str, identifier_slug: str | None) -> bool:
+    if not identifier_slug:
+        return False
+    stem = PurePath(filename.replace("\\", "/")).stem
+    return slugify(stem) == identifier_slug
+
+
 def _identity_filter(dataset_name: str, name: str, person: Person | None):
     roster = persons_in_dataset(dataset_name)
     matches = person.find_matches(roster) if person is not None else []
@@ -143,19 +151,32 @@ def _identity_filter(dataset_name: str, name: str, person: Person | None):
     # Personal filenames can omit accents. Use only an unambiguous full name.
     folded_names = tuple(_without_diacritics(candidate_name) for candidate_name in names)
     folded_tokens = _name_tokens(folded_names[index])
+    unique_phrases = _unique_name_phrases(folded_names, min_letters)[index]
     filename_pattern = None
     if len(folded_tokens) >= 2:
-        unique_phrases = _unique_name_phrases(folded_names, min_letters)[index]
         filename_pattern = _phrase_pattern(unique_phrases & {" ".join(folded_tokens)})
-    return target, _phrase_pattern(phrases), filename_pattern
+    identifier_slug = slugify(target.identifier)
+    # The filename must belong to exactly one roster row. This also protects
+    # name-only identities whose accent variants collapse to the same slug.
+    name_only_ambiguous = (
+        not target.linkedin_id and not target.email_addresses
+        and " ".join(folded_tokens) not in unique_phrases
+    )
+    if not identifier_slug or name_only_ambiguous or any(
+        other != index and slugify(candidate.identifier) == identifier_slug
+        for other, candidate in enumerate(roster)
+    ):
+        identifier_slug = None
+    return target, _phrase_pattern(phrases), filename_pattern, identifier_slug
 
 
-def _scan_person_chunks(dataset_name: str, target: Person, pattern, filename_pattern) -> list[Chunk]:
+def _scan_person_chunks(dataset_name: str, target: Person, pattern, filename_pattern, identifier_slug) -> list[Chunk]:
     emails = set(target.email_addresses)
     selected = {}
     for chunk in iter_parsed_chunks(dataset_name):
         filename = PurePath(chunk.document_name.replace("\\", "/")).name
-        if (_matches_phrase(pattern, filename) or _matches_phrase(pattern, chunk.text)
+        if (_identifier_in_filename(filename, identifier_slug)
+                or _matches_phrase(pattern, filename) or _matches_phrase(pattern, chunk.text)
                 or emails.intersection(extract_email_addresses(chunk.text))
                 or (target.linkedin_id and target.linkedin_id in extract_linkedin_ids(chunk.text))
                 or (filename_pattern is not None
@@ -173,9 +194,11 @@ async def get_filtered_chunks(
     query is retained for compatibility; selection is now lexical, not semantic.
     As before, synchronization errors propagate rather than implying no evidence.
     """
-    target, pattern, filename_pattern = _identity_filter(dataset_name, name, person)
+    target, pattern, filename_pattern, identifier_slug = _identity_filter(dataset_name, name, person)
     await sync_datasets([slugify(dataset_name)], raise_on_error=True)
-    return await asyncio.to_thread(_scan_person_chunks, dataset_name, target, pattern, filename_pattern)
+    return await asyncio.to_thread(
+        _scan_person_chunks, dataset_name, target, pattern, filename_pattern, identifier_slug,
+    )
 
 
 async def build_person_dossier(
@@ -192,7 +215,7 @@ async def build_person_dossier(
     dossier: List[Chunk] = []
     mentions: List[Chunk] = []
     
-    _, pattern, _ = _identity_filter(dataset_name, person_name, person)
+    _, pattern, _, identifier_slug = _identity_filter(dataset_name, person_name, person)
     filtered_chunks = await get_filtered_chunks(dataset_name, person_name, query, person=person)
     
     if not filtered_chunks:
@@ -218,7 +241,8 @@ async def build_person_dossier(
             continue
             
         should_expand = (
-            _matches_phrase(pattern, PurePath(doc_name.replace("\\", "/")).name)
+            _identifier_in_filename(doc_name, identifier_slug)
+            or _matches_phrase(pattern, PurePath(doc_name.replace("\\", "/")).name)
             or is_personal_document(doc_name)
         )
         # Chunks retain the original document name. Resolve its parsed path

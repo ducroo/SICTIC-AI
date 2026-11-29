@@ -3,8 +3,50 @@ from unittest.mock import patch
 import pytest
 
 from lib.people.model import Person
+from lib.insights import InsightFile
 from lib.storage import get_storage
-from skills.investor_profile.investor_profile import investor_profile
+from skills.investor_profile.investor_profile import investor_profile, read_investor_profiles
+
+
+@pytest.mark.asyncio
+async def test_unicode_investor_composition_preserves_identity_and_all_model_variants(mock_env):
+    storage = get_storage()
+    person = Person(full_name="Eloïse", linkedin_id="eloïse")
+    content = "Full-name: Eloïse\nlinkedin-id: eloïse\nEmail-addresses: \n\nBiography"
+    for model in ["gemma4-31b-nvfp4", "qwen3-8b"]:
+        source = InsightFile("sictic-members", "person_profile", model, identifier=person.identifier, subdir=True)
+        source.save(content)
+    storage.write_text("storage/community/sictic-members/datasets/track-record/eloise.md", "Investment history")
+    with patch("lib.people.discovery.persons_in_dataset", return_value=[person]):
+        result = await investor_profile()
+        selected = read_investor_profiles("sictic-members", ["eloïse"])
+    assert len(result) == 2
+    assert all(profile.identifier == "eloïse" for profile in result)
+    assert all(profile.filename.startswith("eloise-") for profile in result)
+    assert all("Investment history" in profile.content() for profile in result)
+    assert "linkedin-id: eloïse" in selected["eloïse"]
+
+
+@pytest.mark.parametrize("reference", ["eloïse", "https://linkedin.com/in/elo%C3%AFse/"])
+def test_read_investor_profile_resolves_original_handle_and_preserves_manual_precedence(mock_env, reference):
+    person = Person(full_name="Different display name", linkedin_id="eloïse")
+    for model, body in [("manual", "Edited manual"), ("qwen3-8b", "Generated")]:
+        InsightFile("sictic-members", "investor_profile", model, identifier="eloïse", subdir=True).save(body)
+    with patch("lib.people.discovery.persons_in_dataset", return_value=[person]):
+        assert read_investor_profiles("sictic-members", [reference]) == {reference: "Edited manual"}
+
+
+@pytest.mark.asyncio
+async def test_investor_rejects_source_profile_metadata_for_another_handle(mock_env):
+    person = Person(linkedin_id="clément")
+    source = InsightFile("sictic-members", "person_profile", "manual", identifier="clement", subdir=True)
+    source.save("Full-name: Other\nlinkedin-id: clement\nEmail-addresses: \n\nOther person's biography")
+    with patch("lib.people.discovery.persons_in_dataset", return_value=[person]):
+        with pytest.raises(RuntimeError, match="identity conflict"):
+            await investor_profile()
+    assert not get_storage().exists(
+        "storage/community/sictic-members/insights/investor-profile/clement-manual.md"
+    )
 
 
 @pytest.mark.asyncio

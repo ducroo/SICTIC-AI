@@ -12,8 +12,11 @@ from lib.people.linkedin.errors import is_acquisition_unavailable
 from lib.infrastructure.errors import InfrastructureError
 from lib.infrastructure.logging import get_logger
 from lib.people.discovery import persons_in_dataset
-from lib.people.dossier import build_person_dossier
+from lib.people.dossier import DOSSIER_RETRIEVAL_VERSION, build_person_dossier
 from lib.people.model import Person
+from lib.people.profiles import (
+    persons_by_profile_slug, validate_profile_identity, validate_profile_destination,
+)
 from lib.slugify import slugify
 from lib.infrastructure.configuration import get_env_var
 from lib.datasets.ingestion import sync_datasets
@@ -50,6 +53,7 @@ def _profile_has_metadata_header(content: str) -> bool:
 
 
 def _ensure_profile_metadata_header(person: Person, content: str) -> str:
+    validate_profile_identity(person, content)
     if _profile_has_metadata_header(content):
         return content
     return _profile_metadata_header(person) + content.lstrip()
@@ -97,6 +101,8 @@ async def _person_profile_result(
         logger.warning(f"[{dataset_slug}] No persons discovered or requested.")
         return _PersonProfileResult(persons=[], insights=[])
 
+    persons_by_profile_slug([*discovered_persons, *target_persons])
+
     # 2. Batch Resolution
     logger.info(f"[{dataset_slug}] Resolving profiles for {len(target_persons)} entities...")
     linkedin_resolver = LinkedInResolver(dataset_slug)
@@ -113,6 +119,7 @@ async def _person_profile_result(
         acquisition_incomplete = True
         # The resolver attaches successful retrievals before raising.
         all_profiles_raw = target_persons
+    persons_by_profile_slug([*discovered_persons, *all_profiles_raw])
     await sync_datasets([dataset_slug], raise_on_error=True)
 
     # De-duplicate the resolved profiles using Person entity resolution
@@ -231,6 +238,7 @@ async def _generate_single_profile(
         {
             "include_dataset_context": include_dataset_context,
             "dossier": load_repository_config("people", "dossier") if include_dataset_context else None,
+            **({"dossier_version": DOSSIER_RETRIEVAL_VERSION} if include_dataset_context else {}),
             "roster": [
                 (p.full_name, p.linkedin_id, p.email_addresses)
                 for p in persons_in_dataset(dataset_slug)
@@ -245,6 +253,7 @@ async def _generate_single_profile(
         subdir=True,
         config_key=effective_config_key,
     )
+    validate_profile_destination(person, insight)
     reusable = insight.find(selection="reusable")
     if reusable:
         person.person_profile_markdown = _ensure_profile_metadata_header(
@@ -296,6 +305,7 @@ async def _generate_single_profile(
     profile_output = _ensure_profile_metadata_header(person, profile_output)
 
     # Save and update object
+    validate_profile_destination(person, insight)
     insight.save(profile_output)
     person.person_profile_markdown = profile_output
     logger.info(

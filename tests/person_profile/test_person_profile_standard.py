@@ -49,6 +49,8 @@ async def test_standard_profile_reads_roster_and_enriches_without_discovery(loca
     )
     assert [person.full_name for person in people] == ["Jane Doe", "Ann Advisor"]
     assert all(person.person_profile_markdown.startswith("Full-name:") for person in people)
+
+
     assert module.LinkedInResolver.return_value.get_profiles.call_count == 1
     assert module.generate_markdown.await_count == 2
     assert all("cv.pdf" in call.args[0] for call in module.generate_markdown.await_args_list)
@@ -59,6 +61,66 @@ async def test_standard_profile_reads_roster_and_enriches_without_discovery(loca
     )
     module.discovery_test_module.reconcile_people.assert_not_awaited()
     assert module.generate_markdown.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_enrichment_cannot_introduce_a_filename_collision_before_parallel_generation(local_profiles):
+    def enrich(people):
+        for person, identifier in zip(people, ["clement", "clément"]):
+            person.linkedin_id = identifier
+        return people
+
+    local_profiles.LinkedInResolver.return_value.get_profiles.side_effect = enrich
+    with pytest.raises(ValueError, match="collision"):
+        await local_profiles.person_profile_as_person_objects("acme")
+    local_profiles.generate_markdown.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_identifier_named_document_is_attached_to_person_dossier_and_prompt(local_profiles, monkeypatch):
+    from lib.people import dossier
+    from lib.datasets.source import parsed_filepath
+
+    module = local_profiles
+    filename = "track-record/account-123.md"
+    full_text = "Complete investment history, including details absent from individual chunks."
+    InsightFile("acme", "persons_in_dataset", "manual").save(
+        "| full-name | linkedin-id |\n|---|---|\n| Eloïse Casartelli | account-123 |\n"
+    )
+    chunk = Chunk(chunk_id="account-page", document_name=filename, page_number=1,
+                  last_modified=0.0, text="Unnamed investment history.", score=1.0)
+    monkeypatch.setattr(dossier, "sync_datasets", AsyncMock())
+    monkeypatch.setattr(dossier, "iter_parsed_chunks", lambda _: [chunk])
+    monkeypatch.setattr(module, "build_person_dossier", dossier.build_person_dossier)
+    location = dataset_location_for_domain("acme", "startups")
+    get_storage().write_text(parsed_filepath(location.parsed_rel, filename), full_text)
+
+    people = await module.person_profile_as_person_objects("acme")
+
+    assert len(people) == 1
+    assert [doc.text for doc in people[0].dossier] == [full_text]
+    assert people[0].dossier[0].document_name == filename
+    assert people[0].dossier[0].page_number == "all"
+    assert people[0].mentions == []
+    assert full_text in module.generate_markdown.await_args.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("include_context,expected_calls", [(True, 2), (False, 1)])
+async def test_retrieval_version_refreshes_only_profiles_using_dataset_context(local_profiles, monkeypatch, include_context, expected_calls):
+    module = local_profiles
+    monkeypatch.setattr(module, "DOSSIER_RETRIEVAL_VERSION", 1)
+    original = await module._generate_single_profile(
+        "acme", Person(full_name="Jane Doe", linkedin_profile={"headline": "Biography"}),
+        include_dataset_context=include_context,
+    )
+    monkeypatch.setattr(module, "DOSSIER_RETRIEVAL_VERSION", 2)
+    refreshed = await module._generate_single_profile(
+        "acme", Person(full_name="Jane Doe", linkedin_profile={"headline": "Biography"}),
+        include_dataset_context=include_context,
+    )
+    assert original.path == refreshed.path
+    assert module.generate_markdown.await_count == expected_calls
 
 
 @pytest.mark.asyncio

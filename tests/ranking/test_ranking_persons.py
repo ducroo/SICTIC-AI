@@ -37,6 +37,43 @@ def test_resolve_members_reports_unknown_requested_candidate():
         _resolve_members(MEMBERS, candidates=["Missing Member"], optout=None)
 
 
+@pytest.mark.parametrize("reference", ["eloïse", "https://linkedin.com/in/elo%C3%AFse/"])
+def test_ranking_filters_use_original_handle(reference):
+    person = Person(full_name="Unrelated display name", linkedin_id="eloïse")
+    assert _resolve_members([person], candidates=[reference], optout=None) == [person]
+    assert _resolve_members([person], candidates=None, optout=[reference]) == []
+
+
+@pytest.mark.asyncio
+async def test_ranking_reads_slug_filename_but_returns_canonical_id(mock_env, mocker):
+    person = Person(full_name="Eloïse", linkedin_id="eloïse")
+    mocker.patch("skills.ranking.ranking_persons.persons_in_dataset", return_value=[person])
+
+    class Profile:
+        identifier = "eloise"
+        path = "investor-profile/eloise-manual.md"
+
+        def content(self):
+            return "Full-name: Eloïse\nlinkedin-id: eloïse\nEmail-addresses: \n\nProfile"
+
+    mocker.patch("skills.ranking.ranking_persons.select_insights", return_value=[Profile()])
+    item = {"id": "eloïse", "text": "Profile", "rank": 1, "rationale": "Strong fit"}
+    ranker = mocker.patch("skills.ranking.ranking_persons.ranking_top_k", return_value=([item], 1))
+    mocker.patch("skills.ranking.ranking_persons.ranking_rationale", return_value=[item])
+    rows = await rank_person_rows()
+    assert list(ranker.await_args.kwargs["all_profiles"]) == ["eloïse"]
+    assert rows[0]["linkedin_id"] == "eloïse"
+
+
+@pytest.mark.asyncio
+async def test_ranking_rejects_ambiguous_filename_even_when_one_owner_is_excluded(mock_env, mocker):
+    mocker.patch("skills.ranking.ranking_persons.persons_in_dataset", return_value=[
+        Person(linkedin_id="clement"), Person(linkedin_id="clément"),
+    ])
+    with pytest.raises(ValueError, match="collision"):
+        await rank_person_rows(candidates=["clément"])
+
+
 @pytest.mark.asyncio
 async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, mocker):
     mocker.patch(

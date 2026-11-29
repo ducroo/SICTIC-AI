@@ -12,16 +12,16 @@ from lib.infrastructure.errors import InfrastructureError, InfrastructureErrorKi
 from lib.infrastructure.logging import get_logger
 from lib.people.linkedin.identity import (
     extract_linkedin_id,
-    linkedin_profile_not_found,
     profile_full_name,
     profile_linkedin_id,
     sanitize_name,
 )
+from lib.people.linkedin.acquisition import (
+    LINKEDIN_PROFILE_ACTOR, LinkedInAcquisitionCoordinator, acquisition_lock,
+)
 from lib.people.linkedin.registry import (
-    KNOWN_STATUSES,
     STATUS_FAILED,
     STATUS_NOT_FOUND,
-    STATUS_OPEN,
     LinkedInRegistry,
 )
 from lib.people.linkedin.store import LinkedInProfileStore
@@ -29,8 +29,6 @@ from lib.people.model import Person, extract_email_addresses
 from lib.storage import get_storage
 
 logger = get_logger(__name__)
-LINKEDIN_PROFILE_ACTOR = "dev_fusion/Linkedin-Profile-Scraper"
-_TERMINAL_RUN_STATUSES = {"SUCCEEDED", "FAILED", "TIMED-OUT", "ABORTED"}
 
 
 def find_cached_person(
@@ -142,45 +140,6 @@ class LinkedInResolver:
     def _payload_linkedin_id(payload: dict) -> str:
         return profile_linkedin_id(payload)
 
-    def _reconcile_run(
-        self,
-        apify: ApifyAdapter,
-        run_id: str,
-        entries: dict[str, dict],
-        payloads: list[dict],
-    ) -> None:
-        run_entries = {
-            key: entry
-            for key, entry in entries.items()
-            if entry.get("status") == run_id
-        }
-        resolved: set[str] = set()
-        not_found: set[str] = set()
-        failed: set[str] = set()
-        for payload in payloads:
-            linkedin_id = self._payload_linkedin_id(payload)
-            if linkedin_id not in run_entries:
-                continue
-            if linkedin_profile_not_found(payload):
-                not_found.add(linkedin_id)
-                continue
-            if payload.get("error"):
-                failed.add(linkedin_id)
-                continue
-            stored_id = self._store_profile(
-                payload,
-                list(run_entries[linkedin_id].get("datasets", [])),
-            )
-            if stored_id:
-                resolved.add(linkedin_id)
-
-        for linkedin_id in resolved:
-            self.registry.remove_identity(linkedin_id)
-        self.registry.set_status(sorted(not_found), STATUS_NOT_FOUND)
-        failed.update(set(run_entries) - resolved - not_found)
-        self.registry.set_status(sorted(failed), STATUS_FAILED)
-        apify.delete_run(run_id)
-
     def resolve_pending_profiles(self) -> None:
         """Resume this dataset's registered requests through one resolver pass.
 
@@ -214,102 +173,29 @@ class LinkedInResolver:
         ]
 
     def _process_outstanding_profiles(self, *, submit_open: bool = True) -> None:
-        entries = self.registry.load()
-        open_ids = sorted(
-            entry["linkedin_id"]
-            for entry in entries.values()
-            if submit_open and entry.get("status") == STATUS_OPEN and entry.get("linkedin_id")
-        )
-        run_ids = {
-            str(entry.get("status"))
-            for entry in entries.values()
-            if entry.get("status") not in KNOWN_STATUSES
-            and (submit_open or self.dataset_name in entry.get("datasets", []))
-        }
-        if not open_ids and not run_ids:
-            return
-        try:
-            apify = self._apify_factory()
-        except Exception as error:
-            logger.error("Could not initialize Apify: %s", error)
-            self.registry.set_status(open_ids, STATUS_FAILED)
-            return
-
-        if open_ids:
-            urls = [
-                f"https://www.linkedin.com/in/{linkedin_id}/"
-                for linkedin_id in open_ids
-            ]
-            logger.info("Submitting LinkedIn batch for %d profiles", len(urls))
-            try:
-                new_run_id = apify.start_actor(
-                    actor_id=LINKEDIN_PROFILE_ACTOR,
-                    run_input={"profileUrls": urls},
-                )
-            except Exception as error:
-                logger.error("Apify refused LinkedIn batch: %s", error)
-                self.registry.set_status(open_ids, STATUS_FAILED)
-                return
-            self.registry.set_status(open_ids, new_run_id)
-            run_ids.add(new_run_id)
-            try:
-                apify.wait_for_run(new_run_id, self.wait_seconds)
-            except Exception as error:
-                logger.warning("Could not wait for Apify run %s: %s", new_run_id, error)
-
-        entries = self.registry.load()
-        for run_id in sorted(run_ids):
-            try:
-                run = apify.get_run(run_id)
-            except Exception as error:
-                logger.warning("Could not inspect Apify run %s: %s", run_id, error)
-                continue
-            status = str(run.get("status") or "")
-            if status not in _TERMINAL_RUN_STATUSES:
-                continue
-            run_linkedin_ids = [
-                entry["linkedin_id"]
-                for entry in entries.values()
-                if entry.get("status") == run_id
-            ]
-            if status != "SUCCEEDED":
-                self.registry.set_status(run_linkedin_ids, STATUS_FAILED)
-                apify.delete_run(run_id)
-                continue
-            try:
-                payloads = apify.run_items(run)
-            except Exception as error:
-                logger.warning(
-                    "Could not retrieve results for Apify run %s: %s",
-                    run_id,
-                    error,
-                )
-                continue
-            self._reconcile_run(apify, run_id, entries, payloads)
+        LinkedInAcquisitionCoordinator(
+            self.registry, dataset_name=self.dataset_name,
+            store_profile=self._store_profile, apify_factory=self._apify_factory,
+            wait_seconds=self.wait_seconds,
+        ).process(submit_open=submit_open)
 
     def _register_profiles(self, persons: list[Person]) -> set[str]:
         requested_ids: set[str] = set()
-        for person in persons:
-            linkedin_id = extract_linkedin_id(person.linkedin_id)
-            if not linkedin_id:
-                continue
-            requested_ids.add(linkedin_id)
-            if linkedin_id in self.profiles:
-                self.registry.remove_identity(linkedin_id)
-                continue
-            registered = self.registry.find(
-                linkedin_id,
-                linkedin_id,
-                person.full_name,
-            )
-            status = registered[1].get("status", STATUS_OPEN) if registered else STATUS_OPEN
-            self.registry.upsert(
-                linkedin_id,
-                dataset=self.dataset_name,
-                full_name=person.full_name,
-                linkedin_id=linkedin_id,
-                status=status,
-            )
+        with acquisition_lock(self.registry):
+            # Another dataset job may have completed while this caller waited.
+            self.profiles.update(self.profile_store.load_all())
+            for person in persons:
+                linkedin_id = extract_linkedin_id(person.linkedin_id)
+                if not linkedin_id:
+                    continue
+                requested_ids.add(linkedin_id)
+                if linkedin_id in self.profiles:
+                    self.registry.remove_identity(linkedin_id)
+                    continue
+                self.registry.upsert(
+                    linkedin_id, dataset=self.dataset_name,
+                    full_name=person.full_name, linkedin_id=linkedin_id,
+                )
         return requested_ids
 
     def _raise_for_unresolved(self, requested_ids: set[str]) -> None:
@@ -321,7 +207,11 @@ class LinkedInResolver:
             if not entry:
                 continue
             status = entry.get("status")
-            if status == STATUS_FAILED:
+            if status == STATUS_NOT_FOUND:
+                continue
+            if status == STATUS_FAILED and entry.get("next_retry_at") is None:
+                failed.append(linkedin_id)
+            elif entry.get("collection_attempt_count", 0) and entry.get("next_collection_at") is None:
                 failed.append(linkedin_id)
             elif status != STATUS_NOT_FOUND:
                 pending.append(linkedin_id)

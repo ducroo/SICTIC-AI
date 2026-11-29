@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "additional_actions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/finding"}
+    },
+    "additional_information": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/finding"}
+    }
+  },
+  "required": ["additional_actions", "additional_information"],
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "evidence": {"type": "string", "minLength": 1, "pattern": "\\S"}
+      },
+      "required": ["message", "evidence"]
+    }
+  }
+}

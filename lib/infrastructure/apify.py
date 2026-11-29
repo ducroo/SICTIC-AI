@@ -107,6 +107,21 @@ class ApifyAdapter:
         except Exception as error:
             logger.warning("Failed to delete assessed Apify run %s: %s", run_id, error)
 
+    def run_log(self, run_id: str) -> str:
+        """Read an existing actor log without starting or modifying a run."""
+        try:
+            result = self.client.run(run_id).log().get()
+            if result is None:
+                raise InfrastructureError(
+                    "Apify run log is unavailable", kind=InfrastructureErrorKind.INVALID_RESPONSE,
+                    provider="apify", operation="run_log",
+                )
+            return result.decode("utf-8", errors="replace") if isinstance(result, bytes) else result
+        except InfrastructureError:
+            raise
+        except Exception as error:
+            _raise_apify_error(error, "run_log")
+
 
 def _run_value(run, *keys: str):
     for key in keys:
