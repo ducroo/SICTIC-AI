@@ -1,0 +1,4 @@
+{
+  "max_attempts": 3,
+  "retry_delays_seconds": [60, 300]
+}

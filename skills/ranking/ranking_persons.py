@@ -4,6 +4,8 @@ from lib.insights import InsightFile, select_insights
 from lib.infrastructure.logging import get_logger
 from lib.people.discovery import persons_in_dataset
 from lib.people.model import Person, normalize_email_addresses
+from lib.people.linkedin import extract_linkedin_id
+from lib.people.profiles import persons_by_profile_slug, read_person_profile
 from lib.slugify import slugify
 from skills.ranking.ranking_rationale import ranking_rationale
 from skills.ranking.ranking_top_k import ranking_top_k
@@ -17,7 +19,7 @@ def _person_reference(value: str, members: List[Person]) -> Person:
     if emails:
         return Person(email_addresses=emails)
 
-    normalized = slugify(value)
+    normalized = extract_linkedin_id(value)
     exact_linkedin = next(
         (member for member in members if member.linkedin_id == normalized),
         None,
@@ -123,6 +125,7 @@ async def rank_person_rows(
     if not members:
         raise RuntimeError(f"No persons found in member dataset '{member_dataset}'.")
 
+    owners = persons_by_profile_slug(person for person in members if person.linkedin_id)
     selected_members = _resolve_members(members, candidates, optout)
     members_by_linkedin = {
         person.linkedin_id: person
@@ -147,12 +150,14 @@ async def rank_person_rows(
     profile_text_by_id: dict[str, str] = {}
     profile_files_by_id: dict[str, InsightFile] = {}
     for profile in profiles:
-        linkedin_id = profile.identifier
-        if not linkedin_id:
+        file_identifier = profile.identifier
+        if not file_identifier:
             logger.warning("Skipping profile without an identifier: %s", profile.path)
             continue
-        if linkedin_id not in members_by_linkedin:
+        person = owners.get(slugify(file_identifier))
+        if person is None or person.linkedin_id not in members_by_linkedin:
             continue
+        linkedin_id = person.linkedin_id
         if linkedin_id in profile_files_by_id:
             raise ValueError(
                 f"Multiple selected profiles found for '{linkedin_id}': "
@@ -161,7 +166,7 @@ async def rank_person_rows(
         profile_files_by_id[linkedin_id] = profile
 
     for linkedin_id, profile in profile_files_by_id.items():
-        profile_text_by_id[linkedin_id] = profile.content()
+        profile_text_by_id[linkedin_id] = read_person_profile(members_by_linkedin[linkedin_id], profile)
 
     if not profile_text_by_id:
         raise RuntimeError(

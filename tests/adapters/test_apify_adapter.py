@@ -94,3 +94,22 @@ def test_run_actor_accepts_dict_run_result():
 
     assert results == [{"title": "result"}]
     assert adapter.client.dataset_id == "dataset-456"
+
+
+@pytest.mark.parametrize("body", ["Diagnostic log", b"Diagnostic log"])
+def test_existing_actor_log_can_be_read_without_starting_a_run(mocker, body):
+    adapter = ApifyAdapter.__new__(ApifyAdapter)
+    adapter.client = mocker.Mock()
+    adapter.client.run.return_value.log.return_value.get.return_value = body
+    assert adapter.run_log("existing-run") == "Diagnostic log"
+    adapter.client.run.assert_called_once_with("existing-run")
+    adapter.client.actor.assert_not_called()
+
+
+def test_missing_actor_log_is_an_explicit_failure(mocker):
+    adapter = ApifyAdapter.__new__(ApifyAdapter)
+    adapter.client = mocker.Mock()
+    adapter.client.run.return_value.log.return_value.get.return_value = None
+    with pytest.raises(InfrastructureError) as caught:
+        adapter.run_log("existing-run")
+    assert caught.value.kind == InfrastructureErrorKind.INVALID_RESPONSE

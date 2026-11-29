@@ -42,6 +42,17 @@ belongs to LinkedIn resolution's `sanitize_name`, not the constructor.
 Use `Person.identifier`: **LinkedIn ID → first normalized email → slugified
 full name**. `Person.display_name` is display text, not artifact identity.
 Use `extract_linkedin_id` from `lib.people.linkedin` for URLs or ID inputs.
+It preserves Unicode in the actual LinkedIn handle (NFC and lowercase), decoding
+URL escapes before normalization. Never use `slugify` as person-ID normalization.
+Use `slugify(Person.identifier)` for filenames only. The shared `slugify` decodes
+URL escapes before removing non-ASCII characters.
+
+Person-profile file association belongs to `lib.people.profiles`: build the
+filename-owner index from canonical roster people and check stored LinkedIn
+metadata before reading or replacing a profile. Empty filename slugs and distinct
+identities with the same slug are errors, not permission to merge people.
+Legacy Markdown without metadata can still be associated with an unambiguous
+roster filename owner. Do not derive a LinkedIn handle by reversing a slug.
 
 Reconcile through `Person.match_score`, `matches`, `find_matches`, `find_best_match`
 and `merge`. Candidate selection returns only exact LinkedIn-ID matches when
@@ -110,6 +121,11 @@ matching full-word ordered name combinations unique within the existing roster,
 or exact person contact identifiers. It preserves synchronization, and keeps the
 query argument for caller compatibility rather than semantic ranking. The optional
 Person input supplies enriched contact details without changing identity matching.
+An exact filename-stem match with `slugify(Person.identifier)` also selects a
+document when that slug has one roster owner. It expands into `Person.dossier`
+under the existing full-document size limit, with matching chunks retained when
+the parsed full document is missing or too large. The shared retrieval version
+participates in standard person-profile cache keys when dataset context is used.
 Dossiers deduplicate full documents and remove covered mentions; other mentions
 are deduplicated by chunk ID. Profile synthesis validates attribution.
 Dossiers exclude LinkedIn documents; profiling supplies that evidence separately.
@@ -138,6 +154,13 @@ Use [LinkedInResolver](../../lib/people/linkedin/service.py):
 Use [LinkedInProfileStore](../../lib/people/linkedin/store.py); its `write`
 applies shared `clean_linkedin_payload`. Stored LinkedIn JSON and generated
 profile Markdown are distinct artifacts. Do not vary stored payloads by skill.
+Raw filenames are `<slugify(publicIdentifier)>.json`; payload identity takes
+precedence over the caller's requested ID. URL/explicit-ID fallbacks retain a
+`publicIdentifier` in stored JSON even though cleaning removes source URLs.
+Cache reads take identity from the payload, never from the filename. Unidentified
+payloads are reported and skipped; conflicting snapshots or filename owners
+require explicit migration/review. Writes reject empty slugs, conflicting owners
+and existing noncanonical filenames instead of migrating them implicitly.
 LinkedIn-focused search and local employment-evidence condensation belong in
 the LinkedIn module. Condensation does not modify stored payloads or generate
 person profiles.
@@ -147,6 +170,32 @@ and their locked updates, not independent load–modify–save or direct JSON ed
 Use `linkedin_profile_not_found` to distinguish confirmed absence from failed or
 pending retrieval. [diagnose_registry and import_profiles](../../lib/people/linkedin/maintenance.py)
 own maintenance; copying JSON alone does not reconcile stored profiles and registry.
+
+`LinkedInAcquisitionCoordinator` owns submission, collection and remote cleanup.
+New submissions use `harvestapi/linkedin-profile-scraper`, with `urls` and the
+explicit profile-details mode without paid email search. Existing runs are
+collected by their recorded Apify run IDs, independently of which Actor started them.
+Its separate thread/process lock protects the full acquisition operation;
+registry write locks stay short and actor waits happen outside the coordinator
+lock. Reload state after waiting. Registration without an explicit status
+preserves an existing run or failure atomically. Manual imports share this
+coordination lock. Continue using the resolver APIs from skills.
+
+Atomic, fsynced run journals live in `linkedin_runs/` next to the existing
+runtime registry. They retain inputs, requested IDs, actor metadata, results,
+failure logs and reconciliation outcomes. Preserve this evidence and finish all
+profile writes and registry reconciliation before deleting a remote run. If
+failure logs cannot be collected, save available good profiles but retain the
+remote evidence. Saved results can be replayed after an interrupted local write.
+
+Retry limits and delays belong to `config/linkedin/acquisition.json`. Persist
+attempt counts, error kinds and due times in registry entries. Automatic retries
+require a diagnosed transient error and remaining budget; legacy failures and
+unexplained empty/malformed results stay blocked. A timeout while waiting keeps
+the run ID. Ambiguous submission transport errors require explicit recovery,
+because repeating a POST could start a second paid job. Maintenance `retry`
+resets selected failures without starting scraping; collection errors resume
+the known run. Preserve the existing status strings, identity and cache layout.
 
 ### Standard person profiles
 

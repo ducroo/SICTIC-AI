@@ -13,11 +13,13 @@ def slugify(text: str) -> str:
     if not text:
         return ""
         
+    # Decode before removing non-ASCII characters, including encoded accents.
+    text = urllib.parse.unquote(str(text))
     # Normalize unicode characters (decomposes accents into base letter + diacritic)
     # Then encode to ascii ignoring the diacritics/emojis, and decode back to string
     text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('utf-8')
     
-    text = urllib.parse.unquote(str(text)).lower()
+    text = text.lower()
     
     # Replace any non-alphanumeric character with a hyphen
     text = re.sub(r'[^\w]+', '-', text)

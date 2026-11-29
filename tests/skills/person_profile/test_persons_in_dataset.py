@@ -14,6 +14,14 @@ def _manual_path(dataset: str) -> str:
     ).path
 
 
+def test_roster_preserves_unicode_and_keeps_distinct_ascii_handle(mock_env):
+    get_storage().write_text(_manual_path("sictic-members"),
+        "| full-name | linkedin-id |\n|---|---|\n"
+        "| Eloïse | eloïse |\n| Other | eloise |\n"
+        "| Same Unicode ID | https://linkedin.com/in/elo%C3%AFse/ |\n")
+    assert [p.linkedin_id for p in persons_in_dataset("sictic-members")] == ["eloïse", "eloise"]
+
+
 def test_persons_in_dataset_reads_manual_insight_table(mock_env):
     storage = get_storage()
     manual_path = _manual_path("sictic-members")

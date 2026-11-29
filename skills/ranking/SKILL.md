@@ -31,6 +31,11 @@ reader and select preferred stored profiles with `select_insights`.
 Person ranking requires LinkedIn IDs. Apply candidate selection and opt-outs
 before reading profile content. Names, emails and IDs in output rows come from
 canonical `Person` objects; the model supplies ordering and rationales.
+Match stored filename slugs to canonical roster people through
+`lib.people.profiles`, then validate available profile metadata. Ranking keys and
+output IDs retain the original LinkedIn handle. Candidate and opt-out IDs use
+the shared LinkedIn parser rather than slugification; filename collisions fail
+before reading or ranking an ambiguous profile.
 
 The bucketed tournament shuffles candidates, compares batches, progressively
 retains stronger buckets, then ranks the survivors together. Selection is

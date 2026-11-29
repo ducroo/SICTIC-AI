@@ -31,6 +31,12 @@ from the length requirement but still checked for ambiguity. The threshold lives
 in `config/people/dossier.json`. No discovery or NER call is needed.
 Personal documents are included once (up to the existing 20,000-character limit);
 other matches remain distinct chunks, excluding passages already in full documents.
+Documents whose filename stem exactly matches `slugify(Person.identifier)` are
+also included in full, even without a name mention or a CV-style filename.
+The identifier slug must belong to exactly one roster row. These documents enter
+`Person.dossier` during profiling; LinkedIn JSON remains separate. Missing parsed
+output and oversized documents retain matching chunks. The retrieval-policy
+version participates in generated profile freshness; manual precedence remains.
 The profile prompt resolves attribution and ignores uncertain or unrelated evidence.
 The roster and retrieval settings participate in profile freshness, so new name
 collisions invalidate generated profiles; manual profiles retain precedence.
@@ -39,6 +45,10 @@ Biographical and founder-trait instructions always belong to the standard prompt
 Apply the trait assessment only to explicitly identified active founders; keep
 other people factual. [Shared profile standards](../standards_and_architecture/SKILL.md#standard-person-profiles)
 own identifiers, filenames, manual precedence and compatibility between consumers.
+Profile filenames remain slugified; roster IDs and the `linkedin-id` metadata
+header preserve the original handle. Shared filename-owner and metadata checks
+reject ambiguous slugs or a stored profile belonging to another handle before
+reuse or generation. Existing file migration is a separate maintenance action.
 
 Direct calls never discover people. Run [persons_in_dataset](../persons_in_dataset/SKILL.md)
 first when the roster is missing; bulk refresh declares that dependency.

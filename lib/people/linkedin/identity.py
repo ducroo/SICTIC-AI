@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from urllib.parse import unquote
 
 from lib.linkedin_ids import normalize_linkedin_id
-from lib.slugify import slugify
 
 
 PROFILE_URL = re.compile(
@@ -34,7 +34,7 @@ def profile_full_name(payload: dict) -> str:
 
 def profile_linkedin_id(payload: dict) -> str:
     source = (payload.get("publicIdentifier", "") or payload.get("url", "")
-              or payload.get("linkedinUrl", "") or payload.get("inputUrl", "")
+              or payload.get("linkedinUrl", "") or payload.get("profileUrl", "") or payload.get("inputUrl", "")
               or payload.get("linkedin_id", ""))
     return extract_linkedin_id(source)
 
@@ -52,13 +52,15 @@ def is_linkedin_document(filename: str) -> bool:
 def extract_linkedin_id(value: str) -> str:
     if not value:
         return ""
-    clean = value.split("?", 1)[0].strip().strip("/")
+    clean = value.split("?", 1)[0].split("#", 1)[0].strip().strip("/")
     match = re.search(
         r"linkedin\.com/(?:in|pub)/([^/]+)",
         clean,
         re.IGNORECASE,
     )
-    identifier = match.group(1).lower() if match else slugify(clean)
+    identifier = unquote(match.group(1) if match else clean)
+    if identifier in {".", ".."} or re.search(r"[\s/\\\x00-\x1f]", identifier):
+        return ""
     return normalize_linkedin_id(identifier)
 
 

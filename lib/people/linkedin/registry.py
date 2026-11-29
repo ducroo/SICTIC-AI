@@ -160,7 +160,7 @@ class LinkedInRegistry:
         dataset: str,
         full_name: str,
         linkedin_id: str,
-        status: str,
+        status: str | None = None,
     ) -> None:
         canonical_id = normalize_linkedin_id(linkedin_id)
         if not canonical_id:
@@ -181,7 +181,9 @@ class LinkedInRegistry:
                 "datasets": sorted(datasets),
                 "full_name": full_name or existing.get("full_name", ""),
                 "linkedin_id": canonical_id,
-                "status": status,
+                # Registration must not overwrite a run assigned since a caller
+                # last read the registry. Explicit maintenance updates still work.
+                "status": status if status is not None else existing.get("status", STATUS_OPEN),
             }
 
         self.update(mutate)

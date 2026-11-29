@@ -10,16 +10,51 @@ from lib.infrastructure.logging import get_logger
 from lib.people.linkedin.identity import (
     extract_linkedin_id,
     linkedin_profile_not_found,
+    profile_linkedin_id,
 )
 from lib.people.linkedin.registry import (
+    KNOWN_STATUSES,
     STATUS_FAILED,
     STATUS_NOT_FOUND,
+    STATUS_OPEN,
     LinkedInRegistry,
 )
+from lib.people.linkedin.acquisition import acquisition_lock
 from lib.people.linkedin.store import LinkedInProfileStore
 from lib.storage import get_storage
 
 logger = get_logger(__name__)
+
+
+def retry_profiles(linkedin_ids: list[str], *, registry: LinkedInRegistry | None = None) -> int:
+    """Explicitly reset selected failures; never start scraping here.
+
+    Collection failures with a known active run retain that run ID. Completed
+    failures receive a fresh submission budget; their old journals remain.
+    """
+    registry = registry or LinkedInRegistry()
+    identities = {extract_linkedin_id(value) for value in linkedin_ids if value.strip()}
+    if not identities or "" in identities:
+        raise ValueError("Supply at least one LinkedIn profile ID or URL")
+    with acquisition_lock(registry):
+        def mutate(entries):
+            for identity in identities:
+                entry = entries.get(identity)
+                if entry is None:
+                    raise ValueError(f"No registered LinkedIn request: {identity}")
+                if entry["status"] != STATUS_FAILED and not (
+                    entry["status"] not in KNOWN_STATUSES and entry.get("collection_attempt_count", 0)
+                ):
+                    raise ValueError(f"LinkedIn request is not a failed acquisition: {identity}")
+            for identity in identities:
+                entry = entries[identity]
+                if entry["status"] == STATUS_FAILED:
+                    entry.update(status=STATUS_OPEN, attempt_count=0, next_retry_at=None)
+                    entry.pop("submission_id", None)
+                    entry.pop("last_run_id", None)
+                entry.update(collection_attempt_count=0, next_collection_at=None)
+        registry.update(mutate)
+    return len(identities)
 
 
 def diagnose_registry() -> list[dict]:
@@ -68,48 +103,44 @@ def import_profiles(
     storage = storage or get_storage()
     imported = 0
 
-    for profile in profiles:
-        if not isinstance(profile, dict):
-            logger.warning("Skipping imported LinkedIn value that is not an object")
-            continue
-        linkedin_id = extract_linkedin_id(
-            profile.get("url", "")
-            or profile.get("linkedinUrl", "")
-            or profile.get("publicIdentifier", "")
-            or profile.get("linkedin_id", "")
-        )
-        if linkedin_profile_not_found(profile):
-            if linkedin_id:
-                registry.mark_status(linkedin_id, STATUS_NOT_FOUND)
-            continue
-        if profile.get("error"):
-            if linkedin_id:
-                registry.mark_status(linkedin_id, STATUS_FAILED)
-            continue
-        if not linkedin_id:
-            logger.warning("Skipping imported LinkedIn profile without an identifier")
-            continue
+    with acquisition_lock(registry):
+        for profile in profiles:
+            if not isinstance(profile, dict):
+                logger.warning("Skipping imported LinkedIn value that is not an object")
+                continue
+            linkedin_id = profile_linkedin_id(profile)
+            if linkedin_profile_not_found(profile):
+                if linkedin_id:
+                    registry.mark_status(linkedin_id, STATUS_NOT_FOUND)
+                continue
+            if profile.get("error"):
+                if linkedin_id:
+                    registry.mark_status(linkedin_id, STATUS_FAILED)
+                continue
+            if not linkedin_id:
+                logger.warning("Skipping imported LinkedIn profile without an identifier")
+                continue
 
-        registered = registry.find(linkedin_id, linkedin_id)
-        target_datasets = list(
-            registered[1].get("datasets", []) if registered else []
-        )
-        if dataset:
-            target_dataset = dataset_location(dataset).slug
-            if target_dataset not in target_datasets:
-                target_datasets.append(target_dataset)
-        if not target_datasets:
-            logger.warning(
-                "Cannot import LinkedIn profile %s without a target dataset",
-                linkedin_id,
+            registered = registry.find(linkedin_id, linkedin_id)
+            target_datasets = list(
+                registered[1].get("datasets", []) if registered else []
             )
-            continue
-        for target_dataset in target_datasets:
-            location = dataset_location(target_dataset)
-            LinkedInProfileStore(
-                storage,
-                f"{location.raw_rel}/linkedin",
-            ).write(linkedin_id, profile)
-        registry.remove_identity(linkedin_id)
-        imported += 1
+            if dataset:
+                target_dataset = dataset_location(dataset).slug
+                if target_dataset not in target_datasets:
+                    target_datasets.append(target_dataset)
+            if not target_datasets:
+                logger.warning(
+                    "Cannot import LinkedIn profile %s without a target dataset",
+                    linkedin_id,
+                )
+                continue
+            for target_dataset in target_datasets:
+                location = dataset_location(target_dataset)
+                LinkedInProfileStore(
+                    storage,
+                    f"{location.raw_rel}/linkedin",
+                ).write(linkedin_id, profile)
+            registry.remove_identity(linkedin_id)
+            imported += 1
     return imported

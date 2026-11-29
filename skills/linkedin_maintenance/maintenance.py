@@ -9,7 +9,9 @@ from lib.people.linkedin.registry import (
 from lib.people.linkedin.maintenance import (
     diagnose_registry,
     import_profiles,
+    retry_profiles,
 )
+from lib.people.linkedin.migration import build_migration_plan, apply_migration_plan
 from lib.infrastructure.logging import get_logger
 from lib.datasets.paths import list_all_dataset_names
 from lib.people.discovery import persons_in_dataset

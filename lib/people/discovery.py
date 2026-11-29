@@ -70,10 +70,7 @@ def _parse_manual_persons_table(content: str) -> List[Person] | None:
         full_name = values.get("full-name", "").strip()
         linkedin_id = values.get("linkedin-id", "").strip()
         email_addresses = normalize_email_addresses(values.get("email-addresses", ""))
-        if "linkedin.com/" in linkedin_id.lower():
-            linkedin_id = extract_linkedin_id(linkedin_id)
-        else:
-            linkedin_id = slugify(linkedin_id)
+        linkedin_id = extract_linkedin_id(linkedin_id)
 
         if not full_name and not linkedin_id and not email_addresses:
             continue

@@ -1,7 +1,31 @@
 from copy import deepcopy
+import pytest
 
 from lib.people.linkedin import clean_linkedin_payload, find_cached_person
 from lib.people.model import Person
+from lib.people.linkedin.identity import extract_linkedin_id, profile_linkedin_id
+
+
+@pytest.mark.parametrize("value", [
+    " ELOÏSE-CASARTELLI ",
+    "eloi\u0308se-casartelli",
+    "https://www.linkedin.com/in/eloïse-casartelli/?tracking=1",
+    "https://www.linkedin.com/in/elo%C3%AFse-casartelli/#about",
+])
+def test_linkedin_ids_preserve_unicode_independently_of_input_form(value):
+    assert extract_linkedin_id(value) == "eloïse-casartelli"
+
+
+def test_payload_identifier_wins_over_requested_url_without_transliteration():
+    assert profile_linkedin_id({
+        "publicIdentifier": "éloïse",
+        "url": "https://linkedin.com/in/old-handle/",
+    }) == "éloïse"
+
+
+@pytest.mark.parametrize("value", ["../unsafe", "foo%2Fbar", "Full Name", "foo\\bar"])
+def test_linkedin_extraction_does_not_turn_non_identifiers_into_handles(value):
+    assert extract_linkedin_id(value) == ""
 
 
 def test_explicit_linkedin_id_never_fuzzy_matches_different_cached_id():
