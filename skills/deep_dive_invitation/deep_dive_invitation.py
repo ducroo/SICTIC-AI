@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 import json
 from pathlib import PurePosixPath
 import re
 
+from lib.infrastructure.ai_text_generation import Review, generate_json
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
 from lib.infrastructure.logging import get_logger
 from lib.datasets.paths import find_dataset_location
@@ -66,8 +68,8 @@ def _person_snapshot(person: Person) -> dict[str, object]:
     return {
         "full_name": person.full_name,
         "linkedin_id": person.linkedin_id,
-        "email_addresses": person.email_addresses,
-        "member_preferences": preferences_for(person),
+        "email_addresses": list(person.email_addresses),
+        "member_preferences": dict(preferences_for(person)),
     }
 
 
@@ -355,6 +357,47 @@ def _recipient_header(
     return lines
 
 
+def _render_review_notices(actions: list[str], information: list[str]) -> str:
+    return "\n".join([
+        "# Review notices",
+        "",
+        "## Action required before sending",
+        "",
+        *(f"- {notice}" for notice in actions),
+        *([] if actions else ["- None."]),
+        "",
+        "## Informational",
+        "",
+        *(f"- {notice}" for notice in information),
+        *([] if information else ["- None."]),
+        "",
+        "",
+    ])
+
+
+def _review_additions(
+    output: dict | list,
+    *,
+    existing_notices: list[str],
+) -> Review[dict | list]:
+    """Normalize findings and omit repeated messages across both categories."""
+    seen = {" ".join(notice.split()).casefold() for notice in existing_notices}
+    accepted = {}
+    for category in ("additional_actions", "additional_information"):
+        accepted[category] = []
+        for finding in output[category]:
+            message = " ".join(finding["message"].split())
+            key = message.casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            accepted[category].append({
+                "message": message,
+                "evidence": " ".join(finding["evidence"].split()),
+            })
+    return Review(accepted)
+
+
 async def deep_dive_invitation(
     startup: str,
     founders: list[Person] | None = None,
@@ -363,6 +406,12 @@ async def deep_dive_invitation(
     """Create and save a review-only deep-dive invitation Markdown draft."""
     supplied_founders = founders or []
     supplied_investors = investors or []
+    # Reconciliation can merge into supplied Person objects; retain the inputs
+    # as received for both freshness and the final review.
+    supplied_contacts = {
+        "founders": [_person_snapshot(person) for person in supplied_founders],
+        "investors": [_person_snapshot(person) for person in supplied_investors],
+    }
     config = load_repository_config("deep_dive_invitation")
     template = config["email_template"]
     settings = config["settings"]
@@ -370,8 +419,8 @@ async def deep_dive_invitation(
     startup_slug = canonical_startup_slug(startup)
     cache_key = config_cache_key(
         config,
-        [_person_snapshot(person) for person in supplied_founders],
-        [_person_snapshot(person) for person in supplied_investors],
+        supplied_contacts["founders"],
+        supplied_contacts["investors"],
     )
     insight = InsightFile(
         dataset=startup_slug,
@@ -393,12 +442,13 @@ async def deep_dive_invitation(
         if reusable := insight.find(selection="reusable"):
             return [reusable]
     startup_slug = dealum.dataset_slug
-    await startup_profile(startup_slug)
+    startup_profiles = await startup_profile(startup_slug)
 
     members = member_preferences("sictic-members")
+    dealum_contact = _dealum_contact(dealum.application_path)
     founder_resolutions, founder_notices = _founder_resolutions(
         supplied_founders,
-        _dealum_contact(dealum.application_path),
+        dealum_contact,
     )
     (
         investor_resolutions,
@@ -419,8 +469,9 @@ async def deep_dive_invitation(
         exclude_experts=preference_exclusions,
         top_k=settings["expert_search_candidates"],
     )
+    expert_content = expert_insight.content()
     experts = _select_experts(
-        expert_insight.content(),
+        expert_content,
         startup_slug=startup_slug,
         members=members,
         investor_resolutions=investor_resolutions,
@@ -469,18 +520,6 @@ async def deep_dive_invitation(
 
     content = "\n".join(
         [
-            "# Review notices",
-            "",
-            "## Action required before sending",
-            "",
-            *(f"- {notice}" for notice in action_notices),
-            *([] if action_notices else ["- None."]),
-            "",
-            "## Informational",
-            "",
-            *(f"- {notice}" for notice in informational_notices),
-            *([] if informational_notices else ["- None."]),
-            "",
             "## Recipient reconciliation",
             "",
             _reconciliation_table(founder_resolutions, investor_resolutions),
@@ -524,6 +563,54 @@ async def deep_dive_invitation(
             "",
         ]
     )
-    insight.save(content)
+    review_input = {
+        "requested_startup": startup,
+        "startup_dataset": startup_slug,
+        "supplied_contacts": supplied_contacts,
+        "dealum_contact": _person_snapshot(dealum_contact) if dealum_contact else None,
+        "startup_profiles": [profile.content() for profile in startup_profiles],
+        "expert_ranking": expert_content,
+        "selected_bcc_experts": [_person_snapshot(person) for person in bcc_people],
+        "reconciled_contacts": [
+            {
+                "role": item.role,
+                "person": _person_snapshot(item.person),
+                "source": item.source,
+                "reference_email": item.reference_email,
+                "selected_email": item.selected_email,
+                "status": item.status,
+            }
+            for item in founder_resolutions + investor_resolutions
+        ],
+        "workflow_policy": {
+            "settings": settings,
+            "supplied_contacts_are_authoritative": True,
+            "interested_investors_with_email_remain_in_cc_even_if_opted_out": True,
+            "preference_opt_outs_excluded_from_bcc": True,
+            "member_email_priority": ["investor.sictic.ch", "sictic.ch", "other"],
+        },
+        "draft_insight": _render_review_notices(
+            action_notices, informational_notices,
+        ) + content,
+    }
+    logger.info("[%s] Reviewing deep-dive invitation for additional Ops notices", startup_slug)
+    additions = await generate_json(
+        config["review_prompt"] + "\n\nReview input (JSON):\n"
+        + json.dumps(review_input, ensure_ascii=False),
+        config["review_schema"],
+        reviewer=partial(
+            _review_additions,
+            existing_notices=action_notices + informational_notices,
+        ),
+    )
+    for category, notices in (
+        ("additional_actions", action_notices),
+        ("additional_information", informational_notices),
+    ):
+        notices.extend(
+            f"{finding['message']} Evidence: {finding['evidence']}"
+            for finding in additions[category]
+        )
+    insight.save(_render_review_notices(action_notices, informational_notices) + content)
     logger.info("[%s] Saved deep-dive invitation draft to %s", startup_slug, insight.path)
     return [insight]

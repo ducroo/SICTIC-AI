@@ -24,8 +24,9 @@ contacts. Ask for the exact startup name/code only when unclear.
 Resolve the startup slug through shared startup identity and look for a reusable
 invitation before running dependencies. Manual invitations always win; generated
 invitations require matching indexed revisions for the startup and `sictic-members`,
-plus matching template/settings and supplied contacts. A cache hit returns immediately
-without importing, synchronizing, profiling, reading member preferences or ranking.
+plus matching template/settings, review prompt/schema and supplied contacts. A cache
+hit returns immediately without importing, synchronizing, profiling, reading member
+preferences, ranking or calling the final LLM reviewer.
 
 On a cache miss, import Dealum data, request normal `startup_profile`, read member preferences,
 then request `expert_search`. Existing member rosters and investor profiles are
@@ -56,10 +57,28 @@ lines into the corresponding mail field. Missing founder addresses retain their
 visible placeholders and must be completed before sending. Names remain in the
 reconciliation and interested-investor tables.
 
+Before saving a newly generated invitation, critically review the in-memory draft
+through shared `generate_json`. Supply the original parsed contacts, Dealum contact,
+startup-profile content, expert-ranking rationale, reconciled contacts with relevant
+preferences, selected Bcc experts and workflow policy. Original pasted Funding-tab
+text is not retained by the Python API and is not available to this review.
+
+The configured prompt requests additional actions required before sending and
+informational observations for Ops, each with supporting evidence. Its examples
+are illustrative rather than an exhaustive checklist. Uncertainties must be framed
+as things to verify; the review does not check live email deliverability or LinkedIn
+URLs. It cannot change recipients, classifications, reconciliation, counts or email
+content. Python preserves existing notices, removes exact message duplicates
+(ignoring case and whitespace), and appends the additional findings and evidence
+to their sections. Semantic duplicates and factual support remain model judgments;
+schema validation does not establish factual correctness. Empty findings preserve
+the mechanically rendered draft.
+
 Cache freshness uses recorded indexed revisions, so unindexed source changes and
 direct edits to member preferences, stored contacts or expert reports do not independently invalidate
 the invitation. Dependency outputs are not included in its cache key. Generated
-drafts using the previous key are regenerated once; manual precedence is unchanged.
+drafts using the previous key are regenerated once with the final review; manual
+precedence is unchanged. Review prompt/schema changes invalidate generated drafts.
 
 For an application code that cannot resolve locally to the startup dataset,
 Dealum import must resolve the canonical slug first. Check the resolved dataset
@@ -71,8 +90,9 @@ Dependencies may import, synchronize, generate profiles and rank experts. The
 Python workflow saves only a review artifact; it does not send messages, create
 mail drafts or change stages.
 Missing/ambiguous contacts can become visible review notices; dependency and
-generation failures propagate. Preserve the configured recipient precedence and
-manual output selection.
+generation failures propagate. If final review fails after the shared generation
+retries, no new invitation is saved and any previous invitation is retained.
+Preserve the configured recipient precedence and manual output selection.
 
 ## Usage
 

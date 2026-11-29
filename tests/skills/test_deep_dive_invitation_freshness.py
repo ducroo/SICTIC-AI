@@ -1,5 +1,6 @@
 from copy import deepcopy
 from importlib import import_module
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -40,15 +41,17 @@ def invitation(monkeypatch, mock_env):
         AsyncMock(return_value=[]),
         Mock(return_value=[]),
         AsyncMock(return_value=[expert]),
+        AsyncMock(return_value={"additional_actions": [], "additional_information": []}),
     ]
     for name, dependency in zip(
-        ["dealum_import", "startup_profile", "member_preferences", "expert_search"],
+        ["dealum_import", "startup_profile", "member_preferences", "expert_search",
+         "generate_json"],
         dependencies,
     ):
         monkeypatch.setattr(module, name, dependency)
     return SimpleNamespace(
         run=module.deep_dive_invitation, config=config, manifests=manifests,
-        dependencies=dependencies, expert=expert,
+        dependencies=dependencies, expert=expert, generate=dependencies[-1], module=module,
     )
 
 
@@ -100,7 +103,7 @@ async def test_fresh_generated_returns_before_all_dependencies(invitation):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("change", [
     "example-startup", "sictic-members", "missing-revision", "template",
-    "settings", "format-version", "founders", "investors",
+    "settings", "format-version", "founders", "investors", "review-prompt", "review-schema",
 ])
 async def test_stale_generated_runs_dependencies(invitation, change):
     [first] = await invitation.run("Example Startup")
@@ -118,6 +121,10 @@ async def test_stale_generated_runs_dependencies(invitation, change):
         invitation.config["settings"]["max_experts"] = 9
     elif change == "format-version":
         invitation.config["settings"]["output_format_version"] += 1
+    elif change == "review-prompt":
+        invitation.config["review_prompt"] += "\nUpdated review instructions."
+    elif change == "review-schema":
+        invitation.config["review_schema"]["description"] = "Updated review schema."
     else:
         kwargs[change] = [Person(full_name="New Contact", email_addresses=["new@example.com"])]
 
@@ -210,3 +217,179 @@ async def test_cc_changes_keep_ranking_request_identical_and_filter_before_limit
     assert invitation.dependencies[3].await_count == 2
     assert invitation.dependencies[3].await_args == first_request
     assert "Bcc:  \nmember@investor.sictic.ch,  \n" in second.content()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_findings", [False, True])
+async def test_review_adds_ops_notices_without_changing_draft(invitation, with_findings):
+    location = dataset_location_for_domain("example-startup", "startups")
+    application_dir = f"{location.raw_rel}/dealum/2026-11-29"
+    get_storage().mkdir(application_dir)
+    application_path = f"{application_dir}/application.md"
+    get_storage().write_text(
+        f"{application_dir}/application.raw.json",
+        json.dumps({"contact": {
+            "firstName": "Paul", "lastName": "Edmunds", "email": "paul@aquascope.com",
+        }}),
+    )
+    invitation.dependencies[0].return_value.application_path = application_path
+    profile = InsightFile("example-startup", "startup_profile", "manual")
+    profile.save("Aquascope develops water-monitoring technology.")
+    invitation.dependencies[1].return_value = [profile]
+    invitation.expert.save(
+        invitation.expert.content() + "\nNo ranked experts available in this fixture.\n"
+    )
+    action = "Verify the Friends and Family entry before sending."
+    evidence = "Friends and Family uses founder Paul Edmunds's email paul@aquascope.com."
+    information = "No additional experts are selected for Bcc."
+    if with_findings:
+        invitation.generate.return_value = {
+            "additional_actions": [{"message": action, "evidence": evidence}],
+            "additional_information": [{
+                "message": information, "evidence": "The draft has an empty Bcc field.",
+            }],
+        }
+
+    [result] = await invitation.run(
+        "Example Startup",
+        founders=[Person(full_name="Paul Edmunds")],
+        investors=[Person(full_name="Friends and Family", email_addresses=["paul@aquascope.com"])],
+    )
+
+    invitation.generate.assert_awaited_once()
+    call = invitation.generate.call_args
+    review_input = json.loads(call.args[0].split("Review input (JSON):\n", 1)[1])
+    assert call.args[1] == invitation.config["review_schema"]
+    assert review_input["supplied_contacts"]["founders"][0]["email_addresses"] == []
+    assert review_input["dealum_contact"]["email_addresses"] == ["paul@aquascope.com"]
+    assert review_input["reconciled_contacts"][0]["selected_email"] == "paul@aquascope.com"
+    assert review_input["startup_profiles"] == [profile.content()]
+    assert review_input["expert_ranking"] == invitation.expert.content()
+    assert review_input["selected_bcc_experts"] == []
+    draft = review_input["draft_insight"]
+    content = result.content()
+    # The review can only add notices, including for the founder/investor overlap.
+    assert content.split("## Recipient reconciliation", 1)[1] == draft.split(
+        "## Recipient reconciliation", 1,
+    )[1]
+    actions = content.split("## Action required before sending\n\n", 1)[1].split(
+        "## Informational", 1,
+    )[0]
+    assert "To:  \npaul@aquascope.com,  \n" in content
+    assert "Cc:  \npaul@aquascope.com,  \n" in content
+    assert "Interested investor Friends and Family was not matched" in content
+    if with_findings:
+        assert f"- {action} Evidence: {evidence}" in actions
+        assert "- None." not in actions
+        assert information in content.split("## Informational", 1)[1]
+    else:
+        assert content == draft
+        assert "- None." in actions
+    assert result.refreshed
+
+
+def test_review_omits_duplicate_messages_and_keeps_findings_in_single_bullets(invitation):
+    review = invitation.module._review_additions(
+        {
+            "additional_actions": [
+                {"message": "  Existing   notice. ", "evidence": "Already recorded."},
+                {"message": "Verify\nthis contact.", "evidence": "Same\nemail as founder."},
+            ],
+            "additional_information": [
+                {"message": "VERIFY THIS CONTACT.", "evidence": "Repeated finding."},
+                {"message": "Additional information.", "evidence": "Supplied evidence."},
+            ],
+        },
+        existing_notices=["Existing notice."],
+    )
+    assert review.accepted
+    assert review.output == {
+        "additional_actions": [{
+            "message": "Verify this contact.", "evidence": "Same email as founder.",
+        }],
+        "additional_information": [{
+            "message": "Additional information.", "evidence": "Supplied evidence.",
+        }],
+    }
+
+
+@pytest.mark.asyncio
+async def test_review_uses_shared_schema_retries_and_notice_reviewer(invitation, monkeypatch):
+    from lib.infrastructure.ai_text_generation import generate_json
+
+    generation = import_module("lib.infrastructure.ai_text_generation.generation")
+    existing_notice = (
+        "Interested investor Friends and Family was not matched in "
+        "sictic-members. Verify the recipient."
+    )
+    request = AsyncMock(side_effect=[
+        # Missing evidence must be rejected by the shared schema validator.
+        json.dumps({
+            "additional_actions": [{"message": "Verify this contact."}],
+            "additional_information": [],
+        }),
+        json.dumps({
+            "reasoning": "Compare the proposed notices with those already in the draft.",
+            "additional_actions": [
+                {"message": existing_notice.upper(), "evidence": "Already recorded."},
+                {"message": "Verify\nthis contact.", "evidence": "Supplied\ncontact details."},
+            ],
+            "additional_information": [{
+                "message": "VERIFY THIS CONTACT.", "evidence": "Repeated finding.",
+            }],
+        }),
+    ])
+    monkeypatch.setattr(generation, "_request_text_waiting_out_rate_limits", request)
+    monkeypatch.setattr(invitation.module, "generate_json", generate_json)
+
+    [result] = await invitation.run("Example Startup", investors=[Person(
+        full_name="Friends and Family", email_addresses=["paul@aquascope.com"],
+    )])
+
+    assert request.await_count == 2
+    content = result.content()
+    assert content.count(existing_notice) == 1
+    assert content.count("Verify this contact.") == 1
+    assert "Evidence: Supplied contact details." in content
+    assert "VERIFY THIS CONTACT." not in content
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("existing_draft", [False, True])
+async def test_review_failure_does_not_save_or_replace_invitation(invitation, existing_draft):
+    if existing_draft:
+        [previous] = await invitation.run("Example Startup")
+        previous_content = previous.content()
+        invitation.config["review_prompt"] += "\nUpdated review."
+    invitation.generate.side_effect = RuntimeError("Review generation failed")
+
+    with pytest.raises(RuntimeError, match="Review generation failed"):
+        await invitation.run("Example Startup")
+
+    stored = InsightFile("example-startup", "deep_dive_invitation", "ollama/test_model:1b")
+    if existing_draft:
+        assert stored.content() == previous_content
+    else:
+        assert not stored.exists()
+
+
+@pytest.mark.asyncio
+async def test_old_configuration_draft_is_reviewed_on_next_run(invitation):
+    from lib.infrastructure.configuration import config_cache_key
+
+    old_config = {
+        key: value for key, value in invitation.config.items()
+        if key not in {"review_prompt", "review_schema"}
+    }
+    old = InsightFile(
+        "example-startup", "deep_dive_invitation", "ollama/test_model:1b",
+        source_datasets=["example-startup", "sictic-members"],
+        config_key=config_cache_key(old_config, [], []),
+    )
+    old.save("Older invitation without an LLM review.")
+
+    [result] = await invitation.run("Example Startup")
+
+    invitation.generate.assert_awaited_once()
+    assert result.path == old.path
+    assert result.content() != "Older invitation without an LLM review."

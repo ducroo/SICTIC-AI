@@ -263,6 +263,8 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
                     for key in keys
                 ]
             }
+        elif "additional_actions" in properties:
+            result = {"additional_actions": [], "additional_information": []}
         elif "proposed_action" in properties:
             result = {
                 "proposed_action": properties["proposed_action"]["enum"][0],
@@ -522,6 +524,7 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
     monkeypatch.setattr(deep_dive_invitation_mod, "dealum_import", fake_dealum_import)
     monkeypatch.setattr(deep_dive_invitation_mod, "startup_profile", fake_startup_profile)
     monkeypatch.setattr(deep_dive_invitation_mod, "expert_search", fake_expert_search)
+    monkeypatch.setattr(deep_dive_invitation_mod, "generate_json", fake_generate_json)
     monkeypatch.setattr(
         deep_dive_invitation_mod,
         "member_preferences",
