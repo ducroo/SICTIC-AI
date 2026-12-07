@@ -12,7 +12,7 @@ from uuid import uuid4
 from lib.infrastructure.configuration import load_repository_config
 from lib.infrastructure.errors import InfrastructureError, InfrastructureErrorKind as Kind
 from lib.infrastructure.logging import get_logger
-from lib.people.linkedin.identity import linkedin_profile_not_found, profile_full_name, profile_linkedin_id
+from lib.people.linkedin.identity import linkedin_profile_not_found, profile_full_name, profile_linkedin_id, profile_requested_id
 from lib.people.linkedin.journal import LinkedInRunJournal
 from lib.people.linkedin.registry import KNOWN_STATUSES, STATUS_FAILED, STATUS_NOT_FOUND, STATUS_OPEN
 
@@ -63,6 +63,12 @@ def _usable_profile(payload: dict) -> bool:
             "headline", "about", "experiences", "experience", "education",
         ))
     )
+
+
+def _requested_identity(payload: dict, entries: dict) -> str:
+    requested = profile_requested_id(payload)
+    identity = profile_linkedin_id(payload) if requested is None else requested
+    return identity if identity in entries else ""
 
 
 class LinkedInAcquisitionCoordinator:
@@ -283,7 +289,7 @@ class LinkedInAcquisitionCoordinator:
                         linkedin_profile_not_found(payload) or _usable_profile(payload)
                     ) for payload in payloads
                 )
-                returned = {profile_linkedin_id(payload) for payload in payloads if isinstance(payload, dict)}
+                returned = {_requested_identity(payload, entries) for payload in payloads if isinstance(payload, dict)}
                 has_errors = has_errors or bool(set(entries) - returned)
                 record.update(phase="collected", run=run, results=payloads,
                               collected_at=self.clock())
@@ -305,21 +311,42 @@ class LinkedInAcquisitionCoordinator:
         resolved, absent = set(), set()
         errors = {}
         status = record["run"]["status"]
+        claims = {}
+        for payload in record["results"]:
+            if isinstance(payload, dict) and _usable_profile(payload):
+                requested = _requested_identity(payload, entries)
+                canonical = profile_linkedin_id(payload)
+                if requested and canonical:
+                    claims.setdefault(requested, set()).add(canonical)
+        ambiguous = {key for key, values in claims.items() if len(values) > 1}
+        canonical_ids = {}
         for payload in record["results"]:
             if not isinstance(payload, dict):
                 continue
-            identity = profile_linkedin_id(payload)
+            identity = _requested_identity(payload, entries)
             if identity not in entries or identity in resolved:
                 continue
+            if identity in ambiguous:
+                errors[identity] = _error(ValueError("Multiple different profiles claim this request"))
+                continue
+            canonical = profile_linkedin_id(payload)
             if linkedin_profile_not_found(payload):
                 absent.add(identity)
                 errors.pop(identity, None)
-            elif not _usable_profile(payload):
+            elif not canonical or not _usable_profile(payload):
                 errors[identity] = _result_error(payload)
-            elif self.store_profile(payload, entries[identity].get("datasets", [])):
-                resolved.add(identity)
-                absent.discard(identity)
-                errors.pop(identity, None)
+            else:
+                try:
+                    stored = self.store_profile(payload, entries[identity].get("datasets", []))
+                except ValueError as error:
+                    errors[identity] = _error(error)
+                    logger.warning("Cannot store LinkedIn profile %s: %s", identity, error)
+                    continue
+                if stored:
+                    canonical_ids[identity] = canonical
+                    resolved.add(identity)
+                    absent.discard(identity)
+                    errors.pop(identity, None)
         unknown = _error(InfrastructureError(
             f"Actor status {status}; no usable result for requested profile",
             kind=Kind.TIMEOUT if status == "TIMED-OUT" else Kind.INVALID_RESPONSE,
@@ -334,7 +361,7 @@ class LinkedInAcquisitionCoordinator:
         for identity, error in errors.items():
             self._fail([identity], error, run_id=run_id)
         record.update(phase="reconciled", resolved=sorted(resolved), not_found=sorted(absent),
-                      errors=errors, finished_at=self.clock())
+                      errors=errors, canonical_ids=canonical_ids, finished_at=self.clock())
         self.journal.write(record["journal_id"], record)
         if not record.get("actor_log_error"):
             apify.delete_run(run_id)

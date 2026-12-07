@@ -98,6 +98,78 @@ def test_submission_uses_harvest_input_contract_and_records_provider(tmp_path):
     assert record["input"] == actor.calls[0][1]["run_input"]
 
 
+def test_original_query_completes_requested_handle_and_keeps_canonical_payload(tmp_path):
+    payload = {"publicIdentifier": "eglė", "id": "ACoEgle", "fullName": "Eglė",
+               "originalQuery": {"url": "https://linkedin.com/in/egl%C4%97-79338a10a/"}}
+    instance, registry, actor, saved = coordinator(tmp_path, Actor([payload]))
+    register(registry, "eglė-79338a10a", dataset="one")
+    instance.process()
+    assert registry.load() == {}
+    assert saved == [(payload, ["one"])]
+    assert records(tmp_path)[0]["canonical_ids"] == {"eglė-79338a10a": "eglė"}
+    assert actor.calls[-1] == ("delete", "run-one")
+
+
+def test_batch_request_provenance_wins_over_output_order(tmp_path):
+    payloads = [{"publicIdentifier": name, "fullName": name.title(),
+                 "originalQuery": {"url": f"https://linkedin.com/in/{name}-123abc/"}}
+                for name in ["ann", "jane"]]
+    instance, registry, actor, saved = coordinator(tmp_path, Actor(payloads))
+    register(registry, "jane-123abc", dataset="one")
+    register(registry, "ann-123abc", dataset="two")
+    instance.process()
+    assert registry.load() == {}
+    assert saved == [(payloads[0], ["two"]), (payloads[1], ["one"])]
+
+
+@pytest.mark.parametrize("query", [None, {"url": "https://linkedin.com/in/not-requested/"},
+                                   {"url": "https://example.org/in/jane/"}])
+def test_different_returned_handle_needs_request_provenance(tmp_path, query):
+    payload = {"publicIdentifier": "jane", "fullName": "Jane Doe"}
+    if query is not None:
+        payload["originalQuery"] = query
+    instance, registry, actor, saved = coordinator(tmp_path, Actor([payload]))
+    register(registry, "jane-123abc")
+    instance.process()
+    assert saved == []
+    assert registry.load()["jane-123abc"]["status"] == "failed"
+
+
+def test_conflicting_results_for_one_request_do_not_write_profiles(tmp_path):
+    results = [{"publicIdentifier": name, "fullName": "Jane Doe",
+                "originalQuery": {"url": "https://linkedin.com/in/jane-old/"}}
+               for name in ["jane-one", "jane-two"]]
+    instance, registry, actor, saved = coordinator(tmp_path, Actor(results))
+    register(registry, "jane-old")
+    instance.process()
+    assert saved == []
+    assert registry.load()["jane-old"]["status"] == "failed"
+
+
+def test_unidentified_result_does_not_hide_a_valid_profile_for_the_same_request(tmp_path):
+    original_query = {"url": "https://linkedin.com/in/jane-old/"}
+    valid = {"publicIdentifier": "jane", "fullName": "Jane Doe", "originalQuery": original_query}
+    results = [{"fullName": "Incomplete record", "originalQuery": original_query}, valid]
+    instance, registry, actor, saved = coordinator(tmp_path, Actor(results))
+    register(registry, "jane-old")
+    instance.process()
+    assert registry.load() == {}
+    assert saved == [(valid, ["one"])]
+
+
+def test_redirected_request_completes_only_after_all_profile_writes_succeed(tmp_path):
+    payload = {"publicIdentifier": "jane", "fullName": "Jane Doe",
+               "originalQuery": {"url": "https://linkedin.com/in/jane-old/"}}
+    def fail_store(*_args):
+        raise OSError("disk error")
+    instance, registry, actor, saved = coordinator(tmp_path, Actor([payload]), store=fail_store)
+    register(registry, "jane-old")
+    with pytest.raises(OSError):
+        instance.process()
+    assert registry.load()["jane-old"]["status"] == "run-one"
+    assert not any(call[0] == "delete" for call in actor.calls)
+
+
 def test_harvest_access_error_is_a_failure_not_confirmed_absence(tmp_path):
     instance, registry, actor, saved = coordinator(tmp_path, Actor([
         {"inputUrl": "https://www.linkedin.com/in/jane/", "error": "Failed to access this profile"},
@@ -311,6 +383,35 @@ def test_profile_write_failure_keeps_run_and_replays_local_results(tmp_path):
     assert len(saved) == 1
     assert registry.load() == {}
     assert actor.calls[-1] == ("delete", "run-one")
+
+
+def test_filename_conflict_fails_only_its_request_and_keeps_local_evidence(tmp_path):
+    collision = {"publicIdentifier": "-laurenrath", "fullName": "Lauren Rath",
+                 "originalQuery": {"url": "https://linkedin.com/in/laurenrath/"}}
+    valid = {"publicIdentifier": "jane", "fullName": "Jane Doe"}
+    saved = []
+    def save(payload, datasets):
+        if payload is collision:
+            raise ValueError("LinkedIn filename collision at 'laurenrath.json'")
+        saved.append((payload, datasets))
+        return payload["publicIdentifier"]
+    instance, registry, actor, _ = coordinator(tmp_path, Actor([collision, valid]), store=save)
+    register(registry, "laurenrath")
+    register(registry, "jane")
+    instance.process()
+    assert saved == [(valid, ["one"])]
+    assert set(registry.load()) == {"laurenrath"}
+    failed = registry.load()["laurenrath"]
+    assert failed["status"] == "failed"
+    assert "filename collision" in failed["last_error"]
+    assert failed["next_retry_at"] is None
+    journal = records(tmp_path)[0]
+    assert journal["phase"] == "reconciled"
+    assert journal["results"] == [collision, valid]
+    assert journal["canonical_ids"] == {"jane": "jane"}
+    assert journal["errors"]["laurenrath"]["kind"] == str(Kind.INVALID_RESPONSE)
+    instance.process()
+    assert sum(name == "start" for name, _ in actor.calls) == 1
 
 
 def test_archive_write_failure_preserves_remote_run(tmp_path, monkeypatch):
