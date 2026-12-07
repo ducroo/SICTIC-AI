@@ -16,6 +16,7 @@ from lib.infrastructure.logging import get_logger
 from lib.slugify import slugify
 from skills.skill_registry import SKILL_REGISTRY, expand_skill_dependencies
 from skills.bulk_refresh.datasets import update_dataset_states
+from skills.bulk_refresh.acquisition import collect_pending_sources
 from lib.startups.dealum.session import dealum_session
 from lib.startups.identity import canonical_startup_slug
 
@@ -345,14 +346,16 @@ async def _bulk_refresh(datasets: str | None, skills: str | None, exclude: str |
         {name: domain for name, domain in selected_datasets.domains.items() if name not in state_errors},
         selected_datasets.stages,
     )
+    _, collection_errors = await collect_pending_sources(healthy.names, include_companyresearch=True)
     ingestion_errors = await _prepare_datasets(healthy)
     ingestion_errors.update(state_errors)
-    await _schedule_jobs(all_nodes, planned_nodes, graph, ingestion_errors)
+    await _schedule_jobs(all_nodes, planned_nodes, graph, ingestion_errors, collection_errors)
 
 
 async def _schedule_jobs(
     all_nodes: set[Node], planned_nodes: set[Node], graph: dict[Node, set[Node]],
     ingestion_errors: dict[str, str],
+    collection_errors: dict[Node, str] | None = None,
 ) -> None:
     planned_graph = {
         node: graph[node].intersection(planned_nodes)
@@ -365,8 +368,8 @@ async def _schedule_jobs(
         if SKILL_REGISTRY[node[1]].prepares_sources:
             acquisition_jobs[node[0]].add(node)
 
-    outcomes: dict[Node, Outcome] = {}
-    failure_errors: dict[Node, str] = {}
+    failure_errors: dict[Node, str] = dict(collection_errors or {})
+    outcomes: dict[Node, Outcome] = {node: "failed" for node in failure_errors}
     failure_sources: dict[Node, set[Node]] = defaultdict(set)
 
     for dataset in ingestion_errors:
@@ -440,6 +443,26 @@ async def _schedule_jobs(
                 outcomes[node] = "succeeded"
                 logger.info("[%s] Skill %s completed.", dataset, skill)
             pending.remove(node)
+
+        discovered = {
+            dataset for dataset, skill in ready
+            if skill == "persons_in_dataset" and outcomes[(dataset, skill)] == "succeeded"
+        }
+        if discovered:
+            changed, errors = await collect_pending_sources(sorted(discovered))
+            for dataset in sorted(changed):
+                try:
+                    await sync_datasets([dataset], raise_on_error=True)
+                except Exception as error:
+                    logger.exception("[%s] Post-discovery ingestion failed", dataset)
+                    source = (dataset, "linkedin-ingestion")
+                    errors[source] = _exception_text(error)
+                    for node in pending:
+                        if node[0] == dataset:
+                            outcomes[node] = "skipped"
+                            failure_sources[node].add(source)
+            failure_errors.update(errors)
+            outcomes.update({node: "failed" for node in errors})
 
         _propagate_skips(all_nodes, graph, outcomes, failure_sources)
         batch_index += 1

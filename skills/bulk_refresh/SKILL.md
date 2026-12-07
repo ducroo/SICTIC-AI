@@ -102,8 +102,9 @@ explicit skill selections and dependencies remain unaffected.
 `person_profile` is not mandatory at any stage. It remains available through
 explicit skill selection, `--skills all`, or as a prerequisite of a selected skill.
 
-`jury-review` and company research are future skills, not executable placeholders.
-Add their stage declarations when implementing them. Mandatory means invoke with
+`jury-review` and automatic company-research submission have no registry stage
+declarations. CompanyResearch collection below only retrieves existing requests.
+Mandatory means invoke with
 normal cache reuse, not force regeneration. Selected `prepares_sources` jobs
 finish before insight jobs for the same dataset; bulk execution synchronizes their
 acquired content. This is execution ordering, not a required dependency: failed
@@ -121,7 +122,12 @@ raise before preparation; known names outside the selection have no effect.
 Excluding every selected dataset logs and returns without doing work.
 
 After target resolution, select skills and build dataset–skill jobs and their
-dependencies. Then synchronize selected datasets before scheduling those jobs.
+dependencies. Before ingestion, collect completed CompanyResearch reports and
+LinkedIn profiles from existing requests for healthy selected datasets. CompanyResearch
+collection is restricted to selected startups; it performs no company lookup,
+new research submission, held-queue advancement or polling. LinkedIn uses
+`collect_pending_profiles`, without new scraping submissions or waiting for actors.
+Then synchronize selected datasets before scheduling those jobs.
 Source acquisition during target resolution is separate from this expensive
 parsing/indexing step. The scheduler supports async callables and runs synchronous
 callables in worker threads, allowing the canonical website importer to register
@@ -129,6 +135,20 @@ directly without another entry point.
 Independent ready jobs run concurrently. Cross-domain dependencies cover
 prerequisite nodes within the selected dataset scope; they do not add datasets.
 The [registry](../skill_registry.py) owns supported domains and dependencies.
+
+After each job batch containing successful `persons_in_dataset` jobs, collect
+LinkedIn results again for those datasets before the next batch can start
+dependent person/team profiles. Synchronize only dossiers whose LinkedIn source
+content changed. Snapshot the full checkpoint scope before collection, since a
+shared actor run can publish profiles into multiple registered dossiers through
+the resolver's existing routing. Running requests remain registered for a later
+run. These checkpoints do not submit new jobs; selected discovery/enrichment
+skills retain their normal submission behavior.
+
+Collection errors are logged and included in the final problem table; available
+evidence and independent insight jobs continue. A failure to ingest newly collected
+profiles skips remaining jobs for that dataset and their dependants. Unchanged
+LinkedIn content does not cause an extra synchronization.
 
 Pre-ingestion failures skip affected jobs and their dependants. Skill failures
 also propagate skips, while independent work continues. Completed artifacts

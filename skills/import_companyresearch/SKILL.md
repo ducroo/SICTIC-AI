@@ -10,6 +10,14 @@ Python. The async function returns `list[CompanyResearchImportResult]`, containi
 the results touched by the sweep and the requested startup. This is source
 acquisition, not an InsightFile-producing skill.
 
+`collect_companyresearch(startups=None)` collects accepted requests only, using
+the same registry, locking, validation and publication workflow. An optional list
+restricts collection to those canonical startup names; an empty list collects
+nothing. It performs no identity discovery, new submission, interrupted-POST retry,
+held-queue advancement or polling. `bulk_refresh` calls this collector before
+ingestion for its selected startups. Completed imports are skipped and running
+requests remain pending; download failures retain their receipts for a later call.
+
 ## Workflow
 
 1. Collect locally registered requests that the provider has already accepted.
@@ -112,6 +120,7 @@ UID above is illustrative. CLI results are JSON operational statuses and paths;
 errors/terminal failures produce exit code 1; pending and `on_hold` requests exit
 successfully.
 The harness accepts `/import_companyresearch [startup] [--uid UID] [--company-name NAME]`.
-This first implementation does not add automatic acquisition to bulk_refresh or
-other skills. Call the public API or CLI explicitly, and run normal dataset
+New research and held submissions still require an explicit public API or CLI
+call. `bulk_refresh` only collects previously accepted requests; it does not
+register or submit research. Outside bulk refresh, run normal dataset
 synchronization when the imported report is needed for retrieval.

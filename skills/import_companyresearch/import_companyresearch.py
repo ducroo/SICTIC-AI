@@ -138,7 +138,8 @@ async def _advance(startup, entry, adapter, storage, save):
     return _result(storage, startup, entry, error=entry.get("error"))
 
 
-async def _workflow(startup, uid, company_name, storage, injected_adapter):
+async def _workflow(startup, uid, company_name, storage, injected_adapter, *,
+                    collect_only=False, startups=None):
     config = load_repository_config("import_companyresearch")
     path = Path(storage.local_path(REGISTRY))
     registry = json.loads(path.read_text()) if path.exists() else {}
@@ -157,8 +158,10 @@ async def _workflow(startup, uid, company_name, storage, injected_adapter):
     results = {}
     new_startup = None
     try:
-        # Collect ALL accepted requests before trying any held submission.
+        # Collect accepted requests in scope before trying any held submission.
         for dossier, entry in registry.items():
+            if startups is not None and dossier not in startups:
+                continue
             if entry["status"] in TERMINAL or (entry["status"] == "imported" and _completed(storage, dossier)):
                 continue
             if not entry.get("request_id") and not _completed(storage, dossier):
@@ -168,6 +171,8 @@ async def _workflow(startup, uid, company_name, storage, injected_adapter):
             except Exception as error:
                 logger.error("[%s] CompanyResearch collection failed: %s", dossier, error)
                 results[dossier] = _result(storage, dossier, entry, status="error", error=str(error))
+        if collect_only:
+            return list(results.values())
         if startup is not None and _completed(storage, startup):
             report = json.loads(storage.read_text(f"{_root(startup)}/report.json"))
             existing_uid = report["companyIdentity"]["uid"]
@@ -214,11 +219,26 @@ async def _workflow(startup, uid, company_name, storage, injected_adapter):
             adapter.close()
 
 
-def _locked(startup, uid, company_name, storage, adapter):
+def _locked(startup, uid, company_name, storage, adapter, *, collect_only=False, startups=None):
     # Run the lock and the entire workflow in a worker: competing async callers
     # must not block the caller event loop while waiting for the filesystem lock.
     with manifest_write_lock(Path(storage.local_path(REGISTRY))):
-        return asyncio.run(_workflow(startup, uid, company_name, storage, adapter))
+        return asyncio.run(_workflow(startup, uid, company_name, storage, adapter,
+                                     collect_only=collect_only, startups=startups))
+
+
+async def collect_companyresearch(
+    startups: list[str] | None = None, *, storage=None, adapter=None,
+) -> list[CompanyResearchImportResult]:
+    """Collect accepted requests once, without discovery, submission or waiting.
+
+    Omitted startups collect all registered dossiers; an empty list collects none.
+    """
+    selected = None if startups is None else {canonical_startup_slug(name) for name in startups}
+    return await asyncio.to_thread(
+        _locked, None, None, None, storage or get_storage(), adapter,
+        collect_only=True, startups=selected,
+    )
 
 
 async def import_companyresearch(
