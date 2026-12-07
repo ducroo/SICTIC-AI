@@ -1,6 +1,6 @@
 ---
 name: dataset_maintenance
-description: Diagnose, reset and reconcile dataset indexes and storage layouts. Use for explicit operational maintenance, including deletion and migration.
+description: Diagnose, reset and reconcile dataset indexes and storage layouts. Inventory and apply versioned migrations for insight skill names, roster LinkedIn-ID formatting and the legacy Qdrant layout.
 ---
 
 # Dataset maintenance
@@ -20,6 +20,7 @@ Operate on dataset indexes and storage through the existing shared abstractions.
 | `activate` / `archive` | Set/remove refresh eligibility markers; do not delete the dataset. |
 | `create` | Create the standard startup dossier and activate it. |
 | `dataset-from-insight` | Reconcile selected insights into a generated dataset; can remove obsolete target files. Writes by default; `--dry-run` previews. Does not index. |
+| `migrate` | Inventory registered migrations and save a JSON plan. `--apply --plan PATH` revalidates and applies that saved plan with file backups and a progress journal. See [migration workflow](references/migrations.md). |
 | `migrate-startup-dossiers` | Plan layout changes and write a JSON manifest; `--apply` performs them. Conflicts produce an unsuccessful CLI exit. |
 | `migrate-insight-manifests` | Preview reconstructable freshness metadata; `--apply` writes it. Skip manual/dynamic or unknown cases. |
 
@@ -39,9 +40,23 @@ conda run -n sictic-env python -m skills.dataset_maintenance diagnose
 conda run -n sictic-env python -m skills.dataset_maintenance prune
 conda run -n sictic-env python -m skills.dataset_maintenance rebuild-index --datasets example-startup --no-sync
 conda run -n sictic-env python -m skills.dataset_maintenance dataset-from-insight --target-dataset example-generated --skill person_profile --dry-run
+conda run -n sictic-env python -m skills.dataset_maintenance migrate
+conda run -n sictic-env python -m skills.dataset_maintenance migrate --only skill_names
+conda run -n sictic-env python -m skills.dataset_maintenance migrate --only roster_linkedin_ids
+conda run -n sictic-env python -m skills.dataset_maintenance migrate --apply --plan /absolute/path/to/inventory.json
 ```
 
-These operations are not harness or bulk-refresh jobs. Use command `--help`
+Read [the migration workflow](references/migrations.md) before applying a plan.
+The default inventories `skill_names`, `roster_linkedin_ids` and `qdrant_layout`; `--only` selects a
+comma-separated subset. Preview does not initialize a dataset Qdrant adapter,
+scrape profiles, run models or change active data. An unavailable Qdrant server
+is reported as a conflict; use `--only skill_names` or `--only roster_linkedin_ids`
+for the respective file-only maintenance operation.
+Stop refresh jobs and independent writers before applying. File backups do not
+back up database vectors. Apply verifies that the selected migrations have no
+remaining work; required index rebuilds still happen through normal synchronization.
+
+These operations are not harness or bulk_refresh jobs. Use command `--help`
 for selectors; `delete` has no dry-run flag.
 
 `rebuild-index`, `activate` and `archive` accept comma-separated `--datasets`,
@@ -54,4 +69,5 @@ one dataset. `create STARTUP` accepts one positional startup.
 
 - [Index operations](maintenance.py), [CLI](__main__.py)
 - [Dossier migration](startup_dossiers.py), [insight metadata migration](insight_manifests.py)
+- [Migration workflow and extension contract](references/migrations.md), [migration implementation](migrations/__init__.py)
 - [Shared storage contracts](../standards_and_architecture/SKILL.md#datasets-and-storage)

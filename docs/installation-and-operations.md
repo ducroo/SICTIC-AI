@@ -322,6 +322,11 @@ SICTIC_RUN_LIVE_SMOKE=1 conda run -n sictic-env python -m pytest -q -m live
 
 ### Qdrant legacy migration
 
+For an explicit inventory and reviewed application, use
+`python -m skills.dataset_maintenance migrate --only qdrant_layout`, then
+`python -m skills.dataset_maintenance migrate --apply --plan PATH`.
+See the [inventory, backup and recovery workflow](../skills/dataset_maintenance/references/migrations.md).
+
 The adapter retains compatibility with the old collection-per-dataset layout.
 When it finds exact legacy collections belonging to known dossiers, it prepares
 the shared collection, resets their indexing metadata and removes those legacy
