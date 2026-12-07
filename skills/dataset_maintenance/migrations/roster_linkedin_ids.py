@@ -6,49 +6,27 @@ from pathlib import Path, PurePosixPath
 
 from lib.datasets.paths import dataset_location, list_all_dataset_names
 from lib.insights.locking import atomic_write
-from lib.markdown_tables import CELL_SPLIT_RE, is_separator_row, split_cells
-from lib.people.discovery import _manual_header_key, _markdown_cell_text, _parse_manual_persons_table
+from lib.people.discovery import _parse_manual_persons_table, rewrite_roster_linkedin_cells
 from lib.people.linkedin.identity import extract_linkedin_id
 from lib.people.markdown import _markdown_link_target
 
 
 def _normalize_cells(content: str) -> tuple[str, list[dict], list[dict]]:
     """Use shared table/ID parsing, retaining original line endings and padding."""
-    lines = content.splitlines(keepends=True)
-    column = None
     changes, warnings = [], []
-    for number, line in enumerate(lines, 1):
-        if not line.strip().startswith("|") or not line.strip().endswith("|"):
-            column = None
-            continue
-        cells = split_cells(line)
-        headers = [_manual_header_key(_markdown_cell_text(cell)) for cell in cells]
-        if "full-name" in headers and "linkedin-id" in headers:
-            column = headers.index("linkedin-id")
-            continue
-        if column is None or is_separator_row(line):
-            continue
-        if column >= len(cells):
-            raise ValueError(f"Roster row {number} has no LinkedIn-ID cell")
-        raw = _markdown_cell_text(cells[column])
-        if not raw:
-            continue
+
+    def normalize(raw: str, number: int) -> str | None:
         canonical = extract_linkedin_id(_markdown_link_target(raw))
         if not canonical or "%" in canonical:
             warnings.append({"line": number, "id": raw, "reason": "ID cannot be normalized safely; preserved for review"})
-            continue
+            return None
         if any(c not in "-_" and unicodedata.category(c)[0] not in "LMN" for c in canonical):
             warnings.append({"line": number, "id": raw, "reason": "Suspicious decoded ID retained; identity review required"})
-        if canonical == raw:
-            continue
-        pieces = CELL_SPLIT_RE.split(line)
-        original = pieces[column + 1]
-        leading = original[:len(original) - len(original.lstrip())]
-        trailing = original[len(original.rstrip()):]
-        pieces[column + 1] = leading + canonical + trailing
-        lines[number - 1] = "|".join(pieces)
-        changes.append({"line": number, "old": raw, "new": canonical})
-    return "".join(lines), changes, warnings
+        if canonical != raw:
+            changes.append({"line": number, "old": raw, "new": canonical})
+        return canonical
+
+    return rewrite_roster_linkedin_cells(content, normalize), changes, warnings
 
 
 def inventory(storage, **_kwargs) -> dict:
