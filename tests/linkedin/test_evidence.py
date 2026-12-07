@@ -67,3 +67,21 @@ def test_condensation_handles_stored_timeperiod_and_current_position_shapes():
     history = condense_profile(person, company_names=["Acme"], description_chars=50)["employment_history"]
     assert history["positions"][0]["positions"][0]["timePeriod"]["endDate"] == {"year": 2024}
     assert history["currentPosition"][0]["dateRange"]["start"] == {"year": 2025}
+
+
+def test_condensation_exposes_profile_public_identifier_separately_from_person_id():
+    payload = {"publicIdentifier": "adrian-example-current", "firstName": "Adrian", "lastName": "Example"}
+    original = deepcopy(payload)
+    person = Person(full_name="Adrian Example", linkedin_id="adrian-example-123", linkedin_profile=payload)
+    record = condense_profile(person, company_names=["example-startup"], description_chars=50)
+    assert record["linkedin_id"] == "adrian-example-123"
+    assert record["publicIdentifier"] == "adrian-example-current"
+    assert person.linkedin_id == "adrian-example-123"
+    assert payload == original
+
+
+def test_condensation_uses_shared_profile_identity_fallback_without_verifying_bare_ids():
+    profile = Person(linkedin_id="jane-current", linkedin_profile={"url": "https://linkedin.com/in/jane-current/"})
+    bare = Person(linkedin_id="jane-unverified")
+    assert condense_profile(profile, company_names=[], description_chars=50)["publicIdentifier"] == "jane-current"
+    assert condense_profile(bare, company_names=[], description_chars=50)["publicIdentifier"] == ""

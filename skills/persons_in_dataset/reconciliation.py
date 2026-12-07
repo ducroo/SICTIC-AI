@@ -18,6 +18,7 @@ from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import get_logger
 from lib.people.extraction import merge_person, rank_people_by_document_weight
 from lib.people.linkedin import condense_profile
+from lib.people.linkedin.identity import profile_linkedin_id
 from lib.people.model import Person
 from lib.people.dossier import is_personal_document, person_in_filename
 
@@ -28,7 +29,7 @@ def _review_roster(result: dict, *, verified_ids: set[str]) -> Review[dict]:
     identifiers: set[str] = set()
     people_by_name: dict[str, list[Person]] = {}
     problems = []
-    for index, row in enumerate([*result["existing_persons"], *result["additional_persons"]], 1):
+    for index, row in enumerate(result["persons"], 1):
         person = Person(**row)
         identifier = person.identifier
         if identifier:
@@ -99,8 +100,13 @@ def _evidence_excerpt(person: Person, chunk: Chunk, limit: int) -> str:
 def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
                      startup_context: str, company_names: list[str], config: dict) -> tuple[str, list[Person]]:
     """Fill one prompt with all LinkedIn identities, then weighted candidates."""
+    required_profiles = {profile_linkedin_id(p.linkedin_profile) for p in people} - {""}
     ranked = [person for person, _ in rank_people_by_document_weight(people)]
-    people = [p for p in ranked if p.linkedin_id] + [p for p in ranked if not p.linkedin_id]
+
+    def mandatory(person: Person) -> bool:
+        return bool(person.linkedin_id or profile_linkedin_id(person.linkedin_profile))
+
+    people = [p for p in ranked if mandatory(p)] + [p for p in ranked if not mandatory(p)]
     records = []
     omitted = 0
     for person in people:
@@ -146,7 +152,7 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
     for person, record in zip(people, records):
         cost = token_counter(model=model, text=record + "\n")
         if used + cost > input_budget:
-            if person.linkedin_id:
+            if mandatory(person):
                 raise ValueError("LinkedIn candidates exceed the person-discovery token budget; deal-lead review required")
             # Keep a prefix of the ranking, never prefer a lower-ranked small record.
             break
@@ -156,22 +162,39 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
     prompt = prefix + "\n".join(selected_records)
     # Token boundaries can differ when separately counted records are joined.
     used = count_prompt(prompt)
-    while used > input_budget and selected and not selected[-1].linkedin_id:
+    while used > input_budget and selected and not mandatory(selected[-1]):
         selected.pop()
         selected_records.pop()
         prompt = prefix + "\n".join(selected_records)
         used = count_prompt(prompt)
     if used > input_budget:
         raise ValueError("LinkedIn candidates exceed the person-discovery token budget; deal-lead review required")
+    included_profiles = {json.loads(record).get("publicIdentifier") for record in selected_records}
+    missing_profiles = required_profiles - included_profiles
+    if missing_profiles:
+        raise ValueError("LinkedIn profiles missing from person-discovery context: " + ", ".join(sorted(missing_profiles)))
+    logger.info("Verified %d LinkedIn profiles in roster context", len(required_profiles))
     logger.info("Single-call roster selection: %d/%d candidates included (%d LinkedIn); %d omitted; estimated input %d/%d tokens (context cap %d)",
-                len(selected), len(people), sum(bool(p.linkedin_id) for p in selected),
+                len(selected), len(people), sum(mandatory(p) for p in selected),
                 len(people) - len(selected), used, input_budget, context_limit)
     return prompt, selected
 
 
 async def reconcile_people(people: list[Person], team_chunks: list[Chunk], *,
-                           startup_context: str, company_names: list[str], config: dict) -> list[Person]:
+                           startup_context: str, company_names: list[str], config: dict,
+                           cached_profiles: list[Person] | None = None) -> list[Person]:
     """Reconcile one token-bounded prompt using the shared generator."""
+    people = list(people)
+    represented = {profile_linkedin_id(person.linkedin_profile) for person in people} - {""}
+    restored = 0
+    for profile in cached_profiles or []:
+        identifier = profile_linkedin_id(profile.linkedin_profile)
+        if identifier and identifier not in represented:
+            people.append(deepcopy(profile))
+            represented.add(identifier)
+            restored += 1
+    if restored:
+        logger.info("Added %d cached LinkedIn profiles missing from person candidates", restored)
     prompt, selected = _prepare_prompt(people, team_chunks, startup_context=startup_context,
                                        company_names=company_names, config=config)
     logger.info("Reconciling %d candidates in one LLM request", len(selected))
@@ -180,7 +203,7 @@ async def reconcile_people(people: list[Person], team_chunks: list[Chunk], *,
     result = await generate_json(
         prompt, config["response_schema"], reviewer=partial(_review_roster, verified_ids=verified_ids),
     )
-    for row in [*result["existing_persons"], *result["additional_persons"]]:
+    for row in result["persons"]:
         merge_person(accepted, _enrich_person(Person(**row), people))
     identified = [person for person in accepted if person.identifier]
     if len(identified) != len(accepted):

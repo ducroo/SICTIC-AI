@@ -392,3 +392,16 @@ async def test_startup_keeps_startup_context_and_wording(discovery):
     arguments = discovery.reconcile_people.await_args.kwargs
     assert arguments["startup_context"] == "Acme startup context"
     assert "Find every documented founder and employee" in arguments["config"]["instructions"]
+
+
+@pytest.mark.asyncio
+async def test_latest_cached_profiles_are_supplied_after_acquisition(discovery):
+    profile = Person(full_name="Newly Collected Person", linkedin_id="new-profile", linkedin_profile={"publicIdentifier": "new-profile"})
+
+    initial_resolver = discovery.LinkedInResolver.return_value
+    fresh_resolver = Mock()
+    fresh_resolver.get_cached_persons.return_value = [profile]
+    discovery.LinkedInResolver.side_effect = [initial_resolver, fresh_resolver]
+    await discovery.persons_in_dataset("acme")
+    assert initial_resolver.get_cached_persons.return_value == []
+    assert discovery.reconcile_people.await_args.kwargs["cached_profiles"] == [profile]

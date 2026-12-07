@@ -77,7 +77,17 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
 7. Synchronize acquired profiles and retrieve a small supplementary set of team
    chunks. Condense structured LinkedIn employment history locally; no preliminary
    person_profile generation is performed.
-8. Build one reconciliation prompt. Include all LinkedIn-ID candidates first,
+8. Before reconciliation, compare the latest cached profiles from the resolver
+   with profiles attached to the final candidates, using the shared payload
+   identity reader rather than filenames or person names. Add any missing profile
+   as a separate candidate without changing other candidates or automatically
+   including it in the output roster. Compact evidence retains the profile's
+   `publicIdentifier`, using the shared profile-URL fallback for legacy payloads.
+   Verify every profile identity against the serialized records in the final
+   prompt. Missing profiles fail before the LLM call. This context format is part
+   of roster freshness, so prior generated rosters refresh normally; manual
+   precedence is preserved.
+   Build one reconciliation prompt. Include all LinkedIn-ID candidates first,
    then remaining candidates in descending summed document weight until full.
    Use `OLLAMA_CONTEXT_LENGTH_MAX` as the context cap, reserving 25% for output,
    reasoning and retry overhead. LiteLLM's local model-aware token counter estimates
@@ -86,12 +96,12 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    Log included/omitted candidates and estimated tokens. If startup/team context
    or LinkedIn candidates cannot fit, fail before generation for deal-lead review.
    Reconcile the selected evidence using shared JSON generation and schema validation.
-   The LLM returns `existing_persons` selected from candidate records and
-   `additional_persons` found in the supplied context/passages, each with names,
-   emails and LinkedIn IDs. A JSON reviewer checks both lists for repeated
+   The LLM returns one `persons` list containing relevant people from candidate
+   records and the supplied context/passages, each with names, emails and
+   LinkedIn IDs. A JSON reviewer checks the list for repeated
    identities and same-name rows with conflicting LinkedIn IDs when one profile
    is verified and the rows lack distinct contacts. It requests correction
-   through the shared generator before roster creation. Convert both lists to
+   through the shared generator before roster creation. Convert the list to
    Person objects and enrich each returned person from matching candidates
    through shared Person matching and merging.
    Preserve returned identities and cleaned names; never restore unmatched candidates
@@ -166,7 +176,7 @@ the supplementary team evidence and final reconciliation reduce that risk but
 do not guarantee exhaustive discovery. Weighted NER ranking can still exclude
 rarely mentioned team members and retain false person detections. It ranks
 candidates, not affiliation confidence; the final LLM determines affiliation.
-Additional-person identity fields are not independently verified. Existing-person
+People found only in supplementary evidence are not independently verified. Candidate
 matching can still be ambiguous; enrichment preserves explicit LinkedIn identity
 boundaries and never restores unselected candidate fragments as roster entries.
 

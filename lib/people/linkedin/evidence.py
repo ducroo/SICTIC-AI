@@ -6,6 +6,7 @@ import json
 import re
 
 from lib.people.model import Person
+from lib.people.linkedin.identity import profile_linkedin_id
 
 
 def condense_profile(person: Person, *, company_names: list[str], description_chars: int) -> dict:
@@ -50,6 +51,7 @@ def condense_profile(person: Person, *, company_names: list[str], description_ch
     return {
         "full_name": person.full_name,
         "linkedin_id": person.linkedin_id,
+        "publicIdentifier": profile_linkedin_id(payload),
         "email_addresses": person.email_addresses,
         "headline": payload.get("headline", ""),
         "current_company": compact(payload.get("currentCompany", {})),
