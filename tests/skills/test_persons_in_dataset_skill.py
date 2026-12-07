@@ -50,16 +50,30 @@ def discovery(mock_env, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_generated_roster_decodes_encoded_ids_from_reconciliation(discovery):
+    discovery.reconcile_people.side_effect = None
+    discovery.reconcile_people.return_value = [Person(
+        full_name="Eglė Pavyzdžiūtė",
+        linkedin_id="egl%c4%97-pavyzd%c5%bei%c5%abt%c4%97-phd-123456ab",
+    )]
+    artifacts = await discovery.persons_in_dataset("acme")
+    content = artifacts[0].content()
+    assert "| Eglė Pavyzdžiūtė | eglė-pavyzdžiūtė-phd-123456ab |" in content
+    assert "%c4" not in content.lower()
+    assert read_roster("acme")[0].linkedin_id == "eglė-pavyzdžiūtė-phd-123456ab"
+
+
+@pytest.mark.asyncio
 async def test_names_without_linkedin_create_generated_roster_and_reuse_before_sync(discovery):
     artifacts = await discovery.persons_in_dataset("acme")
     assert len(artifacts) == 1
-    assert artifacts[0].filename == "persons-in-dataset-acme-test-model-1b.md"
+    assert artifacts[0].filename == "persons_in_dataset-acme-test_model-1b.md"
     assert manual_persons_in_dataset("acme") is None
     assert [p.full_name for p in read_roster("acme")] == ["Jane Doe", "Ann Advisor"]
     content = artifacts[0].content()
     assert "**INCOMPLETE:**" not in content
     assert f"`{artifacts[0].filename}`" in content
-    assert "`persons-in-dataset-acme-manual.md`" in content
+    assert "`persons_in_dataset-acme-manual.md`" in content
     assert discovery.reconcile_people.await_args.kwargs["startup_context"] == "Acme startup context"
     # dataset_search owns the later synchronization after profile acquisition.
     discovery.sync_datasets.assert_awaited_once_with(["acme"], raise_on_error=True)
@@ -378,3 +392,16 @@ async def test_startup_keeps_startup_context_and_wording(discovery):
     arguments = discovery.reconcile_people.await_args.kwargs
     assert arguments["startup_context"] == "Acme startup context"
     assert "Find every documented founder and employee" in arguments["config"]["instructions"]
+
+
+@pytest.mark.asyncio
+async def test_latest_cached_profiles_are_supplied_after_acquisition(discovery):
+    profile = Person(full_name="Newly Collected Person", linkedin_id="new-profile", linkedin_profile={"publicIdentifier": "new-profile"})
+
+    initial_resolver = discovery.LinkedInResolver.return_value
+    fresh_resolver = Mock()
+    fresh_resolver.get_cached_persons.return_value = [profile]
+    discovery.LinkedInResolver.side_effect = [initial_resolver, fresh_resolver]
+    await discovery.persons_in_dataset("acme")
+    assert initial_resolver.get_cached_persons.return_value == []
+    assert discovery.reconcile_people.await_args.kwargs["cached_profiles"] == [profile]

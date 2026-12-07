@@ -1,6 +1,6 @@
 ---
 name: linkedin_maintenance
-description: Identify outstanding LinkedIn profiles, import manual JSON, diagnose cache state and migrate profile filenames with related dataset files and generated insights.
+description: Identify outstanding LinkedIn profiles, import manual JSON, diagnose cache state and migrate profile filenames, manual roster LinkedIn IDs, and related dataset files.
 ---
 
 # LinkedIn maintenance
@@ -22,13 +22,17 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
   use its slug, while the payload retains the original normalized ID. Filename
   collisions and existing noncanonical filenames require separate migration;
   imports do not rename or consolidate existing cache files implicitly.
+  For Apify exports with `originalQuery.url`, reconcile that original request
+  while saving under the returned `publicIdentifier`. Existing profile versions
+  remain; no alias registry or automatic roster edits are created.
 - `diagnose`: report registry entries and missing/cached datasets without fetching
   profiles or writing changes.
-- `migrate`: preview portable filename migration; `--apply --plan PATH` applies
+- `migrate`: preview filename and manual roster ID updates; `--apply --plan PATH` applies
   the unchanged saved preview with backups. Read [the migration workflow](references/migration.md)
   before using it. Keep the newest same-identity JSON by file modification time,
-  rename related source filenames, remove matching generated insights and preserve
-  manual insights for review. Conflicts block apply; there is no scraping.
+  update manual roster IDs from unambiguous cached profiles, rename related source
+  filenames, remove matching generated insights and preserve individual manual
+  profiles. Conflicts block apply. The migration works from local cached profiles.
 - `retry --linkedin-ids`: explicitly reset only the named failed requests for
   a later resolver pass. This command makes no external requests. Collection
   failures retain their known run ID; other failures receive a fresh attempt
@@ -37,8 +41,8 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
 
 `lib.people.linkedin.maintenance` owns import and diagnostic behavior;
 `lib.people.linkedin.migration` owns migration planning and application. These
-operations do not generate person profiles or edit the manual roster. There is
-no harness command or bulk-refresh registration.
+operations do not generate person profiles. Manual roster writes belong to the
+explicit migration apply. There is no harness command or bulk_refresh registration.
 
 ## Usage
 

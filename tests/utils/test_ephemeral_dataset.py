@@ -59,8 +59,8 @@ async def test_preparing_again_removes_entire_previous_investigation(mock_env, m
     location = dataset_location_for_domain("temp_review", "generated")
     old_files = [
         f"{location.raw_rel}/old.md",
-        f"{location.insights_rel}/startup-sector-temp-review-manual.json",
-        f"{location.insights_rel}/startup-sector-temp-review-test.json",
+        f"{location.insights_rel}/startup_sector-temp-review-manual.json",
+        f"{location.insights_rel}/startup_sector-temp-review-test.json",
         f"{location.dataset_root}/{location.slug}/.manifest.json",
         f"{location.parsed_rel}/old.md",
     ]

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Optional
+from uuid import uuid4
 
 import typer
 
@@ -19,6 +22,9 @@ from skills.dataset_maintenance.maintenance import (
 from lib.startups.dossier import ensure_startup_dossier
 from skills.dataset_maintenance.startup_dossiers import migrate_startup_dossiers
 from skills.dataset_maintenance.insight_manifests import migrate_insight_manifests
+from skills.dataset_maintenance.migrations import build_migration_plan, apply_migration_plan
+from lib.insights.locking import atomic_write
+from lib.storage import get_storage
 
 logger = get_logger(__name__)
 app = typer.Typer(
@@ -29,6 +35,49 @@ app = typer.Typer(
 
 def _parse_datasets(dataset: str) -> list[str]:
     return [item.strip() for item in dataset.split(",") if item.strip()]
+
+
+@app.command("migrate")
+def migrate_command(
+    only: Optional[str] = typer.Option(None, "--only", help="Comma-separated migrations: skill_names,qdrant_layout,roster_linkedin_ids. Default: all."),
+    embeddings: Optional[str] = typer.Option(None, "--embeddings", "-e", help="Embedding model for Qdrant inventory."),
+    plan: Optional[Path] = typer.Option(None, "--plan", help="Inventory JSON output; saved inventory to use with --apply."),
+    apply: bool = typer.Option(False, "--apply", help="Apply the unchanged saved --plan, with file backups."),
+) -> None:
+    """Inventory pending migrations, then apply a reviewed saved inventory."""
+    if apply and (plan is None or only is not None or embeddings is not None):
+        raise typer.BadParameter("--apply requires --plan; selectors come from that saved inventory")
+    storage = get_storage()
+    plan_path = plan.expanduser().resolve() if plan else Path(storage.local_path(
+        f"cache/dataset_migrations/previews/{uuid4().hex}.json"
+    )).resolve()
+    # Reports must not be discovered as application data or overwrite parsed state.
+    for root in ("storage", "docling_data"):
+        if plan_path.is_relative_to(Path(storage.local_path(root)).resolve()):
+            raise typer.BadParameter("Store inventory reports outside storage/ and docling_data/")
+
+    def run():
+        if apply:
+            inventory = json.loads(plan_path.read_text(encoding="utf-8"))
+            result = apply_migration_plan(inventory, storage=storage)
+        else:
+            inventory = build_migration_plan(_parse_datasets(only) if only is not None else None,
+                                             embeddings=embeddings, storage=storage)
+            atomic_write(plan_path, json.dumps(inventory, indent=2) + "\n")
+            result = None
+        result_summary = None if result is None else {
+            "phase": result["phase"], "archive": result["archive"],
+            "files_backed_up": len(result["backups"]),
+            "operations_completed": len(result["completed"]),
+            "verification": result["verification"],
+        }
+        return {"plan": str(plan_path), "summary": inventory["summary"],
+                "conflicts": inventory["conflicts"], "result": result_summary}
+
+    output = run_command(run, logger=logger)
+    typer.echo(json.dumps(output, indent=2))
+    if output["conflicts"]:
+        raise typer.Exit(code=2)
 
 
 @app.command()

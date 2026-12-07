@@ -1,12 +1,15 @@
 """Read and render the authoritative editable person roster. No discovery."""
 
+from collections.abc import Callable
 from typing import List
-from lib.storage import get_storage
-from lib.people.linkedin import extract_linkedin_id
-from lib.insights import InsightFile
+
 from lib.infrastructure.logging import get_logger
+from lib.insights import InsightFile
+from lib.markdown_tables import CELL_SPLIT_RE, is_separator_row, split_cells
+from lib.people.linkedin import extract_linkedin_id
 from lib.people.model import Person, normalize_email_addresses
 from lib.slugify import slugify
+from lib.storage import get_storage
 
 logger = get_logger(__name__)
 
@@ -28,6 +31,40 @@ def _markdown_cell_text(cell: str) -> str:
 
 def _markdown_table_cell(value: str) -> str:
     return value.replace("|", "\\|").strip()
+
+
+def rewrite_roster_linkedin_cells(
+    content: str, replacement: Callable[[str, int], str | None],
+) -> str:
+    """Rewrite populated LinkedIn ID cells while preserving the Markdown around them."""
+    lines = content.splitlines(keepends=True)
+    column = None
+    for index, line in enumerate(lines):
+        if not line.strip().startswith("|") or not line.strip().endswith("|"):
+            column = None
+            continue
+        cells = split_cells(line)
+        headers = [_manual_header_key(_markdown_cell_text(cell)) for cell in cells]
+        if "full-name" in headers and "linkedin-id" in headers:
+            column = headers.index("linkedin-id")
+            continue
+        if column is None or is_separator_row(line):
+            continue
+        if column >= len(cells):
+            raise ValueError(f"Roster row {index + 1} has no LinkedIn-ID cell")
+        raw = _markdown_cell_text(cells[column])
+        if not raw:
+            continue
+        value = replacement(raw, index + 1)
+        if value is None or value == raw:
+            continue
+        parts = CELL_SPLIT_RE.split(line)
+        cell = parts[column + 1]
+        leading = cell[:len(cell) - len(cell.lstrip())]
+        trailing = cell[len(cell.rstrip()):]
+        parts[column + 1] = leading + value + trailing
+        lines[index] = "|".join(parts)
+    return "".join(lines)
 
 
 def _parse_manual_persons_table(content: str) -> List[Person] | None:
@@ -110,7 +147,7 @@ def _render_manual_persons_table(dataset_name: str, persons: List[Person], *, ge
     for person in persons:
         lines.append(
             f"| {_markdown_table_cell(person.full_name)} | "
-            f"{_markdown_table_cell(person.linkedin_id)} | "
+            f"{_markdown_table_cell(extract_linkedin_id(person.linkedin_id))} | "
             f"{_markdown_table_cell(', '.join(person.email_addresses))} |"
         )
     return "\n".join(lines) + "\n"

@@ -88,8 +88,8 @@ async def test_workflow_isolates_people_and_reuses_artifacts(workflow):
     result = await module.recruiting(DATASET, "Job advert")
     assert all(isinstance(item, InsightFile) for item in result)
     assert len(result) == 6
-    assert result[0].filename == "job-criteria-2026-mediamatiker-test-model-1b.md"
-    assert result[-1].filename == "recruiting-2026-mediamatiker-test-model-1b.md"
+    assert result[0].filename == "job_criteria-2026-mediamatiker-test_model-1b.md"
+    assert result[-1].filename == "recruiting-2026-mediamatiker-test_model-1b.md"
     audits = [item for item in result if item.extension == "json"]
     assert len({item.path for item in audits}) == 2
     assert "recruiting-alice-smith" in audits[0].filename

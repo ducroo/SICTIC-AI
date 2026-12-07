@@ -2,32 +2,31 @@ import re
 import urllib.parse
 import unicodedata
 
+
+_WINDOWS_RESERVED_NAMES = {"con", "prn", "aux", "nul"} | {
+    f"{prefix}{digit}"
+    for prefix in ("com", "lpt")
+    for digit in "123456789¹²³"
+}
+
+
 def slugify(text: str) -> str:
-    """
-    Converts a string to a safe, ASCII-only filename/slug.
-    - Decomposes accents/umlauts (e.g., Agnès -> Agnes, Trösch -> Trosch)
-    - Strips emojis and other non-ASCII characters
-    - Replaces whitespace and non-alphanumeric characters with hyphens
-    - Converts to lowercase
+    """Return a lowercase, NFC-normalized filename stem, preserving Unicode.
+
+    Decode URL escapes, retain letters, marks, numbers, hyphens and underscores,
+    and replace other characters with hyphens. Extensions belong to the caller.
+    Empty stems and Windows device names raise ValueError. Length is unrestricted.
     """
     if not text:
-        return ""
-        
-    # Decode before removing non-ASCII characters, including encoded accents.
-    text = urllib.parse.unquote(str(text))
-    # Normalize unicode characters (decomposes accents into base letter + diacritic)
-    # Then encode to ascii ignoring the diacritics/emojis, and decode back to string
-    text = unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode('utf-8')
-    
-    text = text.lower()
-    
-    # Replace any non-alphanumeric character with a hyphen
-    text = re.sub(r'[^\w]+', '-', text)
-    
-    # Also replace underscores with hyphens for consistency
-    text = text.replace('_', '-')
-    
-    # Collapse multiple consecutive hyphens
-    text = re.sub(r'-+', '-', text)
-    
-    return text.strip('-')
+        raise ValueError("Empty filename stem")
+    text = unicodedata.normalize("NFC", urllib.parse.unquote(str(text)).lower())
+    text = "".join(
+        character if character in "-_" or unicodedata.category(character)[0] in "LMN" else "-"
+        for character in text
+    )
+    text = re.sub(r"-+", "-", text).strip("-")
+    if not text:
+        raise ValueError("Empty filename stem")
+    if text in _WINDOWS_RESERVED_NAMES:
+        raise ValueError(f"Reserved Windows filename stem: {text!r}")
+    return text

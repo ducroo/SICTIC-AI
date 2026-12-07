@@ -117,8 +117,8 @@ Is there evidence of customer traction?
     )
 
     audit = json.loads(insight.content())
-    assert insight.filename == "dd-checks-commercial-gemini-2-5-pro.json"
-    assert insight.directory.endswith("/insights/batch-audit")
+    assert insight.filename == "dd_checks-commercial-gemini-2-5-pro.json"
+    assert insight.directory.endswith("/insights/batch_audit")
     assert audit["chapters"][0]["checks"][0]["result"]["status"] == "Fine"
 
 
@@ -367,7 +367,7 @@ async def test_dd_final_report_reuse_precedes_classification(
     manifest = IngestionManifest(storage, location.parsed_rel)
     manifest.indexed_dataset_revision = 'revision-1'
     manifest.save()
-    model = 'ollama/test-model:1b'
+    model = 'ollama/test_model:1b'
     monkeypatch.setenv('RANKED_LLMS', model)
     monkeypatch.setattr(module, 'llm_model', lambda: model)
     prepare = AsyncMock(return_value=SimpleNamespace(dataset_slug='example-startup'))

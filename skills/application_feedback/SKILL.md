@@ -10,7 +10,7 @@ One startup, one screening decision, one email with the task for the screener.
 ## Inputs and outputs
 
 `application_feedback(startup, *, email="send")` returns `list[InsightFile]`:
-the draft reply to the startup in `application-feedback-<startup>-<model>.md`
+the draft reply to the startup in `application_feedback-<startup>-<model>.md`
 when the review proposes sending concerns, otherwise `[]`. The existing
 filename, manual precedence and draft cache are preserved. The screener
 proofreads the draft and sends it to the applicant themselves.
@@ -19,7 +19,7 @@ proofreads the draft and sends it to the applicant themselves.
 
 Call [submission_ready](../submission_ready/SKILL.md) for the startup and use
 the response it returns, so audit selection and freshness stay in that skill.
-In bulk refresh, the registry runs submission-ready first for Application and
+In bulk refresh, the registry runs submission_ready first for Application and
 Under Review startups, so this call reuses its import, index and review. A
 startup without a response, for example one not found in Dealum, gets nothing.
 

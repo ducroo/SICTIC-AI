@@ -821,8 +821,8 @@ async def cla_review(
 
     Returns the Markdown report as the only element. JSON intermediates
     (identification, extraction, assessment, conversion, loan-context,
-    reference) live under ``insights/cla-review/``; the audits live under
-    ``insights/batch-audit/`` because ``batch_audit`` owns them. Every
+    reference) live under ``insights/cla_review/``; the audits live under
+    ``insights/batch_audit/`` because ``batch_audit`` owns them. Every
     intermediate carries the document identity in its identifier.
     ``fresh`` regenerates the cla_review intermediates and the report; the
     audits are reused by ``batch_audit`` on their own configuration key.

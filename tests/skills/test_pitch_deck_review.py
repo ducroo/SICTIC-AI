@@ -59,12 +59,12 @@ async def test_pitch_deck_review_saves_a_report(mock_env, monkeypatch):
     assert "Valuation cap" in report
     assert "| Fine |" in report
     audit_files = get_storage().list(
-        "storage/startups/acme/insights/batch-audit", suffix=".json"
+        "storage/startups/acme/insights/batch_audit", suffix=".json"
     )
     assert audit_files
     audit = json.loads(
         get_storage().read_text(
-            f"storage/startups/acme/insights/batch-audit/{audit_files[0]}"
+            f"storage/startups/acme/insights/batch_audit/{audit_files[0]}"
         )
     )
     assert audit["chapters"][0]["checks"][0]["result"]["status"] == "Fine"

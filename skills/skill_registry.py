@@ -40,107 +40,107 @@ class SkillSpec:
 
 
 SKILL_REGISTRY = {
-    "startup-website-import": SkillSpec(
+    "startup_website_import": SkillSpec(
         func=startup_website_import,
         domains=frozenset({"startups"}),
         mandatory_stages=RESEARCH_STAGES,
         prepares_sources=True,
     ),
-    "startup-profile": SkillSpec(
+    "startup_profile": SkillSpec(
         func=startup_profile,
         domains=frozenset({"startups"}),
-        depends_on=("startup-sector",),
+        depends_on=("startup_sector",),
         mandatory_stages=frozenset({"*"}),
         excluded_mandatory_stages=frozenset({"Application"}),
     ),
-    "startup-sector": SkillSpec(
+    "startup_sector": SkillSpec(
         func=startup_sector,
         domains=frozenset({"startups", "generated"}),
     ),
-    "persons-in-dataset": SkillSpec(
+    "persons_in_dataset": SkillSpec(
         func=persons_in_dataset,
         domains=frozenset({"startups", "community"}),
         mandatory_stages=frozenset({"*"}),
         excluded_mandatory_stages=frozenset({"Application"}),
     ),
-    "person-profile": SkillSpec(
+    "person_profile": SkillSpec(
         func=person_profile,
         domains=frozenset({"startups", "community"}),
-        depends_on=("persons-in-dataset",),
+        depends_on=("persons_in_dataset",),
     ),
-    "team-profile": SkillSpec(
+    "team_profile": SkillSpec(
         func=team_profile,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile", "person-profile"),
+        depends_on=("startup_profile", "person_profile"),
     ),
-    "team-profile-revised": SkillSpec(
+    "team_profile_revised": SkillSpec(
         func=team_profile_revised,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile", "person-profile"),
+        depends_on=("startup_profile", "person_profile"),
     ),
-    "startup-traction": SkillSpec(
+    "startup_traction": SkillSpec(
         func=startup_traction,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile",),
+        depends_on=("startup_profile",),
         mandatory_stages=frozenset({PITCHED_STAGE, None}),
     ),
-    "dd-checks": SkillSpec(
+    "dd_checks": SkillSpec(
         func=dd_checks,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile",),
+        depends_on=("startup_profile",),
     ),
-    "dd-priorities": SkillSpec(
+    "dd_priorities": SkillSpec(
         func=dd_priorities,
         domains=frozenset({"startups"}),
-        depends_on=("dd-checks",),
+        depends_on=("dd_checks",),
     ),
-    "sha-review": SkillSpec(
+    "sha_review": SkillSpec(
         func=sha_review,
         domains=frozenset({"startups"}),
     ),
-    "captable-build": SkillSpec(
+    "captable_build": SkillSpec(
         func=captable_build,
         domains=frozenset({"startups"}),
     ),
     "captable": SkillSpec(
         func=captable,
         domains=frozenset({"startups"}),
-        depends_on=("captable-build",),
+        depends_on=("captable_build",),
     ),
-    "cla-review": SkillSpec(
+    "cla_review": SkillSpec(
         func=cla_review,
         domains=frozenset({"startups"}),
     ),
-    "submission-ready": SkillSpec(
+    "submission_ready": SkillSpec(
         func=submission_ready,
         domains=frozenset({"startups"}),
         mandatory_stages=frozenset({"Application", "Under Review"}),
     ),
-    "application-feedback": SkillSpec(
+    "application_feedback": SkillSpec(
         func=application_feedback,
         domains=frozenset({"startups"}),
-        depends_on=("submission-ready",),
+        depends_on=("submission_ready",),
         mandatory_stages=frozenset({"Application", "Under Review"}),
     ),
-    "investor-profile": SkillSpec(
+    "investor_profile": SkillSpec(
         func=investor_profile,
         domains=frozenset({"community"}),
-        depends_on=("person-profile",),
+        depends_on=("person_profile",),
     ),
-    "expert-search": SkillSpec(
+    "expert_search": SkillSpec(
         func=expert_search,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile", "investor-profile"),
+        depends_on=("startup_profile", "investor_profile"),
     ),
-    "potential-investors": SkillSpec(
+    "potential_investors": SkillSpec(
         func=potential_investors,
         domains=frozenset({"startups"}),
-        depends_on=("startup-profile", "investor-profile"),
+        depends_on=("startup_profile", "investor_profile"),
     ),
-    "suggested-startups": SkillSpec(
+    "suggested_startups": SkillSpec(
         func=suggested_startups,
         domains=frozenset({"community"}),
-        depends_on=("startup-profile", "investor-profile"),
+        depends_on=("startup_profile", "investor_profile"),
     ),
 }
 

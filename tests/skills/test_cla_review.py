@@ -215,12 +215,12 @@ async def test_explicit_document_review_writes_report_and_intermediates(mock_env
     [report] = await cla_review("acme", document="legal/a/term-sheet.md", ticket=25000)
 
     assert (calls["extract"], calls["identify"], calls["rank"], calls["synthesis"]) == (1, 0, 0, 1)
-    assert report.filename.startswith(f"cla-review-acme-{_slug('legal/a/term-sheet.md')}-") and report.filename.endswith(".md")
-    assert "/cla-review/" not in report.path
+    assert report.filename.startswith(f"cla_review-acme-{_slug('legal/a/term-sheet.md')}-") and report.filename.endswith(".md")
+    assert "/cla_review/" not in report.path
     for stage in ("identification", "extraction", "assessment"):
         artifact = _intermediate("acme", f"{_slug('legal/a/term-sheet.md')}-{stage}")
         assert artifact.exists(), stage
-        assert "/cla-review/" in artifact.path
+        assert "/cla_review/" in artifact.path
     identification = json.loads(_intermediate("acme", f"{_slug('legal/a/term-sheet.md')}-identification").content())
     assert identification["selection"] == "explicit" and identification["source_path"] == "legal/a/term-sheet.md"
 
@@ -576,7 +576,7 @@ async def test_audits_carry_the_document_identity_and_feed_the_report(mock_env, 
     for docslug in (_slug("legal/a/ts.md"), _slug("legal/b/ts.md")):
         for title in titles:
             audit = _audit("acme", docslug, title)
-            assert audit.exists() and "/batch-audit/" in audit.path
+            assert audit.exists() and "/batch_audit/" in audit.path
             assert json.loads(audit.content())["skill"] == f"cla_review-{docslug}"
     assert _audit("acme", _slug("legal/a/ts.md"), titles[0]).path != _audit("acme", _slug("legal/b/ts.md"), titles[0]).path
     content = first.content()

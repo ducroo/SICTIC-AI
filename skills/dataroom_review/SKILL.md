@@ -22,7 +22,7 @@ raises before any model call.
 
 Synchronize the dataset, then reuse a fresh report through
 `InsightFile.find(selection="reusable")`. Freshness follows the indexed
-revision, the shared `dd_checks` configuration, and structured-output
+revision, the shared `dd_checks` configuration, and structured_output
 configuration.
 
 On a cache miss, classify product type and run the configured DD chapters
@@ -32,7 +32,7 @@ checklist
 is the founder-facing inventory; the operational checklists in
 `config/dd_checks/` expand those topics for evidence-based audit.
 
-The skill is not in the bulk-refresh registry. It does not prepare a permanent
+The skill is not in the bulk_refresh registry. It does not prepare a permanent
 startup dossier.
 
 ## Side effects and failure behavior

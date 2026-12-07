@@ -107,6 +107,12 @@ def mock_env(monkeypatch, tmp_path):
     from lib.storage import reset_storage_singleton
     reset_storage_singleton()
 
+    # Bulk collection must never inspect or mutate operational actor requests.
+    monkeypatch.setattr(
+        "lib.people.linkedin.registry.default_registry_path",
+        lambda: repository_dir_mock / "cache" / "linkedin_missing_profiles.json",
+    )
+
     # Most person-oriented tests operate on the canonical community dataset.
     # Create its dataset folder so name-based discovery has a real dataset to find.
     from lib.storage import get_storage

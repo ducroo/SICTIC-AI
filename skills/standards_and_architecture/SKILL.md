@@ -45,7 +45,12 @@ Use `extract_linkedin_id` from `lib.people.linkedin` for URLs or ID inputs.
 It preserves Unicode in the actual LinkedIn handle (NFC and lowercase), decoding
 URL escapes before normalization. Never use `slugify` as person-ID normalization.
 Use `slugify(Person.identifier)` for filenames only. The shared `slugify` decodes
-URL escapes before removing non-ASCII characters.
+URL escapes, lowercases and normalizes to Unicode NFC. It preserves Unicode
+letters, combining marks, numbers, hyphens and underscores; other characters
+become hyphens, with repeated/edge hyphens removed. Extensions are appended
+separately. Empty stems and Windows device names raise; no length limit is applied.
+Use this one shared function for every filename, without caller-specific
+normalization variants. Existing ASCII-folded filenames require explicit migration.
 
 Person-profile file association belongs to `lib.people.profiles`: build the
 filename-owner index from canonical roster people and check stored LinkedIn
@@ -125,7 +130,7 @@ An exact filename-stem match with `slugify(Person.identifier)` also selects a
 document when that slug has one roster owner. It expands into `Person.dossier`
 under the existing full-document size limit, with matching chunks retained when
 the parsed full document is missing or too large. The shared retrieval version
-participates in standard person-profile cache keys when dataset context is used.
+participates in standard person_profile cache keys when dataset context is used.
 Dossiers deduplicate full documents and remove covered mentions; other mentions
 are deduplicated by chunk ID. Profile synthesis validates attribution.
 Dossiers exclude LinkedIn documents; profiling supplies that evidence separately.
@@ -181,12 +186,25 @@ lock. Reload state after waiting. Registration without an explicit status
 preserves an existing run or failure atomically. Manual imports share this
 coordination lock. Continue using the resolver APIs from skills.
 
+When a result includes `originalQuery.url`, use that echoed personal LinkedIn URL
+to associate it with the submitted request. The returned `publicIdentifier` still
+owns the cache filename. Complete the original request only after its profile has
+been stored in all registered datasets. Without `originalQuery`, retain exact-ID
+association; never infer redirects from names, suffixes or result ordering.
+Invalid/unrequested provenance and conflicting returned IDs do not resolve a
+request. Keep the request-to-returned-ID association in the existing run journal,
+not a central alias registry. Older profile files remain available to discovery;
+this does not rewrite manual rosters or change person matching.
+
 Atomic, fsynced run journals live in `linkedin_runs/` next to the existing
 runtime registry. They retain inputs, requested IDs, actor metadata, results,
 failure logs and reconciliation outcomes. Preserve this evidence and finish all
 profile writes and registry reconciliation before deleting a remote run. If
 failure logs cannot be collected, save available good profiles but retain the
 remote evidence. Saved results can be replayed after an interrupted local write.
+Profile validation and filename collisions fail only the affected request and
+retain its result in the journal; other results in the same run can complete.
+Disk-write errors still retain the run for replay before any requests are cleared.
 
 Retry limits and delays belong to `config/linkedin/acquisition.json`. Persist
 attempt counts, error kinds and due times in registry entries. Automatic retries
@@ -230,7 +248,7 @@ Use these skill documents for selection rules, prompts, CLI options and limitati
 | [bulk_refresh](../bulk_refresh/SKILL.md) | Declared discovery/profiling dependencies. |
 
 Do not assume all consumers support every identity fallback. In particular,
-investor-profile eligibility currently requires a LinkedIn ID.
+investor_profile eligibility currently requires a LinkedIn ID.
 
 ### Compatibility coverage
 
@@ -496,11 +514,11 @@ policies belong to the shared pipeline.
 Use `is_active_dataset`, `activate_dataset` and `archive_dataset`
 for refresh-status markers. Archiving changes refresh eligibility;
 it does not delete the dataset.
-`update_dataset_inactivity` applies the bulk-refresh calendar-month expiry rule
+`update_dataset_inactivity` applies the bulk_refresh calendar-month expiry rule
 using `latest_dataset_edit`; the existing `archive_dataset(age_days=...)` retains
 its marker-age semantics for compatibility. Bulk archive markers are terminal for
 automation; only manual activation removes the block. Bulk stage policy and expiry
-rules are documented in the bulk-refresh skill.
+rules are documented in the bulk_refresh skill.
 
 Use the `dataset_maintenance` skill for operational maintenance rather
 than adding repair or rebuild logic to unrelated skills.
@@ -709,6 +727,11 @@ Name the primary workflow API after the skill. Put the dataset argument
 first where applicable. Preserve existing public parameter names,
 defaults and return types; do not rename them merely for consistency.
 
+Use the skill directory's snake_case name consistently in registry keys,
+dependencies, configuration, InsightFile calls and hardcoded insight paths.
+For example, `person_profile` remains `person_profile` in a filename; do not
+convert its underscores to hyphens. Existing stored files are migrated separately.
+
 Insight-producing APIs return `list[InsightFile]`, including cached
 results. Explicit adapters may return domain objects while sharing
 the same underlying workflow.
@@ -738,7 +761,7 @@ Programmatic callers import the public API rather than invoking a CLI.
 
 Slash-command exposure belongs to `skills.harness`.
 Document supported commands in the skill's Usage section.
-Harness registration does not imply bulk-refresh registration.
+Harness registration does not imply bulk_refresh registration.
 
 ### Bulk-refresh registry
 

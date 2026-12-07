@@ -221,7 +221,7 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
             }
         if "names" in properties:
             return {"names": [fixtures.person_name]}
-        raise AssertionError("Unexpected dataset-chat JSON schema")
+        raise AssertionError("Unexpected dataset_chat JSON schema")
 
     async def fake_structured_audit_chat(*_args, **kwargs):
         schema = kwargs["schema"]

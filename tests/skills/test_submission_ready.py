@@ -97,8 +97,8 @@ def _audit_document(*, error: str | None = None):
 
 class FakeAuditInsight:
     path = (
-        "storage/startups/example/insights/batch-audit/"
-        "submission-ready-submission-readiness-test-model-1b.json"
+        "storage/startups/example/insights/batch_audit/"
+        "submission_ready-submission-readiness-test_model-1b.json"
     )
 
     def __init__(self, *, error: str | None = None):
@@ -420,14 +420,14 @@ async def test_process_candidate_writes_timestamped_pair(
     )
 
     expected_root = (
-        "storage/startups/example/insights/submission-ready/"
+        "storage/startups/example/insights/submission_ready/"
         "20260730T221500Z"
     )
     assert result.checklist_path == (
-        f"{expected_root}/checklist-test-model-1b.md"
+        f"{expected_root}/checklist-test_model-1b.md"
     )
     assert result.response_path == (
-        f"{expected_root}/response-test-model-1b.md"
+        f"{expected_root}/response-test_model-1b.md"
     )
     assert storage.exists(result.checklist_path)
     assert storage.exists(result.response_path)
@@ -505,10 +505,10 @@ async def test_unchanged_stage_reuses_both_artifacts_without_llm(
     get_storage().mkdir("storage/startups/example/datasets")
 
     old_run = "20260730T210000Z"
-    old_root = f"storage/startups/example/insights/submission-ready/{old_run}"
+    old_root = f"storage/startups/example/insights/submission_ready/{old_run}"
     get_storage().mkdir(old_root)
-    old_checklist = f"{old_root}/checklist-test-model-1b.md"
-    old_response = f"{old_root}/response-test-model-1b.md"
+    old_checklist = f"{old_root}/checklist-test_model-1b.md"
+    old_response = f"{old_root}/response-test_model-1b.md"
     get_storage().write_text(old_checklist, "# Existing checklist")
     get_storage().write_text(old_response, "# Existing response")
 
@@ -557,7 +557,7 @@ async def test_unchanged_stage_reuses_both_artifacts_without_llm(
     assert result.checklist_path == old_checklist
     assert result.response_path == old_response
     assert not get_storage().exists(
-        "storage/startups/example/insights/submission-ready/"
+        "storage/startups/example/insights/submission_ready/"
         "20260730T221502Z"
     )
 

@@ -317,3 +317,29 @@ def test_harvest_profile_is_stored_and_attached_using_the_existing_cache_contrac
     assert "linkedinUrl" not in payload  # Existing shared cleaning stays in force.
     assert registry.load() == {}
     assert apify.calls[0][1] == "harvestapi/linkedin-profile-scraper"
+
+
+def test_collection_keeps_old_and_returned_profiles_for_roster_discovery(mock_env, tmp_path):
+    import json
+    from lib.datasets.paths import dataset_location_for_domain
+    from lib.storage import get_storage
+    storage = get_storage()
+    location = dataset_location_for_domain("redirect-example", "startups")
+    storage.mkdir(location.raw_rel)
+    old_id = "eglė-pavyzdžiūtė-phd-123456ab"
+    new_id = "eglė-pavyzdžiūtė-phd"
+    old_path = f"{location.raw_rel}/linkedin/{old_id}.json"
+    original = json.dumps({"publicIdentifier": old_id, "fullName": "Eglė Pavyzdžiūtė"})
+    storage.write_text(old_path, original)
+    payload = {"publicIdentifier": new_id, "firstName": "Eglė", "lastName": "Pavyzdžiūtė",
+               "originalQuery": {"url": f"https://www.linkedin.com/in/{old_id}/"}}
+    apify = _CompletedApify([payload])
+    registry = LinkedInRegistry(tmp_path / "requests.json")
+    registry.upsert(old_id, dataset=location.slug, full_name="Eglė", linkedin_id=old_id, status="existing-run")
+    resolver = LinkedInResolver(location.slug, storage=storage, registry=registry, apify_factory=lambda: apify)
+    assert resolver.collect_pending_profiles() == []
+    assert registry.load() == {}
+    assert storage.read_text(old_path) == original
+    assert json.loads(storage.read_text(f"{location.raw_rel}/linkedin/{new_id}.json"))["publicIdentifier"] == new_id
+    assert {p.linkedin_id for p in resolver.get_cached_persons()} == {old_id, new_id}
+    assert not any(call[0] == "start" for call in apify.calls)

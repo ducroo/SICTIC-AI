@@ -42,7 +42,7 @@ def _roster_insight(dataset: str, config: dict) -> InsightFile:
         except PackageNotFoundError:
             packages[package] = None
     return InsightFile(dataset, "persons_in_dataset", llm_model(), config_key=config_cache_key(
-        "people-discovery-v4", config, sorted(sources), packages, startup_aliases(),
+        "people-discovery-v5", config, sorted(sources), packages, startup_aliases(),
         int(get_env_var("OLLAMA_CONTEXT_LENGTH_MAX")),
     ))
 
@@ -149,12 +149,14 @@ async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
                                        max_chunks=config["max_chunks"], raise_on_error=True)
     team_chunks = [chunk for chunk in team_chunks if not is_linkedin_document(chunk.document_name)]
     team_chunks = list({chunk.chunk_id: chunk for chunk in [*team_chunks, *web_chunks]}.values())
-    if not people and not team_chunks:
+    # Reload the canonical cache to include profiles collected by other jobs.
+    cached_profiles = LinkedInResolver(dataset).get_cached_persons()
+    if not people and not team_chunks and not cached_profiles:
         logger.info("[%s] No candidate evidence; leaving roster absent", dataset)
         return [], []
     insight = _roster_insight(dataset, config)
     people = await reconcile_people(people, team_chunks, startup_context=context,
-                                    company_names=names, config=config)
+                                    company_names=names, config=config, cached_profiles=cached_profiles)
     if not people:
         logger.info("[%s] No supported people; leaving existing artifacts unchanged", dataset)
         return [], []

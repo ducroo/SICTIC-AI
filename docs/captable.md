@@ -11,11 +11,11 @@ A complete generated run has five logical artifacts per model:
 
 | Skill | Artifact | Format | Directory |
 |---|---|---|---|
-| `captable_build` | classification | JSON | `insights/captable-build/` |
-| `captable_build` | loan-extraction | JSON | `insights/captable-build/` |
-| `captable_build` | table-extraction | JSON | `insights/captable-build/` |
-| `captable_build` | consolidated | JSON | `insights/captable-build/` |
-| `captable_build` | loan-extraction-partial, table-extraction-partial (staging) | JSON | `insights/captable-build/` |
+| `captable_build` | classification | JSON | `insights/captable_build/` |
+| `captable_build` | loan-extraction | JSON | `insights/captable_build/` |
+| `captable_build` | table-extraction | JSON | `insights/captable_build/` |
+| `captable_build` | consolidated | JSON | `insights/captable_build/` |
+| `captable_build` | loan-extraction-partial, table-extraction-partial (staging) | JSON | `insights/captable_build/` |
 | `captable` | final report | Markdown | `insights/` |
 
 `InsightFile` supplies filenames, model suffixes, manual precedence and freshness
@@ -80,7 +80,7 @@ is not used for comparisons.
 The report reads reusable consolidated data, checking the same dependency keys
 as the build, without building or synchronizing. Missing/stale generated inputs
 raise with an instruction to run build first; manual consolidated data wins. Run build first when current source data is needed; bulk refresh
-declares `captable-build` as the prerequisite of `captable`. Both canonical APIs
+declares `captable_build` as the prerequisite of `captable`. Both canonical APIs
 return a flat `list[InsightFile]` (the build returns its consolidated insight).
 
 The report computes accrued balances, fixed maturity conversions, pre-money,

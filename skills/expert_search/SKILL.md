@@ -15,25 +15,25 @@ exclude_experts=None, top_k=16)` returns one Markdown ranking in
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 
 Save through `InsightFile` in the startup's insights directory as
-`expert-search-<startup>-<model>.md`.
+`expert_search-<startup>-<model>.md`.
 
 ## Workflow and dependencies
 
 Resolve the dataset through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
-`startup_profile`, insert its content into the configured expert-search objective,
+`startup_profile`, insert its content into the configured expert_search objective,
 and rank stored `investor_profile` insights from `sictic-members`.
 The objective prioritizes direct domain experience, then functional expertise
 and strategic experience.
 
 Direct calls require an existing member roster and investor profiles; they do
-not discover or refresh members. Bulk refresh registers `startup-profile` and
-`investor-profile` prerequisites; their execution follows registry scope.
+not discover or refresh members. Bulk refresh registers `startup_profile` and
+`investor_profile` prerequisites; their execution follows registry scope.
 
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,
-plus the objective, shared ranking/structured-output configuration, supplied
-startup-profile content and runtime filters/limit. A changed startup profile
+plus the objective, shared ranking/structured_output configuration, supplied
+startup_profile content and runtime filters/limit. A changed startup profile
 invalidates the ranking even without reindexing. Edits to stored investor
 profiles or the roster alone are not tracked by this cache.
 

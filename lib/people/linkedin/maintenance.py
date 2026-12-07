@@ -11,6 +11,7 @@ from lib.people.linkedin.identity import (
     extract_linkedin_id,
     linkedin_profile_not_found,
     profile_linkedin_id,
+    profile_requested_id,
 )
 from lib.people.linkedin.registry import (
     KNOWN_STATUSES,
@@ -109,19 +110,24 @@ def import_profiles(
                 logger.warning("Skipping imported LinkedIn value that is not an object")
                 continue
             linkedin_id = profile_linkedin_id(profile)
+            requested_id = profile_requested_id(profile)
+            if requested_id == "":
+                logger.warning("Skipping imported profile with invalid originalQuery")
+                continue
+            request_key = requested_id or linkedin_id
             if linkedin_profile_not_found(profile):
-                if linkedin_id:
-                    registry.mark_status(linkedin_id, STATUS_NOT_FOUND)
+                if request_key:
+                    registry.mark_status(request_key, STATUS_NOT_FOUND)
                 continue
             if profile.get("error"):
-                if linkedin_id:
-                    registry.mark_status(linkedin_id, STATUS_FAILED)
+                if request_key:
+                    registry.mark_status(request_key, STATUS_FAILED)
                 continue
             if not linkedin_id:
                 logger.warning("Skipping imported LinkedIn profile without an identifier")
                 continue
 
-            registered = registry.find(linkedin_id, linkedin_id)
+            registered = registry.find(request_key, request_key)
             target_datasets = list(
                 registered[1].get("datasets", []) if registered else []
             )
@@ -141,6 +147,6 @@ def import_profiles(
                     storage,
                     f"{location.raw_rel}/linkedin",
                 ).write(linkedin_id, profile)
-            registry.remove_identity(linkedin_id)
+            registry.remove_identity(request_key)
             imported += 1
     return imported

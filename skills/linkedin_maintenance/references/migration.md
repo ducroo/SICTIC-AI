@@ -2,7 +2,7 @@
 
 Use `migrate` to bring existing LinkedIn cache filenames into the shared
 `slugify(publicIdentifier)` convention on any machine running this repository.
-It is local maintenance, not profile retrieval or a bulk-refresh job.
+It is local maintenance, not profile retrieval or a bulk_refresh job.
 
 ## Preview, review, apply
 
@@ -44,15 +44,26 @@ external storage synchronization.
 - Remove generated insight files whose filename identity matches the old stem.
   Match the model-tagged filename (with a skill prefix for root insights), not
   its body.
-  Manual insights are preserved and listed for review. They are not renamed
-  implicitly, and roster contents are not rewritten.
+  Individual manual insights are preserved and listed for review.
+- Update populated LinkedIn ID cells in manual `persons_in_dataset` and
+  `persons-in-dataset` roster tables. Look up each ID in the same dossier's
+  cached profiles. An exact profile identity takes precedence. Otherwise, use
+  the old JSON filename only when it identifies a single profile. Write the
+  profile's `publicIdentifier` and preserve the Markdown around the cell.
+  Empty, unmatched and ambiguous cells remain as written. The preview lists
+  each changed cell and its source profile.
 
 Apply rebuilds the preview under the acquisition lock and refuses changed plans,
 files, modification times or relevant inventories before changing active files.
 Every affected original is backed up under a UUID run directory in machine-local
 `cache/linkedin_profile_migration/runs/`, outside active profile folders. The run
 contains the original plan, byte-preserving backups, original timestamps and a
-progress/error journal. Writes precede removals and retain the winning timestamp.
+progress/error journal. Apply writes and verifies the canonical profile files,
+then applies and verifies the roster updates before removing the old profiles.
+Original roster timestamps and winning profile
+timestamps are preserved. Both roster filename styles can be processed before
+or after the skill-name migration. Generate a fresh preview if you change the
+skill filenames first, or if your saved LinkedIn plan predates roster updates.
 An interrupted apply can leave partial work; no automatic rollback is promised.
 Retain the run directory until verification is complete.
 

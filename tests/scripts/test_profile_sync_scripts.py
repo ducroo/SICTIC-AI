@@ -22,7 +22,7 @@ def test_select_insights_does_not_materialize_dataset(mock_env, monkeypatch):
     storage = get_storage()
     _create_dataset("sictic-members", "community")
     storage.write_text(
-        "storage/community/sictic-members/insights/person-profile/"
+        "storage/community/sictic-members/insights/person_profile/"
         "urs-gubser-gpt-5-4-mini.md",
         "preferred profile",
     )
@@ -60,16 +60,16 @@ async def test_dataset_from_insight_selects_ranked_profile_and_removes_stale_fil
     _create_dataset("sictic-members", "community")
 
     storage.write_text(
-        "storage/community/sictic-members/insights/person-profile/urs-gubser-qwen3-8b.md",
+        "storage/community/sictic-members/insights/person_profile/urs-gubser-qwen3-8b.md",
         "old qwen profile",
     )
     storage.write_text(
-        "storage/community/sictic-members/insights/person-profile/urs-gubser-gpt-5-4-mini.md",
+        "storage/community/sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md",
         "preferred gpt profile",
     )
     storage.write_text(
         "storage/generated/sictic-members-person-profile/datasets/"
-        "sictic-members/insights/person-profile/urs-gubser-qwen3-8b.md",
+        "sictic-members/insights/person_profile/urs-gubser-qwen3-8b.md",
         "stale derived profile",
     )
 
@@ -82,7 +82,7 @@ async def test_dataset_from_insight_selects_ranked_profile_and_removes_stale_fil
     assert [insight.model for insight in selected] == ["ollama/gpt-5.4-mini"]
     target = (
         "storage/generated/sictic-members-person-profile/datasets/"
-        "sictic-members/insights/person-profile/"
+        "sictic-members/insights/person_profile/"
     )
     assert storage.exists(f"{target}urs-gubser-gpt-5-4-mini.md")
     assert not storage.exists(f"{target}urs-gubser-qwen3-8b.md")
@@ -97,20 +97,20 @@ async def test_dataset_from_insight_selects_manual_root_insight(mock_env):
     _create_dataset("avientus", "startups")
     storage.write_text(
         "storage/startups/avientus/insights/"
-        "persons-in-dataset-avientus-manual.md",
+        "persons_in_dataset-avientus-manual.md",
         "manual persons",
     )
 
     selected = await dataset_from_insight(
-        "avientus-persons-in-dataset",
+        "avientus-persons_in_dataset",
         ["avientus"],
         "persons_in_dataset",
     )
 
     assert len(selected) == 1
     assert storage.read_text(
-        "storage/generated/avientus-persons-in-dataset/datasets/"
-        "avientus/insights/persons-in-dataset-avientus-manual.md"
+        "storage/generated/avientus-persons_in_dataset/datasets/"
+        "avientus/insights/persons_in_dataset-avientus-manual.md"
     ) == "manual persons"
 
 
@@ -121,7 +121,7 @@ async def test_dataset_from_insight_dry_run_does_not_write_or_remove(mock_env, m
     _create_dataset("sictic-members", "community")
 
     storage.write_text(
-        "storage/community/sictic-members/insights/person-profile/urs-gubser-gpt-5-4-mini.md",
+        "storage/community/sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md",
         "preferred gpt profile",
     )
     storage.write_text(
@@ -139,7 +139,7 @@ async def test_dataset_from_insight_dry_run_does_not_write_or_remove(mock_env, m
     assert len(selected) == 1
     assert not storage.exists(
         "storage/generated/sictic-members-person-profile/datasets/"
-        "sictic-members/insights/person-profile/urs-gubser-gpt-5-4-mini.md"
+        "sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md"
     )
     assert storage.exists("storage/generated/sictic-members-person-profile/datasets/urs-gubser-qwen3-8b.md")
 
@@ -151,28 +151,28 @@ async def test_dataset_from_insight_without_sources_scans_all_datasets(mock_env,
     _create_dataset("avientus", "startups")
     _create_dataset("archived", "startups")
     storage.write_text(
-        "storage/startups/avientus/insights/person-profile/jane-doe-gpt-5-4-mini.md",
+        "storage/startups/avientus/insights/person_profile/jane-doe-gpt-5-4-mini.md",
         "active profile",
     )
     storage.write_text(
-        "storage/startups/archived/insights/person-profile/john-doe-gpt-5-4-mini.md",
+        "storage/startups/archived/insights/person_profile/john-doe-gpt-5-4-mini.md",
         "archived profile",
     )
 
     selected = await dataset_from_insight(
-        "all-person-profile",
+        "all-person_profile",
         None,
         "person_profile",
     )
 
     assert {insight.dataset for insight in selected} == {"avientus", "archived"}
-    target = "storage/generated/all-person-profile/datasets"
+    target = "storage/generated/all-person_profile/datasets"
     assert storage.exists(
-        f"{target}/avientus/insights/person-profile/"
+        f"{target}/avientus/insights/person_profile/"
         "jane-doe-gpt-5-4-mini.md"
     )
     assert storage.exists(
-        f"{target}/archived/insights/person-profile/"
+        f"{target}/archived/insights/person_profile/"
         "john-doe-gpt-5-4-mini.md"
     )
 
@@ -187,11 +187,11 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     _create_dataset("avientus", "startups")
     source = (
         "storage/startups/avientus/insights/"
-        "startup-profile-avientus-gpt-5-4-mini.md"
+        "startup_profile-avientus-gpt-5-4-mini.md"
     )
     target = (
-        "storage/generated/avientus-startup-profile/datasets/avientus/"
-        "insights/startup-profile-avientus-gpt-5-4-mini.md"
+        "storage/generated/avientus-startup_profile/datasets/avientus/"
+        "insights/startup_profile-avientus-gpt-5-4-mini.md"
     )
     storage.write_text(source, "new source")
     storage.set_mtime(source, 200)
@@ -199,7 +199,7 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.set_mtime(target, 100)
 
     await dataset_from_insight(
-        "avientus-startup-profile",
+        "avientus-startup_profile",
         ["avientus"],
         "startup_profile",
     )
@@ -209,7 +209,7 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.set_mtime(source, 300)
     target_mtime = storage.mtime(target)
     await dataset_from_insight(
-        "avientus-startup-profile",
+        "avientus-startup_profile",
         ["avientus"],
         "startup_profile",
     )
@@ -218,7 +218,7 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.write_text(target, "newer target")
     storage.set_mtime(target, 400)
     await dataset_from_insight(
-        "avientus-startup-profile",
+        "avientus-startup_profile",
         ["avientus"],
         "startup_profile",
     )
@@ -229,13 +229,13 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
 async def test_dataset_from_insight_empty_sources_remove_outdated_files(mock_env):
     storage = get_storage()
     obsolete = (
-        "storage/generated/selected-person-profile/datasets/avientus/"
-        "insights/person-profile/obsolete-manual.md"
+        "storage/generated/selected-person_profile/datasets/avientus/"
+        "insights/person_profile/obsolete-manual.md"
     )
     storage.write_text(obsolete, "obsolete")
 
     selected = await dataset_from_insight(
-        "selected-person-profile",
+        "selected-person_profile",
         [],
         "person_profile",
     )
@@ -243,21 +243,21 @@ async def test_dataset_from_insight_empty_sources_remove_outdated_files(mock_env
     assert selected == []
     assert not storage.exists(obsolete)
     assert not storage.is_dir(
-        "storage/generated/selected-person-profile/datasets/avientus"
+        "storage/generated/selected-person_profile/datasets/avientus"
     )
 
 
 @pytest.mark.asyncio
 async def test_dataset_from_insight_creates_empty_target_dataset(mock_env):
     selected = await dataset_from_insight(
-        "empty-person-profile",
+        "empty-person_profile",
         [],
         "person_profile",
     )
 
     assert selected == []
     assert get_storage().is_dir(
-        "storage/generated/empty-person-profile/datasets"
+        "storage/generated/empty-person_profile/datasets"
     )
 
 
@@ -270,7 +270,7 @@ async def test_dataset_from_insight_preserves_json_run_hierarchy(
     storage = get_storage()
     _create_dataset("avientus", "startups")
     source_relative = (
-        "insights/submission-ready/20260730T221500Z/"
+        "insights/submission_ready/20260730T221500Z/"
         "checklist-gpt-5-4-mini.json"
     )
     storage.write_text(
@@ -279,14 +279,14 @@ async def test_dataset_from_insight_preserves_json_run_hierarchy(
     )
 
     selected = await dataset_from_insight(
-        "avientus-submission-ready",
+        "avientus-submission_ready",
         ["avientus"],
         "submission_ready",
     )
 
     assert len(selected) == 1
     assert storage.read_text(
-        "storage/generated/avientus-submission-ready/datasets/"
+        "storage/generated/avientus-submission_ready/datasets/"
         f"avientus/{source_relative}"
     ) == '{"status":"Pass"}'
 
@@ -310,9 +310,9 @@ async def test_sync_datasets_always_reconciles_current_state(mocker):
     await ingestion.sync_datasets(["person_profile"], raise_on_error=True, force=True)
 
     assert calls == [
-        "person-profile",
-        "person-profile",
-        "person-profile",
+        "person_profile",
+        "person_profile",
+        "person_profile",
     ]
 
 
@@ -321,7 +321,7 @@ def test_find_all_returns_selected_insight_files(mock_env, monkeypatch):
     storage = get_storage()
     _create_dataset("sictic-members", "community")
     storage.write_text(
-        "storage/community/sictic-members/insights/person-profile/"
+        "storage/community/sictic-members/insights/person_profile/"
         "urs-gubser-gpt-5-4-mini.md",
         "profile",
     )
@@ -334,7 +334,7 @@ def test_find_all_returns_selected_insight_files(mock_env, monkeypatch):
 
     assert len(insights) == 1
     assert insights[0].dataset == "sictic-members"
-    assert insights[0].skill == "person-profile"
+    assert insights[0].skill == "person_profile"
     assert insights[0].identifier == "urs-gubser"
     assert insights[0].subdir is True
 

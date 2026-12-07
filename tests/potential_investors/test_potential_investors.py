@@ -52,7 +52,7 @@ async def test_potential_investors_generation(mock_env, mocker, monkeypatch):
     assert "90" in output[0].content()
 
     # Assert File System
-    expected_file = "storage/startups/teststartup/insights/potential-investors-teststartup-test-model-1b.md"
+    expected_file = "storage/startups/teststartup/insights/potential_investors-teststartup-test_model-1b.md"
     assert get_storage().exists(expected_file)
 
     # These fixtures have no indexed revisions, so reuse cannot be verified.

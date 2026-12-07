@@ -290,8 +290,8 @@ def test_audit_documents_pass_validation_and_render(review):
         assert "| No | Check | Status | Importance |" in json_to_markdown_table(insight)
 
 
-REPORT = "storage/startups/alpha-bio/insights/dd-checks-alpha-bio-test-model-1b.md"
-PRIORITIES = "storage/startups/alpha-bio/insights/dd-priorities-alpha-bio-test-model-1b.md"
+REPORT = "storage/startups/alpha-bio/insights/dd_checks-alpha-bio-test_model-1b.md"
+PRIORITIES = "storage/startups/alpha-bio/insights/dd_priorities-alpha-bio-test_model-1b.md"
 
 
 @pytest.fixture
@@ -337,11 +337,11 @@ async def test_dd_checks_agent_saves_report_priorities_and_audits(fake_run):
     assert "## Most important findings" in text
     assert "## Chapter: 1_elevator" in text
     assert "**Verified:** Deck page 3." in get_storage().read_text(PRIORITIES)
-    audits = get_storage().list("storage/startups/alpha-bio/insights/batch-audit", suffix=".json")
+    audits = get_storage().list("storage/startups/alpha-bio/insights/batch_audit", suffix=".json")
     assert len(audits) == len(fake_run[0].checklists)
-    assert all(name.startswith("dd-checks-") for name in audits)
+    assert all(name.startswith("dd_checks-") for name in audits)
     for name in audits:
-        audit = json.loads(get_storage().read_text(f"storage/startups/alpha-bio/insights/batch-audit/{name}"))
+        audit = json.loads(get_storage().read_text(f"storage/startups/alpha-bio/insights/batch_audit/{name}"))
         assert audit["skill"] == "dd_checks"
 
 

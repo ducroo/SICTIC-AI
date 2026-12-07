@@ -140,7 +140,7 @@ async def test_reports_keep_linkedin_identity_for_same_names_and_name_edits(
     ]
     assert len({item.path for item in results}) == 2
     for person, insight in zip(people, results):
-        assert insight.filename == f"{person.linkedin_id}-test-model-1b.md"
+        assert insight.filename == f"{person.linkedin_id}-test_model-1b.md"
         assert insight.content() == (
             f"# Suggestions for Alex Smith\n\nEvidence for {person.linkedin_id}"
         )

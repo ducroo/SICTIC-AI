@@ -31,10 +31,10 @@ def test_paths_match_existing_convention(mock_env):
     )
 
     assert insight.directory == "storage/startups/daav/insights"
-    assert insight.filename == "startup-profile-daav-gemma4-31b-nvfp4.md"
+    assert insight.filename == "startup_profile-daav-gemma4-31b-nvfp4.md"
     assert insight.path == (
         "storage/startups/daav/insights/"
-        "startup-profile-daav-gemma4-31b-nvfp4.md"
+        "startup_profile-daav-gemma4-31b-nvfp4.md"
     )
 
 
@@ -51,8 +51,8 @@ def test_insufficient_context_helper_supports_mixed_results(mock_env):
 
 
 def test_strip_model_tag_recognizes_manual_insight(mock_env):
-    assert strip_model_tag("persons-in-dataset-avientus-manual.md") == (
-        "persons-in-dataset-avientus"
+    assert strip_model_tag("persons_in_dataset-avientus-manual.md") == (
+        "persons_in_dataset-avientus"
     )
 
 
@@ -69,7 +69,7 @@ def test_json_extension_uses_existing_naming_and_freshness(mock_env):
 
     insight.save('{"status": "Fine"}')
 
-    assert insight.filename == "dd-checks-legal-due-diligence-qwen3-8b.json"
+    assert insight.filename == "dd_checks-legal-due-diligence-qwen3-8b.json"
     assert insight.content() == '{"status": "Fine"}'
     assert insight.is_reusable() is True
 
@@ -237,22 +237,22 @@ def test_find_all_selects_one_version_for_each_logical_insight(
     storage = get_storage()
     _create_indexed_dataset("avientus", "startups", "revision")
     storage.write_text(
-        "storage/startups/avientus/insights/person-profile/"
+        "storage/startups/avientus/insights/person_profile/"
         "jasmine-kent-gpt-5-4-mini.md",
         "generated jasmine",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person-profile/"
+        "storage/startups/avientus/insights/person_profile/"
         "jasmine-kent-manual.md",
         "manual jasmine",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person-profile/"
+        "storage/startups/avientus/insights/person_profile/"
         "urs-gubser-qwen3-8b.md",
         "generated urs",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person-profile/"
+        "storage/startups/avientus/insights/person_profile/"
         "ada-lovelace-claude-3-7.md",
         "fallback ada",
     )
@@ -281,7 +281,7 @@ def test_find_all_supports_root_insights(mock_env, monkeypatch):
     _create_indexed_dataset("avientus", "startups", "revision")
     storage.write_text(
         "storage/startups/avientus/insights/"
-        "startup-profile-avientus-manual.md",
+        "startup_profile-avientus-manual.md",
         "manual startup",
     )
 
@@ -303,7 +303,7 @@ def test_find_all_preserves_json_run_directories(mock_env, monkeypatch):
     _create_indexed_dataset("avientus", "startups", "revision")
     for run_id in ("20260730T221500Z", "20260731T081500Z"):
         storage.write_text(
-            "storage/startups/avientus/insights/submission-ready/"
+            "storage/startups/avientus/insights/submission_ready/"
             f"{run_id}/checklist-gpt-5-4-mini.json",
             "{}",
         )
@@ -317,9 +317,9 @@ def test_find_all_preserves_json_run_directories(mock_env, monkeypatch):
     assert len(insights) == 2
     assert all(insight.extension == "json" for insight in insights)
     assert [insight.dataset_relative_path for insight in insights] == [
-        "insights/submission-ready/20260730T221500Z/"
+        "insights/submission_ready/20260730T221500Z/"
         "checklist-gpt-5-4-mini.json",
-        "insights/submission-ready/20260731T081500Z/"
+        "insights/submission_ready/20260731T081500Z/"
         "checklist-gpt-5-4-mini.json",
     ]
 
@@ -334,7 +334,7 @@ def test_find_all_keeps_same_identifier_separate_across_datasets(
         _create_indexed_dataset(dataset, "startups", f"{dataset}-revision")
         activate_dataset(dataset)
         storage.write_text(
-            f"storage/startups/{dataset}/insights/person-profile/"
+            f"storage/startups/{dataset}/insights/person_profile/"
             "jane-doe-gpt-5-4-mini.md",
             dataset,
         )
@@ -377,12 +377,12 @@ def test_candidate_discovery_depends_only_on_skill_path(mock_env):
     storage = get_storage()
     _create_indexed_dataset("avientus", "startups", "revision")
     candidate = (
-        "storage/startups/avientus/insights/person-profile/"
+        "storage/startups/avientus/insights/person_profile/"
         "jane-doe-entirely-unknown-model.md"
     )
     storage.write_text(candidate, "profile")
     storage.write_text(
-        "storage/startups/avientus/insights/investor-profile/"
+        "storage/startups/avientus/insights/investor_profile/"
         "jane-doe-manual.md",
         "investor",
     )
@@ -473,8 +473,8 @@ def test_insight_file_supports_timestamped_run_directory(mock_env):
     )
 
     assert insight.path == (
-        "storage/startups/avientus/insights/submission-ready/"
-        "20260730T221500Z/checklist-test-model-1b.md"
+        "storage/startups/avientus/insights/submission_ready/"
+        "20260730T221500Z/checklist-test_model-1b.md"
     )
 
 

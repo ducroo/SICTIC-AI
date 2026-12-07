@@ -3,7 +3,7 @@ import pytest
 
 from lib.people.linkedin import clean_linkedin_payload, find_cached_person
 from lib.people.model import Person
-from lib.people.linkedin.identity import extract_linkedin_id, profile_linkedin_id
+from lib.people.linkedin.identity import extract_linkedin_id, profile_linkedin_id, profile_requested_id
 
 
 @pytest.mark.parametrize("value", [
@@ -21,6 +21,18 @@ def test_payload_identifier_wins_over_requested_url_without_transliteration():
         "publicIdentifier": "éloïse",
         "url": "https://linkedin.com/in/old-handle/",
     }) == "éloïse"
+
+
+@pytest.mark.parametrize("query,expected", [
+    ({"url": "https://linkedin.com/in/elo%C3%AFse/"}, "eloïse"),
+    ("https://www.linkedin.com/in/jane/", "jane"),
+    ({"url": "https://linkedin.com/company/jane/"}, ""),
+    ({"url": "https://linkedin.com.evil.example/in/jane/"}, ""),
+    ({"publicIdentifier": "jane"}, ""),
+])
+def test_original_query_accepts_personal_linkedin_urls_only(query, expected):
+    assert profile_requested_id({"originalQuery": query}) == expected
+    assert profile_requested_id({}) is None
 
 
 @pytest.mark.parametrize("value", ["../unsafe", "foo%2Fbar", "Full Name", "foo\\bar"])

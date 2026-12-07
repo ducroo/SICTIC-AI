@@ -9,18 +9,25 @@ from skills.bulk_refresh import bulk_refresh as bulk_refresh_module
 from skills.skill_registry import SkillSpec, expand_skill_dependencies
 
 
+def test_registry_uses_canonical_python_skill_names():
+    for name, spec in bulk_refresh_module.SKILL_REGISTRY.items():
+        assert name == spec.func.__name__
+        assert "-" not in name
+        assert all(dependency in bulk_refresh_module.SKILL_REGISTRY for dependency in spec.depends_on)
+
+
 def test_person_profile_dependency_includes_persons_in_dataset():
-    assert expand_skill_dependencies(["person-profile"]) == [
-        "persons-in-dataset",
-        "person-profile",
+    assert expand_skill_dependencies(["person_profile"]) == [
+        "persons_in_dataset",
+        "person_profile",
     ]
 
 
 def test_nested_dependencies_are_expanded_in_registry_order():
-    assert expand_skill_dependencies(["investor-profile"]) == [
-        "persons-in-dataset",
-        "person-profile",
-        "investor-profile",
+    assert expand_skill_dependencies(["investor_profile"]) == [
+        "persons_in_dataset",
+        "person_profile",
+        "investor_profile",
     ]
 
 
@@ -73,11 +80,11 @@ def test_all_dataset_scope_includes_inactive_source_datasets(mocker):
 
 
 def test_explicit_generated_dataset_is_rejected(mock_env):
-    location = dataset_location_for_domain("person-profile", "generated")
+    location = dataset_location_for_domain("person_profile", "generated")
     get_storage().mkdir(location.raw_rel)
 
-    with pytest.raises(ValueError, match="unsupported bulk-refresh domain"):
-        bulk_refresh_module._select_datasets("person-profile")
+    with pytest.raises(ValueError, match="unsupported bulk_refresh domain"):
+        bulk_refresh_module._select_datasets("person_profile")
 
 
 @pytest.mark.parametrize("selector,excluded,expected", [
@@ -116,7 +123,7 @@ async def test_excluding_every_dataset_skips_preparation(mocker):
     mocker.patch.object(bulk_refresh_module, "list_all_dataset_names", return_value=["known"])
     mocker.patch.object(bulk_refresh_module, "dataset_location", return_value=SimpleNamespace(domain="startups"))
     prepare = mocker.patch.object(bulk_refresh_module, "_prepare_datasets")
-    await bulk_refresh_module.bulk_refresh(exclude="known", skills="persons-in-dataset")
+    await bulk_refresh_module.bulk_refresh(exclude="known", skills="persons_in_dataset")
     prepare.assert_not_called()
 
 
@@ -128,10 +135,10 @@ async def test_dependencies_run_before_dependants(mock_env, mocker):
         calls.append(("sync", tuple(datasets), raise_on_error))
 
     async def fake_persons(dataset):
-        calls.append(("persons-in-dataset", dataset))
+        calls.append(("persons_in_dataset", dataset))
 
     async def fake_profile(dataset):
-        calls.append(("person-profile", dataset))
+        calls.append(("person_profile", dataset))
 
     location = dataset_location_for_domain("sictic-members", "community")
     get_storage().mkdir(location.raw_rel)
@@ -139,14 +146,14 @@ async def test_dependencies_run_before_dependants(mock_env, mocker):
     mocker.patch.dict(
         bulk_refresh_module.SKILL_REGISTRY,
         {
-            "persons-in-dataset": SkillSpec(
+            "persons_in_dataset": SkillSpec(
                 fake_persons,
                 frozenset({"community"}),
             ),
-            "person-profile": SkillSpec(
+            "person_profile": SkillSpec(
                 fake_profile,
                 frozenset({"community"}),
-                depends_on=("persons-in-dataset",),
+                depends_on=("persons_in_dataset",),
             ),
         },
         clear=True,
@@ -154,13 +161,13 @@ async def test_dependencies_run_before_dependants(mock_env, mocker):
 
     await bulk_refresh_module.bulk_refresh(
         datasets="sictic-members",
-        skills="person-profile",
+        skills="person_profile",
     )
 
     assert calls == [
         ("sync", ("sictic-members",), True),
-        ("persons-in-dataset", "sictic-members"),
-        ("person-profile", "sictic-members"),
+        ("persons_in_dataset", "sictic-members"),
+        ("person_profile", "sictic-members"),
     ]
 
 
@@ -232,11 +239,11 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
         return []
 
     async def fail_investor(dataset):
-        calls.append(("investor-profile", dataset))
+        calls.append(("investor_profile", dataset))
         raise RuntimeError("profile failed")
 
     async def expert(dataset):
-        calls.append(("expert-search", dataset))
+        calls.append(("expert_search", dataset))
 
     for name, domain in (
         ("members", "community"),
@@ -252,14 +259,14 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
     mocker.patch.dict(
         bulk_refresh_module.SKILL_REGISTRY,
         {
-            "investor-profile": SkillSpec(
+            "investor_profile": SkillSpec(
                 fail_investor,
                 frozenset({"community"}),
             ),
-            "expert-search": SkillSpec(
+            "expert_search": SkillSpec(
                 expert,
                 frozenset({"startups"}),
-                depends_on=("investor-profile",),
+                depends_on=("investor_profile",),
             ),
         },
         clear=True,
@@ -268,10 +275,10 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
     with pytest.raises(bulk_refresh_module.BulkRefreshError):
         await bulk_refresh_module.bulk_refresh(
             datasets="members,alpha,beta",
-            skills="expert-search",
+            skills="expert_search",
         )
 
-    assert calls == [("investor-profile", "members")]
+    assert calls == [("investor_profile", "members")]
 
 
 @pytest.mark.asyncio
@@ -284,10 +291,10 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
         return []
 
     async def investor(dataset):
-        calls.append(("investor-profile", dataset))
+        calls.append(("investor_profile", dataset))
 
     async def expert(dataset):
-        calls.append(("expert-search", dataset))
+        calls.append(("expert_search", dataset))
 
     get_storage().mkdir(dataset_location_for_domain("alpha", "startups").raw_rel)
     mocker.patch.object(bulk_refresh_module, "sync_datasets", fake_sync)
@@ -298,14 +305,14 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
     mocker.patch.dict(
         bulk_refresh_module.SKILL_REGISTRY,
         {
-            "investor-profile": SkillSpec(
+            "investor_profile": SkillSpec(
                 investor,
                 frozenset({"community"}),
             ),
-            "expert-search": SkillSpec(
+            "expert_search": SkillSpec(
                 expert,
                 frozenset({"startups"}),
-                depends_on=("investor-profile",),
+                depends_on=("investor_profile",),
             ),
         },
         clear=True,
@@ -313,10 +320,10 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
 
     await bulk_refresh_module.bulk_refresh(
         datasets="alpha",
-        skills="expert-search",
+        skills="expert_search",
     )
 
-    assert calls == [("expert-search", "alpha")]
+    assert calls == [("expert_search", "alpha")]
 
 
 @pytest.mark.asyncio

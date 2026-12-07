@@ -17,12 +17,12 @@ containing the saved or reusable team assessment.
 Prepare the startup through `ensure_startup_dataset`, synchronize it and check
 for a reusable team report. On a cache miss, call
 `person_profile_as_person_objects(startup_name, names=None)` for the existing
-roster. This uses the [standard person-profile workflow](../person_profile/SKILL.md)
+roster. This uses the [standard person_profile workflow](../person_profile/SKILL.md)
 and never discovers people. A missing roster must be created separately.
 
 Retrieve collective resume/CV chunks, deduplicate them and individual mentions
 by `chunk_id`, then synthesize the combined evidence and profile summaries.
-The registry declares `startup-profile` and `person-profile` prerequisites;
+The registry declares `startup_profile` and `person_profile` prerequisites;
 the direct workflow calls person profiling only after its team-cache check.
 
 ## Side effects and failure behavior
@@ -34,7 +34,7 @@ An empty roster permits assessment from the remaining dataset evidence.
 Profile failures propagate. Collective resume-search failures are logged and
 assessment continues with available context. Generation failures raise.
 The team cache tracks its own prompts and source revisions, but does not hash
-supplied person-profile content; editing a profile alone need not refresh it.
+supplied person_profile content; editing a profile alone need not refresh it.
 
 ## Usage
 

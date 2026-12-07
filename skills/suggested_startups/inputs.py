@@ -127,7 +127,7 @@ def _resolve_investors(
         if incomplete:
             logger.warning(
                 "[%s] Skipping %d persons without a LinkedIn ID from the "
-                "suggested-startups roster.",
+                "suggested_startups roster.",
                 dataset,
                 len(incomplete),
             )

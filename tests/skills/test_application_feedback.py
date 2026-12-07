@@ -107,7 +107,7 @@ async def test_draft_uses_only_the_concerns_of_the_returned_review(drafting):
 
     assert draft.path == (
         "storage/startups/alpha-bio/insights/"
-        "application-feedback-alpha-bio-test-model-1b.md"
+        "application_feedback-alpha-bio-test_model-1b.md"
     )
     assert "Please upload your cap table." in draft.content()
     prompt = drafting["prompts"][0]
@@ -243,10 +243,10 @@ def test_proposed_action_reads_the_rendered_response():
 
 
 def test_bulk_refresh_drafts_after_the_review_at_stage_application():
-    spec = SKILL_REGISTRY["application-feedback"]
+    spec = SKILL_REGISTRY["application_feedback"]
 
     assert spec.func is application_feedback
-    assert spec.depends_on == ("submission-ready",)
+    assert spec.depends_on == ("submission_ready",)
     assert spec.mandatory_stages == frozenset({"Application", "Under Review"})
-    assert spec.mandatory_stages == SKILL_REGISTRY["submission-ready"].mandatory_stages
+    assert spec.mandatory_stages == SKILL_REGISTRY["submission_ready"].mandatory_stages
     assert spec.domains == frozenset({"startups"})

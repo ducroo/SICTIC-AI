@@ -132,14 +132,14 @@ def test_bulk_refresh_cli_uses_plural_scope_options(monkeypatch):
             "--datasets",
             "avientus,miraex",
             "--skills",
-            "sha-review,dd-checks",
+            "sha_review,dd_checks",
         ],
     )
 
     assert result.exit_code == 0
     assert captured == {
         "datasets": "avientus,miraex",
-        "skills": "sha-review,dd-checks",
+        "skills": "sha_review,dd_checks",
         "exclude": None,
     }
 
@@ -152,9 +152,9 @@ def test_bulk_refresh_cli_forwards_exclude_without_dataset_selector(monkeypatch)
         captured.update(kwargs)
 
     monkeypatch.setattr(module, "bulk_refresh", fake_bulk_refresh)
-    result = CliRunner().invoke(module.app, ["--exclude", "sictic-members,ovomind", "--skills", "persons-in-dataset"])
+    result = CliRunner().invoke(module.app, ["--exclude", "sictic-members,ovomind", "--skills", "persons_in_dataset"])
     assert result.exit_code == 0
-    assert captured == {"datasets": None, "skills": "persons-in-dataset", "exclude": "sictic-members,ovomind"}
+    assert captured == {"datasets": None, "skills": "persons_in_dataset", "exclude": "sictic-members,ovomind"}
 
 
 def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):

@@ -17,9 +17,22 @@ def test_import_uses_public_identifier_before_old_url_and_keeps_unicode(mock_env
         "publicIdentifier": "eloïse", "url": "https://linkedin.com/in/old-handle/", "fullName": "Eloïse",
     }))
     assert import_profiles(str(import_file), registry=registry) == 1
-    saved = json.loads(get_storage().read_text("storage/community/sictic-members/datasets/linkedin/eloise.json"))
+    saved = json.loads(get_storage().read_text("storage/community/sictic-members/datasets/linkedin/eloïse.json"))
     assert saved["publicIdentifier"] == "eloïse"
     assert registry.load() == {}
+
+
+def test_import_original_query_stores_canonical_profile_and_resolves_old_request(mock_env, tmp_path):
+    registry = LinkedInRegistry(tmp_path / "registry.json")
+    registry.upsert("eloïse-123abc", dataset="sictic-members", full_name="Eloïse", linkedin_id="eloïse-123abc")
+    profile = {"publicIdentifier": "eloïse", "id": "ACoEloise", "fullName": "Eloïse",
+               "originalQuery": {"url": "https://linkedin.com/in/elo%C3%AFse-123abc/"}}
+    import_file = tmp_path / "profiles.json"
+    import_file.write_text(json.dumps(profile))
+    assert import_profiles(str(import_file), registry=registry) == 1
+    assert registry.load() == {}
+    assert get_storage().exists("storage/community/sictic-members/datasets/linkedin/eloïse.json")
+    assert not get_storage().exists("storage/community/sictic-members/datasets/linkedin/eloïse-123abc.json")
 
 
 def test_import_uses_linkedin_id_for_cache_filename_not_registry_key(

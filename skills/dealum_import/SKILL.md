@@ -35,7 +35,7 @@ Drive sync. Other extensions are unchanged. The next successful snapshot replace
 legacy local `.md` paths; existing Google Docs require separate sync reconciliation.
 Identical source snapshots are not replaced; only changed bookkeeping is updated.
 For partial source changes, unchanged files are reused through staged hard links,
-preserving their content, identity and modification timestamps. Within a bulk-refresh
+preserving their content, identity and modification timestamps. Within a bulk_refresh
 run, successful imports and the application list
 are reused by composed workflows; standalone imports retain their normal behavior.
 Per-application caching allows a subsequent startup-wide import after a code-only

@@ -156,7 +156,7 @@ def test_loan_extraction_key_follows_the_checklist(mock_env, monkeypatch) -> Non
     for path in (location.raw_rel, location.parsed_rel, location.insights_rel):
         get_storage().mkdir(path)
     classification = InsightFile(
-        "fixture", "captable_build", "test-model-1b",
+        "fixture", "captable_build", "test_model-1b",
         identifier="classification", subdir=True, extension="json",
     )
     classification.save('{"dataset": "fixture", "documents": []}')

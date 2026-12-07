@@ -203,7 +203,7 @@ is ours, validated against published worked examples.
 - **OCF-inspired consolidated data**: retain stakeholders, classes,
   convertibles and triggers without implementing an event-sourced system.
   Source versions and dates remain evidence within the extracted JSON.
-- **Artifact lifecycle**: four JSON insights under `insights/captable-build/`
+- **Artifact lifecycle**: four JSON insights under `insights/captable_build/`
   and one final Markdown insight directly under `insights/`, all managed by
   `InsightFile`. Manual overrides win; generated reuse checks indexed source
   revisions, effective configuration and selected dependency content. No dated

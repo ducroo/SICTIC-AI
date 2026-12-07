@@ -3,6 +3,15 @@ from lib.datasets.chunking import build_chunk
 import pytest
 
 
+@pytest.mark.parametrize("name", ["", " ", "…", "---", "CON"])
+def test_unusable_name_does_not_break_identity_or_email_matching(name):
+    person = Person(full_name=name)
+    assert person.identifier == ""
+    assert person.match_score(Person(email_addresses=["jane@example.com"])) == 0
+    assert Person(full_name=name, email_addresses=["jane@example.com"]).identifier == "jane@example.com"
+    assert Person(full_name=name, linkedin_id="jane-doe").identifier == "jane-doe"
+
+
 def test_exact_id_selection_excludes_earlier_name_and_email_matches():
     requested = Person(full_name="Mathieu Barthet", linkedin_id="mathieu-id", email_addresses=["mathieu@example.com"])
     name = Person(full_name="Mathieu Barthet")

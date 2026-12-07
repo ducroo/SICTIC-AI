@@ -197,10 +197,10 @@ def test_named_missing_scope_creates_only_selected_active_startups(mock_env, dea
     assert [call.args[0] for call in imported.call_args_list] == list(selected)
     _, planned, _ = bulk._plan_jobs(scope, None)
     assert len(planned) == 22
-    assert {name for name, skill in planned if skill == "application-feedback"} == {
+    assert {name for name, skill in planned if skill == "application_feedback"} == {
         "adularia", "cellkinetica",
     }
-    assert {(name, "startup-sector") for name in selected} <= planned
+    assert {(name, "startup_sector") for name in selected} <= planned
 
 
 @pytest.mark.parametrize("stage", [None, "Pitched @ SICTIC", "Rejected by Jury", "Unexpected"])
@@ -292,9 +292,9 @@ def test_review_and_feedback_share_stages_and_dependency(stage):
     nodes = bulk._nodes(scope, set(bulk.SKILL_REGISTRY))
     graph = bulk._dependency_graph(scope, nodes)
     selected = bulk._planned_nodes(scope, None, graph)
-    assert ("example", "submission-ready") in selected
-    assert ("example", "application-feedback") in selected
-    assert graph[("example", "application-feedback")] == {("example", "submission-ready")}
+    assert ("example", "submission_ready") in selected
+    assert ("example", "application_feedback") in selected
+    assert graph[("example", "application_feedback")] == {("example", "submission_ready")}
 
 
 @pytest.mark.parametrize("stage", ["Matchmaking", "Selected (for Pitching)"])
@@ -315,7 +315,7 @@ def test_new_research_stages_discover_active_dossiers_and_select_only_research(
     assert imported.call_args.args[0] == "example"
     _, selected, _ = bulk._plan_jobs(scope, None)
     assert {skill for name, skill in selected} == {
-        "startup-website-import", "startup-sector", "startup-profile", "persons-in-dataset",
+        "startup_website_import", "startup_sector", "startup_profile", "persons_in_dataset",
     }
 
 
@@ -327,11 +327,11 @@ def test_mandatory_skills_are_selected_per_dataset_with_domain_restrictions():
     )
     nodes = bulk._nodes(scope, set(bulk.SKILL_REGISTRY))
     selected = bulk._planned_nodes(scope, None, bulk._dependency_graph(scope, nodes))
-    assert {skill for name, skill in selected if name == "review"} == {"startup-profile", "startup-sector", "persons-in-dataset", "submission-ready", "application-feedback"}
-    assert {skill for name, skill in selected if name == "jury"} == {"startup-profile", "startup-sector", "persons-in-dataset", "startup-website-import"}
-    assert {skill for name, skill in selected if name == "pitched"} == {"startup-profile", "startup-sector", "persons-in-dataset", "startup-traction", "startup-website-import"}
-    assert {skill for name, skill in selected if name == "local"} == {"startup-profile", "startup-sector", "persons-in-dataset", "startup-traction"}
-    assert {skill for name, skill in selected if name == "members"} == {"persons-in-dataset"}
+    assert {skill for name, skill in selected if name == "review"} == {"startup_profile", "startup_sector", "persons_in_dataset", "submission_ready", "application_feedback"}
+    assert {skill for name, skill in selected if name == "jury"} == {"startup_profile", "startup_sector", "persons_in_dataset", "startup_website_import"}
+    assert {skill for name, skill in selected if name == "pitched"} == {"startup_profile", "startup_sector", "persons_in_dataset", "startup_traction", "startup_website_import"}
+    assert {skill for name, skill in selected if name == "local"} == {"startup_profile", "startup_sector", "persons_in_dataset", "startup_traction"}
+    assert {skill for name, skill in selected if name == "members"} == {"persons_in_dataset"}
 
 
 @pytest.mark.asyncio
@@ -374,34 +374,34 @@ async def test_failed_optional_website_does_not_skip_insights(mock_env, dealum, 
 
     async def startup(dataset):
         assert "website-attempted" in calls
-        calls.append("startup-profile")
+        calls.append("startup_profile")
 
     async def persons(dataset):
         assert "website-attempted" in calls
-        calls.append("persons-in-dataset")
+        calls.append("persons_in_dataset")
 
     async def profile(dataset):
-        assert "persons-in-dataset" in calls
-        calls.append("person-profile")
+        assert "persons_in_dataset" in calls
+        calls.append("person_profile")
 
     required_consumer = mocker.AsyncMock()
     mocker.patch.object(bulk, "sync_datasets", side_effect=sync)
     mocker.patch.dict(bulk.SKILL_REGISTRY, {
-        "startup-website-import": SkillSpec(acquire, frozenset({"startups"}), prepares_sources=True),
-        "startup-profile": SkillSpec(startup, frozenset({"startups"})),
-        "persons-in-dataset": SkillSpec(persons, frozenset({"startups"})),
-        "person-profile": SkillSpec(profile, frozenset({"startups"}), depends_on=("persons-in-dataset",)),
-        "required-consumer": SkillSpec(required_consumer, frozenset({"startups"}), depends_on=("startup-website-import",)),
+        "startup_website_import": SkillSpec(acquire, frozenset({"startups"}), prepares_sources=True),
+        "startup_profile": SkillSpec(startup, frozenset({"startups"})),
+        "persons_in_dataset": SkillSpec(persons, frozenset({"startups"})),
+        "person_profile": SkillSpec(profile, frozenset({"startups"}), depends_on=("persons_in_dataset",)),
+        "required-consumer": SkillSpec(required_consumer, frozenset({"startups"}), depends_on=("startup_website_import",)),
     }, clear=True)
 
     with pytest.raises(bulk.BulkRefreshError, match="2 failed or skipped rows"):
         await bulk.bulk_refresh(datasets="example", skills="all")
 
     assert calls[0] == "website-attempted"
-    assert set(calls[1:]) == {"startup-profile", "persons-in-dataset", "person-profile"}
+    assert set(calls[1:]) == {"startup_profile", "persons_in_dataset", "person_profile"}
     required_consumer.assert_not_awaited()
-    assert "Skill startup-website-import failed; bulk refresh will continue" in caplog.text
-    for skill in ("startup-profile", "persons-in-dataset", "person-profile"):
+    assert "Skill startup_website_import failed; bulk refresh will continue" in caplog.text
+    for skill in ("startup_profile", "persons_in_dataset", "person_profile"):
         assert f"| example | {skill} | skipped:" not in caplog.text
 
 
@@ -424,15 +424,15 @@ async def test_profile_waits_for_sector_and_skips_on_failure(mock_env, dealum, m
 
     mocker.patch.object(bulk, "sync_datasets", return_value=[])
     mocker.patch.dict(bulk.SKILL_REGISTRY, {
-        "startup-sector": replace(bulk.SKILL_REGISTRY["startup-sector"], func=sector),
-        "startup-profile": replace(bulk.SKILL_REGISTRY["startup-profile"], func=profile),
+        "startup_sector": replace(bulk.SKILL_REGISTRY["startup_sector"], func=sector),
+        "startup_profile": replace(bulk.SKILL_REGISTRY["startup_profile"], func=profile),
     })
     if sector_fails:
         with pytest.raises(bulk.BulkRefreshError):
-            await bulk.bulk_refresh(datasets="example", skills="startup-profile")
+            await bulk.bulk_refresh(datasets="example", skills="startup_profile")
         assert calls == ["sector"]
     else:
-        await bulk.bulk_refresh(datasets="example", skills="startup-profile")
+        await bulk.bulk_refresh(datasets="example", skills="startup_profile")
         assert calls == ["sector", "profile"]
 
 
@@ -582,17 +582,17 @@ def test_default_application_scope_preserves_explicit_skill_active_selection(moc
     else:
         assert find_dataset_location("new-app") is None
     _, planned, _ = bulk._plan_jobs(scope, skills)
-    expected_jobs = {(name, "submission-ready") for name in expected}
+    expected_jobs = {(name, "submission_ready") for name in expected}
     if skills is None:
         # Application-stage defaults also draft the feedback after the review.
-        expected_jobs |= {(name, "application-feedback") for name in expected}
+        expected_jobs |= {(name, "application_feedback") for name in expected}
     assert planned == expected_jobs
 
 
 def test_explicit_skills_override_application_defaults():
     scope = bulk._DatasetScope(("app",), {"app": "startups"}, {"app": "Application"})
     _, planned, _ = bulk._plan_jobs(scope, "startup_profile,persons_in_dataset")
-    assert planned == {("app", skill) for skill in ("startup-profile", "startup-sector", "persons-in-dataset")}
+    assert planned == {("app", skill) for skill in ("startup_profile", "startup_sector", "persons_in_dataset")}
 
 
 def test_named_new_application_is_imported_without_activation(mock_env, dealum, mocker):
@@ -633,8 +633,8 @@ async def test_default_application_screening_reuses_bulk_import(mock_env, dealum
 
     from dataclasses import replace
     mocker.patch.dict(bulk.SKILL_REGISTRY, {
-        "submission-ready": replace(bulk.SKILL_REGISTRY["submission-ready"], func=screen),
-        "application-feedback": replace(bulk.SKILL_REGISTRY["application-feedback"], func=draft),
+        "submission_ready": replace(bulk.SKILL_REGISTRY["submission_ready"], func=screen),
+        "application_feedback": replace(bulk.SKILL_REGISTRY["application_feedback"], func=draft),
     })
     await bulk.bulk_refresh()
     assert calls == ["new-app"]

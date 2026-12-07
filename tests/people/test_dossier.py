@@ -361,8 +361,8 @@ async def test_large_named_document_keeps_nameless_pages_once(mocker):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("filename,identifier", [
-    ("track-record/eloise-casartelli.md", "eloïse-casartelli"),
-    ("data-room/ÉLOÏSE-CASARTELLI.pdf", "eloïse-casartelli"),
+    ("track-record/eloïse-casartelli.md", "eloïse-casartelli"),
+    ("data-room/ELOÏSE-CASARTELLI.pdf", "eloïse-casartelli"),
     ("documents/account-123.docx", "account-123"),
 ])
 async def test_exact_identifier_filename_expands_full_document_once_without_name_in_text(mocker, filename, identifier):
@@ -401,7 +401,7 @@ async def test_identifier_filename_requires_exact_stem_not_prefix_suffix_or_dire
 
 
 @pytest.mark.asyncio
-async def test_identifier_filename_collision_is_not_attributed_to_either_person(mocker):
+async def test_distinct_accented_identifier_does_not_claim_ascii_persons_document(mocker):
     from lib.people.dossier import get_filtered_chunks
     from lib.people.model import Person
     first = Person(full_name="First Person", linkedin_id="clément")
@@ -410,7 +410,7 @@ async def test_identifier_filename_collision_is_not_attributed_to_either_person(
     mocker.patch("lib.people.dossier.sync_datasets")
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=[_chunk("track-record/clement.md", "No names")])
     assert await get_filtered_chunks("aisot", first.full_name, "", person=first) == []
-    assert await get_filtered_chunks("aisot", second.full_name, "", person=second) == []
+    assert len(await get_filtered_chunks("aisot", second.full_name, "", person=second)) == 1
 
 
 @pytest.mark.asyncio

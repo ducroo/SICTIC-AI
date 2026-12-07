@@ -68,7 +68,7 @@ def migrate(
     plan: Optional[Path] = typer.Option(None, "--plan", help="Preview JSON output, or saved preview to use with --apply."),
     apply: bool = typer.Option(False, "--apply", help="Apply the unchanged saved --plan, after backing up affected files."),
 ) -> None:
-    """Preview or apply LinkedIn filename migration; never start scraping."""
+    """Preview or apply LinkedIn filename and manual roster migration."""
     if apply and plan is None:
         raise typer.BadParameter("--apply requires a saved --plan")
     storage = LocalStorage(root.expanduser().resolve()) if root else get_storage()

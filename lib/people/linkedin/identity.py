@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 from lib.linkedin_ids import normalize_linkedin_id
 
@@ -37,6 +37,30 @@ def profile_linkedin_id(payload: dict) -> str:
               or payload.get("linkedinUrl", "") or payload.get("profileUrl", "") or payload.get("inputUrl", "")
               or payload.get("linkedin_id", ""))
     return extract_linkedin_id(source)
+
+
+def profile_requested_id(payload: dict) -> str | None:
+    """Return the provider's echoed request ID; None means no provenance field.
+
+    A present but unusable originalQuery returns an empty string, so callers
+    cannot silently fall back to another requested person's publicIdentifier.
+    """
+    if "originalQuery" not in payload:
+        return None
+    query = payload["originalQuery"]
+    url = query.get("url") if isinstance(query, dict) else query
+    if not isinstance(url, str):
+        return ""
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return ""
+    if parsed.scheme not in {"http", "https"} or not (host == "linkedin.com" or host.endswith(".linkedin.com")):
+        return ""
+    if not parsed.path.startswith(("/in/", "/pub/")):
+        return ""
+    return extract_linkedin_id(url)
 
 
 def extract_linkedin_ids(text: str) -> list[str]:

@@ -47,7 +47,7 @@ async def _job_criteria(dataset: str, supplied: str | None, config: dict) -> Ins
     if selected:
         return selected
     if supplied is None or not supplied.strip():
-        raise ValueError("Supply criteria/a job advert or create a job-criteria insight.")
+        raise ValueError("Supply criteria/a job advert or create a job_criteria insight.")
     result = await generate_markdown(
         config["criteria_instructions"] + "\n\nJob material:\n" + supplied,
         reviewer=_review_criteria,

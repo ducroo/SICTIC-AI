@@ -14,13 +14,13 @@ No new storage domain is introduced.
 
 Return a flat `list[InsightFile]`: selected criteria, canonical JSON audits,
 individual Markdown assessments and the overview. Person profiles are generated
-and saved by the standard person-profile workflow.
+and saved by the standard person_profile workflow.
 
 ## Workflow
 
 1. Select manual job criteria first, otherwise reuse or distil supplied text.
    Without new text, select existing criteria; fail if absent.
-   Save `job-criteria-<dataset>-<model>.md` under insights.
+   Save `job_criteria-<dataset>-<model>.md` under insights.
    Generated criteria use one H2 Criteria heading and 6–8 H3 criteria in
    importance order, with required/desirable distinctions in descriptions, no H1.
    Keywords are optional. Do not add an H1 when manually editing criteria.
@@ -44,7 +44,7 @@ and saved by the standard person-profile workflow.
    appears as ? in overview score cells. The overview includes the score legend
    from the configured schema.
 5. Validate the complete structured audit and render through the shared renderer.
-   Audits retain the standard `batch-audit/recruiting-<identifier>-<model>.json`;
+   Audits retain the standard `batch_audit/recruiting-<identifier>-<model>.json`;
    reports use `recruiting/<identifier>-<model>.md`.
 6. Make one structured LLM call with the criteria descriptions, populated Person
    objects (including profiles and source evidence), and all completed assessments
@@ -65,13 +65,13 @@ JSON audits, and linked manual reports are included when synthesising rationales
 
 Discovery and profiling may ingest sources, resolve LinkedIn requests and call models.
 Applicant selection, criteria extraction and final rationales use the shared generation APIs.
-No outreach occurs. No bulk-refresh registration is added.
+No outreach occurs. No bulk_refresh registration is added.
 
 Invalid criteria fail before discovery. No available roster or supported applicants raises. Technical audit
 failures remain errors, not low scores; successful individual artifacts remain
 saved, but the run raises without generating a new overview if any applicant fails.
 Old overviews are not deleted. Profile-generation failures retain the standard
-person-profile behaviour.
+person_profile behaviour.
 
 ## Usage
 

@@ -237,10 +237,10 @@ async def test_dd_checks_writes_report_from_local_fixture(mocked_skill_boundarie
     assert "| Importance | No | Check | Status | Rationale | Source documents |" in report
     assert "| No | Check | Status | Importance | Rationale | Source documents |" in report
     json_insights = get_storage().list(
-        "storage/startups/example-startup/insights/batch-audit",
+        "storage/startups/example-startup/insights/batch_audit",
         suffix=".json",
     )
-    assert any(name.startswith("dd-checks-") for name in json_insights)
+    assert any(name.startswith("dd_checks-") for name in json_insights)
 
 
 @pytest.mark.asyncio
@@ -284,14 +284,14 @@ async def test_submission_ready_writes_report_from_local_fixture(
     assert len(result) == 2
     assert [insight.identifier for insight in result] == ["checklist", "response"]
     root = (
-        "storage/startups/example-startup/insights/submission-ready"
+        "storage/startups/example-startup/insights/submission_ready"
     )
     run_id = get_storage().list(root)[0]
     files = get_storage().list(f"{root}/{run_id}")
-    assert "checklist-test-model-1b.md" in files
-    assert "response-test-model-1b.md" in files
+    assert "checklist-test_model-1b.md" in files
+    assert "response-test_model-1b.md" in files
     checklist = get_storage().read_text(
-        f"{root}/{run_id}/checklist-test-model-1b.md"
+        f"{root}/{run_id}/checklist-test_model-1b.md"
     )
     assert "Completeness and Eligibility" in checklist
     assert "| Pass | Fixture evidence |" in checklist

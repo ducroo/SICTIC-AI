@@ -70,6 +70,11 @@ class QdrantAdmin:
     def delete_collection(self, collection_name: str) -> None:
         self.client.delete_collection(collection_name)
 
+    def migrate_legacy_layout(self, embeddings_model: str) -> None:
+        """Explicit maintenance uses the same compatibility path as normal reads."""
+        adapter = QdrantAdapter("dataset-maintenance", embeddings_model=embeddings_model)
+        adapter._ensure_shared_layout(force=True)
+
 
 class QdrantAdapter:
     """Dataset-scoped operations within one collection per embedding model."""
@@ -111,13 +116,13 @@ class QdrantAdapter:
         if vector_size is not None:
             self.ensure_collection(vector_size)
 
-    def _ensure_shared_layout(self) -> None:
+    def _ensure_shared_layout(self, *, force: bool = False) -> None:
         """Delete exact legacy dataset collections after preparing the shared one."""
         layout_key = slugify(self.embeddings_model)
-        if layout_key in _checked_layouts:
+        if not force and layout_key in _checked_layouts:
             return
         with _layout_lock:
-            if layout_key in _checked_layouts:
+            if not force and layout_key in _checked_layouts:
                 return
             from lib.datasets.paths import list_all_dataset_names
 

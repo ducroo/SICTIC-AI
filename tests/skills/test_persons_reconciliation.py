@@ -12,16 +12,16 @@ from lib.people.model import Person
 @pytest.fixture
 def reconciliation(mock_env, monkeypatch):
     module = importlib.import_module("skills.persons_in_dataset.reconciliation")
-    monkeypatch.setattr(module, "generate_json", AsyncMock(return_value={"existing_persons": [
+    monkeypatch.setattr(module, "generate_json", AsyncMock(return_value={"persons": [
         {"full_name": "Jane Doe", "linkedin_id": "jane-id", "email_addresses": ["jane@example.com"]},
-    ], "additional_persons": []}))
+    ]}))
     return module
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", ["", "   "])
 async def test_empty_people_are_dropped_but_sparse_identities_survive(reconciliation, name):
-    reconciliation.generate_json.return_value = {"existing_persons": [], "additional_persons": [
+    reconciliation.generate_json.return_value = {"persons": [
         {"full_name": name, "linkedin_id": "", "email_addresses": []},
         {"full_name": "", "linkedin_id": "jane-id", "email_addresses": []},
         {"full_name": "", "linkedin_id": "", "email_addresses": ["ann@example.com"]},
@@ -168,13 +168,13 @@ def test_exact_id_also_collects_idless_fragments(reconciliation):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("group", ["existing_persons", "additional_persons"])
-async def test_returned_people_are_the_only_roster_members(reconciliation, group):
+async def test_returned_people_are_the_only_roster_members(reconciliation):
     chunk = build_chunk("Christoph Messmer: c.messmer@ai-on.ai", "team.md", 1, 0)
     candidates = [Person(full_name="Christoph Messmer", mentions=[chunk]),
                   Person(email_addresses=["c.messmer@ai-on.ai"]), Person(full_name="Unselected Person")]
-    response = {"existing_persons": [], "additional_persons": []}
-    response[group] = [{"full_name": "Christoph Messmer", "linkedin_id": "", "email_addresses": ["c.messmer@ai-on.ai"]}]
+    response = {"persons": [
+        {"full_name": "Christoph Messmer", "linkedin_id": "", "email_addresses": ["c.messmer@ai-on.ai"]},
+    ]}
     reconciliation.generate_json.return_value = response
     result = await reconciliation.reconcile_people(candidates, [], startup_context="Aion", company_names=["aion"],
         config=load_repository_config("persons_in_dataset", "discovery"))
@@ -186,6 +186,8 @@ async def test_returned_people_are_the_only_roster_members(reconciliation, group
 
 def test_response_schema_objects_are_closed_and_require_all_fields():
     schema = load_repository_config("persons_in_dataset", "discovery")["response_schema"]
+    assert set(schema["properties"]) == {"persons"}
+
     def check(value):
         if isinstance(value, dict):
             if "properties" in value:
@@ -200,9 +202,11 @@ def test_response_schema_objects_are_closed_and_require_all_fields():
 
 
 @pytest.mark.asyncio
-async def test_additional_person_is_accepted_without_evidence_matching(reconciliation):
+async def test_returned_person_without_candidate_match_is_preserved(reconciliation):
     chunk = build_chunk("Jane Doe founded Acme. jane@example.com https://linkedin.com/in/jane-id/", "team.md", 1, 0)
-    reconciliation.generate_json.return_value = {"existing_persons": [], "additional_persons": [{"full_name": "Additional Name", "linkedin_id": "additional-id", "email_addresses": ["ADDITIONAL@example.com"]}]}
+    reconciliation.generate_json.return_value = {"persons": [
+        {"full_name": "Additional Name", "linkedin_id": "additional-id", "email_addresses": ["ADDITIONAL@example.com"]},
+    ]}
     result = await reconciliation.reconcile_people([], [chunk], startup_context="Acme", company_names=["acme"], config=load_repository_config("persons_in_dataset", "discovery"))
     assert result[0].full_name == "Additional Name"
     assert result[0].linkedin_id == "additional-id"
@@ -211,11 +215,14 @@ async def test_additional_person_is_accepted_without_evidence_matching(reconcili
     assert reviewer(reconciliation.generate_json.return_value).accepted
 
 
-def test_roster_review_rejects_repeated_identity_across_lists(reconciliation):
+def test_roster_review_rejects_repeated_identity_in_persons(reconciliation):
     first = {"full_name": "Jane Doe", "linkedin_id": "jane-id", "email_addresses": []}
     second = {**first, "email_addresses": ["jane@example.com"]}
     review = reconciliation._review_roster(
-        {"existing_persons": [first], "additional_persons": [second]}, verified_ids=set(),
+        {"persons": [
+            first,
+            second,
+        ]}, verified_ids=set(),
     )
     assert not review.accepted
     assert "row 2 repeats an earlier identity" in review.problems[0]
@@ -228,8 +235,11 @@ async def test_roster_generation_retries_same_name_with_unverified_id(reconcilia
     outdated = {"full_name": "Jane Doe", "linkedin_id": "jane-old", "email_addresses": ["jane@example.com"]}
     corrected = {**current, "email_addresses": outdated["email_addresses"]}
     request = AsyncMock(side_effect=[
-        json.dumps({"existing_persons": [current, outdated], "additional_persons": []}),
-        json.dumps({"reasoning": "The documents identify one person.", "existing_persons": [corrected], "additional_persons": []}),
+        json.dumps({"persons": [
+            current,
+            outdated,
+        ]}),
+        json.dumps({"reasoning": "The documents identify one person.", "persons": [corrected]}),
     ])
     monkeypatch.setattr(generation, "_request_text_waiting_out_rate_limits", request)
     monkeypatch.setattr(reconciliation, "generate_json", generation.generate_json)
@@ -251,17 +261,115 @@ async def test_roster_generation_retries_same_name_with_unverified_id(reconcilia
     ({"jane-one"}, ["jane.two@example.com"]),
 ])
 def test_roster_review_accepts_distinct_people_with_the_same_name(reconciliation, verified_ids, second_emails):
-    result = {"existing_persons": [
+    result = {"persons": [
         {"full_name": "Jane Doe", "linkedin_id": "jane-one", "email_addresses": ["jane.one@example.com"]},
         {"full_name": "Jane Doe", "linkedin_id": "jane-two", "email_addresses": second_emails},
-    ], "additional_persons": []}
+    ]}
     assert reconciliation._review_roster(result, verified_ids=verified_ids).accepted
 
 
 @pytest.mark.asyncio
-async def test_lists_merge_duplicate_ids_but_preserve_distinct_ids(reconciliation):
-    reconciliation.generate_json.return_value["additional_persons"] = [
+async def test_person_list_merges_duplicate_ids_but_preserves_distinct_ids(reconciliation):
+    reconciliation.generate_json.return_value["persons"] += [
         {"full_name": "Jane Doe", "linkedin_id": "jane-id", "email_addresses": []},
         {"full_name": "Jane Doe", "linkedin_id": "other-id", "email_addresses": []}]
     result = await reconciliation.reconcile_people([Person(full_name="Jane Doe", linkedin_id="jane-id")], [], startup_context="Acme", company_names=["acme"], config=load_repository_config("persons_in_dataset", "discovery"))
     assert [p.linkedin_id for p in result] == ["jane-id", "other-id"]
+
+
+@pytest.mark.asyncio
+async def test_cached_profile_coverage_restores_missing_context_without_including_unselected_people(reconciliation):
+    from copy import deepcopy
+    existing = Person(full_name="Jane Doe", linkedin_id="jane-id", linkedin_profile={"publicIdentifier": "jane-id", "headline": "Founder at Acme"})
+    missing = Person(full_name="Alex Other", linkedin_id="alex-other", linkedin_profile={"publicIdentifier": "alex-other", "headline": "Employee at Other AG"})
+    candidates = [existing]
+    cached = [deepcopy(existing), missing, deepcopy(missing)]
+    original = deepcopy((candidates, cached))
+    result = await reconciliation.reconcile_people(candidates, [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"), cached_profiles=cached)
+    prompt = reconciliation.generate_json.await_args.args[0]
+    records = [json.loads(row) for row in prompt.split("Candidate evidence records:\n", 1)[1].splitlines()]
+    assert [record["publicIdentifier"] for record in records].count("jane-id") == 1
+    assert [record["publicIdentifier"] for record in records].count("alex-other") == 1
+    assert next(record for record in records if record["publicIdentifier"] == "alex-other")["headline"] == "Employee at Other AG"
+    assert [person.linkedin_id for person in result] == ["jane-id"]
+    assert (candidates, cached) == original
+
+
+@pytest.mark.asyncio
+async def test_same_id_without_profile_does_not_satisfy_profile_coverage(reconciliation):
+    person = Person(full_name="Jane Doe", linkedin_id="jane-id")
+    profile = Person(full_name="Jane Doe", linkedin_id="jane-id", linkedin_profile={"publicIdentifier": "jane-id", "headline": "Founder at Acme"})
+    result = await reconciliation.reconcile_people([person], [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"), cached_profiles=[profile])
+    prompt = reconciliation.generate_json.await_args.args[0]
+    records = [json.loads(row) for row in prompt.split("Candidate evidence records:\n", 1)[1].splitlines()]
+    assert sum(record.get("publicIdentifier") == "jane-id" for record in records) == 1
+    assert result[0].linkedin_profile == profile.linkedin_profile
+    assert person.linkedin_profile == {}
+
+
+@pytest.mark.asyncio
+async def test_missing_profile_is_checked_by_payload_identity_not_person_name(reconciliation):
+    candidates = [Person(full_name="Jane Doe", linkedin_id="jane-old")]
+    profile = Person(full_name="Jane Doe", linkedin_id="jane-current", linkedin_profile={"publicIdentifier": "jane-current"})
+    await reconciliation.reconcile_people(candidates, [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"), cached_profiles=[profile])
+    prompt = reconciliation.generate_json.await_args.args[0]
+    assert '"publicIdentifier": "jane-current"' in prompt
+    assert '"linkedin_id": "jane-old"' in prompt
+    assert candidates[0].linkedin_id == "jane-old"
+
+
+@pytest.mark.asyncio
+async def test_serialized_context_must_contain_each_profile_identity(reconciliation, monkeypatch):
+    person = Person(full_name="Jane Doe", linkedin_id="jane-id", linkedin_profile={"publicIdentifier": "jane-id"})
+    original = reconciliation.condense_profile
+
+    def drop_profile_identity(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result.pop("publicIdentifier")
+        return result
+
+    monkeypatch.setattr(reconciliation, "condense_profile", drop_profile_identity)
+    with pytest.raises(ValueError, match="LinkedIn profiles missing.*jane-id"):
+        await reconciliation.reconcile_people([person], [], startup_context="Acme", company_names=["acme"],
+            config=load_repository_config("persons_in_dataset", "discovery"))
+    reconciliation.generate_json.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_restored_profile_cannot_be_silently_dropped_at_context_limit(reconciliation, monkeypatch):
+    monkeypatch.setenv("OLLAMA_CONTEXT_LENGTH_MAX", "100")
+    monkeypatch.setattr(reconciliation, "token_counter", lambda **kw: 100 if '"publicIdentifier": "mandatory-profile"' in kw.get("text", "") else 1)
+    profile = Person(full_name="Profile Owner", linkedin_profile={"publicIdentifier": "mandatory-profile"})
+    with pytest.raises(ValueError, match="LinkedIn candidates exceed"):
+        await reconciliation.reconcile_people([], [], startup_context="Acme", company_names=["acme"],
+            config=load_repository_config("persons_in_dataset", "discovery"), cached_profiles=[profile])
+    reconciliation.generate_json.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_empty_persons_list_does_not_restore_cached_people_to_output(reconciliation):
+    reconciliation.generate_json.return_value = {"persons": []}
+    profile = Person(full_name="Jane Doe", linkedin_id="jane-id", linkedin_profile={"publicIdentifier": "jane-id"})
+    result = await reconciliation.reconcile_people([], [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"), cached_profiles=[profile])
+    assert result == []
+    assert '"publicIdentifier": "jane-id"' in reconciliation.generate_json.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_generation_corrects_obsolete_two_list_response(reconciliation, monkeypatch):
+    generation = importlib.import_module("lib.infrastructure.ai_text_generation.generation")
+    row = {"full_name": "Jane Doe", "linkedin_id": "jane-id", "email_addresses": []}
+    request = AsyncMock(side_effect=[
+        json.dumps({"existing_persons": [row], "additional_persons": []}),
+        json.dumps({"reasoning": "Use the required persons field.", "persons": [row]}),
+    ])
+    monkeypatch.setattr(generation, "_request_text_waiting_out_rate_limits", request)
+    monkeypatch.setattr(reconciliation, "generate_json", generation.generate_json)
+    people = await reconciliation.reconcile_people([], [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"))
+    assert request.await_count == 2
+    assert [(p.full_name, p.linkedin_id) for p in people] == [("Jane Doe", "jane-id")]

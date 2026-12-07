@@ -127,8 +127,8 @@ async def test_one_provider_with_balanced_evidence_and_independent_cache(workflo
     selected = provider or 'dealum'
     [insight] = await module.startup_sector('Example Co', **({'provider': provider} if provider else {}))
     assert isinstance(insight, InsightFile)
-    assert insight.filename == f'{selected}-test-model-1b.json'
-    assert insight.directory == 'storage/startups/example-co/insights/startup-sector'
+    assert insight.filename == f'{selected}-test_model-1b.json'
+    assert insight.directory == 'storage/startups/example-co/insights/startup_sector'
     workflow.prepare.assert_awaited_once_with('Example Co', sync_after_import=False)
     workflow.sync.assert_awaited_once_with(['example-co'], raise_on_error=True)
     assert [c.args for c in workflow.retrieve.await_args_list] == [
@@ -503,7 +503,7 @@ async def test_generated_dataset_isolated_and_skips_external_import(workflow):
     location = install_dataset('temp-sector-review', domain='generated')
     workflow.prepare.side_effect = AssertionError('No Dealum import for generated datasets')
     [insight] = await module.startup_sector('temp-sector-review')
-    assert insight.directory == f'{location.insights_rel}/startup-sector'
+    assert insight.directory == f'{location.insights_rel}/startup_sector'
     assert insight.dataset == 'temp-sector-review'
     workflow.prepare.assert_not_awaited()
     assert workflow.retrieve.await_args.args[0] == 'temp-sector-review'
@@ -576,12 +576,12 @@ async def test_harness_calls_public_skill(workflow, monkeypatch, provider):
 
 def test_registry_contract_unchanged():
     from skills.skill_registry import SKILL_REGISTRY, expand_skill_dependencies
-    spec = SKILL_REGISTRY['startup-sector']
+    spec = SKILL_REGISTRY['startup_sector']
     assert spec.domains == frozenset({'startups', 'generated'})
     assert not spec.mandatory_stages
-    assert expand_skill_dependencies(['startup-sector']) == ['startup-sector']
-    assert 'startup-sector' in expand_skill_dependencies(['startup-profile'])
-    assert 'startup-sector' not in SKILL_REGISTRY['dd-checks'].depends_on
+    assert expand_skill_dependencies(['startup_sector']) == ['startup_sector']
+    assert 'startup_sector' in expand_skill_dependencies(['startup_profile'])
+    assert 'startup_sector' not in SKILL_REGISTRY['dd_checks'].depends_on
 
 
 @pytest.mark.asyncio

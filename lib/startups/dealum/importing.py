@@ -83,7 +83,7 @@ def import_startup_from_dealum(
     download_documents: bool = True,
 ) -> DealumImportResult:
     adapter = adapter or DealumAdapter()
-    logger.info("[dealum-import] Starting import: requested=%r", startup)
+    logger.info("[dealum_import] Starting import: requested=%r", startup)
     matches = matching_dealum_applications(startup, adapter=adapter, applications=applications)
     match = reconcile_dealum_startup(
         startup, adapter=adapter, applications=[item.application for item in matches],
@@ -172,7 +172,7 @@ def import_startup_from_dealum(
     if session is not None:
         session.imports[cache_key] = result
     logger.info(
-        "[dealum-import] Completed startup import: dataset=%s applications=%d changed=%s",
+        "[dealum_import] Completed startup import: dataset=%s applications=%d changed=%s",
         dataset_slug, result.applications_imported, result.changed,
     )
     return result
@@ -338,7 +338,7 @@ def _import_application(
     changed = previous_manifest.get("snapshot_hash") != snapshot_hash
 
     logger.info(
-        "[dealum-import] Completed import: requested=%r matched=%r "
+        "[dealum_import] Completed import: requested=%r matched=%r "
         "dataset_slug=%r changed=%s downloaded=%d removed=%d step=%r",
         startup,
         match.matched_name,

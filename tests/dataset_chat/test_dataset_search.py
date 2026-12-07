@@ -157,8 +157,8 @@ async def test_dataset_search_can_raise_after_logging_failures(
 
 
 def test_parsed_filepath_keeps_markdown_source_name():
-    assert parsed_filepath("docling_data/datasets2md/generated/person-profile/datasets", "urs-gubser.md") == (
-        "docling_data/datasets2md/generated/person-profile/datasets/urs-gubser.md"
+    assert parsed_filepath("docling_data/datasets2md/generated/person_profile/datasets", "urs-gubser.md") == (
+        "docling_data/datasets2md/generated/person_profile/datasets/urs-gubser.md"
     )
     assert parsed_filepath("docling_data/datasets2md/startups/avientus/datasets", "deck.pdf") == (
         "docling_data/datasets2md/startups/avientus/datasets/deck.pdf.md"

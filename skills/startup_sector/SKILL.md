@@ -8,7 +8,7 @@ description: Classify a startup independently with Dealum, Dealroom, PitchBook a
 ## Inputs and outputs
 
 `startup_sector(startup, provider="dealum")` returns one JSON `InsightFile` in a list,
-saved at `insights/startup-sector/<provider>-<model>.json`. Each call handles only
+saved at `insights/startup_sector/<provider>-<model>.json`. Each call handles only
 one provider: `dealum` (default), `dealroom`, `pitchbook` or `startupticker`. The CLI
 accepts `--provider`; request other providers with separate calls.
 `startup_sector_as_dict(startup, provider="dealum")` calls the same workflow and reads the validated
@@ -117,7 +117,7 @@ Schema and consistency checks do not establish citation accuracy or factual
 support. Those remain grounded-generation requirements.
 
 Freshness includes source revisions, the selected taxonomy reference, queries,
-settings, prompts, response schema and structured-output configuration. Changing
+settings, prompts, response schema and structured_output configuration. Changing
 another provider's reference does not invalidate this provider. Old root-level
 generated files (including retired SICTIC files) remain untouched; the requested
 provider is regenerated once at the new path.

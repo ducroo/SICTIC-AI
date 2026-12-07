@@ -21,7 +21,7 @@ async def test_schema_retry_precedes_business_review(mock_env, monkeypatch, inva
     request = AsyncMock(side_effect=[
         json.dumps(invalid), json.dumps({"reasoning": "Correct fields.", **valid}),
     ])
-    monkeypatch.setenv("RANKED_LLMS", "ollama/test-model:1b")
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
     monkeypatch.setattr(generation, "_request_text_waiting_out_rate_limits", request)
     reviewer = Mock(side_effect=lambda output: _review_rationales(output, expected_ids=["a"]))
     assert await generation.generate_json("Rank profiles", schema, reviewer) == valid
@@ -75,7 +75,7 @@ async def test_sha_condition_is_local_and_still_retries_before_review(mock_env, 
              'paths_for_alternative_candidates': [], 'selection_reason': 'Agreement terms.'}
     invalid = {**valid, 'path': None}
     request = AsyncMock(side_effect=[json.dumps(invalid), json.dumps({'reasoning': 'Fix path.', **valid})])
-    monkeypatch.setenv('RANKED_LLMS', 'ollama/test-model:1b')
+    monkeypatch.setenv('RANKED_LLMS', 'ollama/test_model:1b')
     monkeypatch.setattr(generation, '_request_text_waiting_out_rate_limits', request)
     reviewer = Mock(side_effect=_review_identification)
     assert await generation.generate_json('Identify SHA', schema, reviewer) == valid

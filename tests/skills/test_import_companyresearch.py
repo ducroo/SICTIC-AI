@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 from lib.storage import get_storage
 from lib.infrastructure.errors import InfrastructureError, InfrastructureErrorKind
 from lib.infrastructure.companyresearch import CompanyResearchError
-from skills.import_companyresearch import import_companyresearch
+from skills.import_companyresearch import collect_companyresearch, import_companyresearch
 
 workflow = importlib.import_module("skills.import_companyresearch.import_companyresearch")
 identity = importlib.import_module("skills.import_companyresearch.identity")
@@ -204,6 +204,66 @@ async def test_sweep_routes_each_report_and_reuses_completed_without_api(mock_en
     reused = await import_companyresearch("example")
     assert reused[0].status == "imported"
     assert Path(results[0].report_path).stat().st_mtime_ns == previous
+
+
+@pytest.mark.asyncio
+async def test_collection_only_scopes_receipts_and_never_submits_held_requests(mock_env, monkeypatch):
+    adapter = Adapter()
+    await import_companyresearch("example", uid=UID, adapter=adapter)
+    await import_companyresearch("other", uid=OTHER, adapter=adapter)
+    entries = registry()
+    entries["held"] = {"uid": UID, "idempotency_key": "held-key",
+                       "request_id": None, "status": "on_hold"}
+    entries["interrupted"] = {"uid": UID, "idempotency_key": "original-key",
+                              "request_id": None, "status": "submitting"}
+    get_storage().write_text(workflow.REGISTRY, json.dumps(entries))
+    adapter.gets.clear()
+    adapter.status = "succeeded"
+    adapter.submit = AsyncMock(side_effect=AssertionError("collection must not submit"))
+    monkeypatch.setattr(workflow, "resolve_uid", AsyncMock(side_effect=AssertionError("no discovery")))
+
+    results = await collect_companyresearch(["Example", "held", "interrupted"], adapter=adapter)
+
+    assert [(r.startup, r.status) for r in results] == [("example", "imported")]
+    assert adapter.gets == [entries["example"]["request_id"]]
+    assert adapter.downloads == [(UID, "run-1")]
+    assert adapter.queries == []
+    adapter.submit.assert_not_awaited()
+    for name in ("other", "held", "interrupted"):
+        assert registry()[name] == entries[name]
+
+
+@pytest.mark.asyncio
+async def test_collection_only_leaves_running_requests_pending_and_empty_scope_untouched(mock_env):
+    adapter = Adapter()
+    await import_companyresearch("example", uid=UID, adapter=adapter)
+    posts = list(adapter.posts)
+    adapter.status = "running"
+
+    results = await collect_companyresearch(["example"], adapter=adapter)
+
+    assert results[0].status == "running"
+    assert results[0].report_path is None
+    assert len(adapter.gets) == 1
+    assert adapter.posts == posts
+    assert await collect_companyresearch([], adapter=adapter) == []
+    assert len(adapter.gets) == 1
+    assert adapter.posts == posts
+
+
+@pytest.mark.asyncio
+async def test_collection_only_recovers_failed_download_without_resubmission(mock_env):
+    adapter = Adapter()
+    await import_companyresearch("example", uid=UID, adapter=adapter)
+    adapter.status = "succeeded"
+    adapter.fail_download = True
+    result = (await collect_companyresearch(adapter=adapter))[0]
+    assert result.status == "error" and result.error
+    assert registry()["example"]["request_id"] == adapter.posts[0][1]
+
+    adapter.fail_download = False
+    assert (await collect_companyresearch(adapter=adapter))[0].status == "imported"
+    assert len(adapter.posts) == 1
 
 
 @pytest.mark.asyncio

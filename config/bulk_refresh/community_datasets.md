@@ -1,1 +1,1 @@
-sictic_members
+sictic-members

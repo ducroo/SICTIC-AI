@@ -62,7 +62,7 @@ def test_dd_priorities_cli_awaits_async_function(mocker):
     async def fake_dd_priorities(startup):
         return [
             FakeInsight(
-                f"insights/{startup}/dd-priorities.md",
+                f"insights/{startup}/dd_priorities.md",
                 "DD priorities complete",
             )
         ]
@@ -75,7 +75,7 @@ def test_dd_priorities_cli_awaits_async_function(mocker):
 
     assert result.exit_code == 0
     assert "DD priorities complete" in result.output
-    assert "insights/avientus/dd-priorities.md" in result.output
+    assert "insights/avientus/dd_priorities.md" in result.output
     assert "coroutine object" not in result.output
 
 
@@ -85,7 +85,7 @@ def test_submission_ready_cli_awaits_async_function(mocker):
     async def fake_submission_ready(startups):
         return [
             FakeInsight(
-                f"insights/{startups[0]}/submission-ready.md",
+                f"insights/{startups[0]}/submission_ready.md",
                 "Submission ready",
             )
         ]
@@ -97,5 +97,5 @@ def test_submission_ready_cli_awaits_async_function(mocker):
     result = CliRunner().invoke(app, ["--startup", "avientus"])
 
     assert result.exit_code == 0
-    assert "insights/avientus/submission-ready.md" in result.output
+    assert "insights/avientus/submission_ready.md" in result.output
     assert "coroutine object" not in result.output

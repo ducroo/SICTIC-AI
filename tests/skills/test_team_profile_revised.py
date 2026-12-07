@@ -178,6 +178,6 @@ async def test_harness_dispatches_revised_command(revised_runtime):
 def test_bulk_refresh_revised_waits_for_person_profiles():
     from skills.skill_registry import expand_skill_dependencies
 
-    assert expand_skill_dependencies(["team-profile-revised"]) == [
-        "startup-profile", "startup-sector", "persons-in-dataset", "person-profile", "team-profile-revised",
+    assert expand_skill_dependencies(["team_profile_revised"]) == [
+        "startup_profile", "startup_sector", "persons_in_dataset", "person_profile", "team_profile_revised",
     ]

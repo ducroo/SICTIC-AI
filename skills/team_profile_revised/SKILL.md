@@ -19,7 +19,7 @@ an intentionally empty roster is valid.
 Prepare and synchronize the startup, then request `startup_profile` and
 `person_profile_as_person_objects(..., names=None)` before checking the final
 cache. Read people exclusively from the existing roster through the standard
-[person-profile workflow](../person_profile/SKILL.md), with the same settings
+[person_profile workflow](../person_profile/SKILL.md), with the same settings
 as the registry. Never trigger discovery from this workflow.
 
 Pass shared profiles before question-specific evidence in the cacheable prompt

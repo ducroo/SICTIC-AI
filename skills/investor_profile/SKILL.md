@@ -16,18 +16,18 @@ Preserve each source model variant in the output.
 
 ## Workflow and dependencies
 
-Read the roster and files under its `person-profile` insight directory. Read
+Read the roster and files under its `person_profile` insight directory. Read
 track records from `datasets/track-record/<linkedin-id>.md` in the same dataset;
-save the combined result under `insights/investor-profile/<linkedin-id>-<model>.md`.
+save the combined result under `insights/investor_profile/<linkedin-id>-<model>.md`.
 Use configured dataset locations for these paths.
 The `<linkedin-id>` filename component is `slugify` of the canonical roster ID;
 the original ID remains in profile metadata and returned person associations.
-Use shared person-profile filename ownership and metadata checks, including for
+Use shared person_profile filename ownership and metadata checks, including for
 the read-only selector. Preserve all source model variants and reject filename
 collisions rather than treating a filename slug as the actual LinkedIn handle.
 
-Direct composition requires the existing roster and person-profile directory.
-It does not refresh these inputs. Bulk refresh declares `person-profile` as
+Direct composition requires the existing roster and person_profile directory.
+It does not refresh these inputs. Bulk refresh declares `person_profile` as
 its prerequisite. `read_investor_profiles(source_dataset, names)` is a separate
 read-only selector returning a name-to-content dictionary, without composition.
 
@@ -39,7 +39,7 @@ records produce a note; unmatched requested names and ineligible files are
 skipped. A missing roster or source directory raises. Per-file failures leave
 successful outputs saved, then raise instead of returning a partial list.
 
-Known manual-output conflict: a manual person-profile source can cause composition
+Known manual-output conflict: a manual person_profile source can cause composition
 to overwrite the corresponding edited manual investor profile. This remains an
 unresolved violation of [manual preservation](../standards_and_architecture/SKILL.md#naming-reading-and-saving),
 not a supported exception to that rule.

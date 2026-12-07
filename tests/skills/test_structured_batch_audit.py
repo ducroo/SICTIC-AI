@@ -134,9 +134,9 @@ async def test_structured_batch_audit_saves_json_insight(
     )
 
     assert insight.filename == (
-        "dd-checks-legal-due-diligence-gemini-2-5-pro.json"
+        "dd_checks-legal-due-diligence-gemini-2-5-pro.json"
     )
-    assert insight.directory.endswith("/insights/batch-audit")
+    assert insight.directory.endswith("/insights/batch_audit")
     audit = json.loads(insight.content())
     assert audit["checklist_title"] == "Legal Due Diligence"
     assert audit["chapters"][0]["checks"][0]["result"]["status"] == "Fine"
@@ -344,7 +344,7 @@ async def test_structured_batch_audit_records_exhausted_errors(
             "proposed_next_steps_and_questions": [],
         }
 
-    monkeypatch.setenv("RANKED_LLMS", "ollama/test-model:1b")
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
     monkeypatch.setattr(
         "lib.batch_audit.engine.dataset_chat_json",
         recovered_dataset_chat,
@@ -368,7 +368,7 @@ async def test_structured_batch_audit_reuses_fresh_json(
     monkeypatch,
 ):
     _indexed_dataset()
-    monkeypatch.setenv("RANKED_LLMS", "ollama/test-model:1b")
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
     response = {
         "status": "Pass",
         "rationale": "Evidence found.",
@@ -463,7 +463,7 @@ async def test_schema_and_prompt_changes_invalidate_audit_cache(mock_env, monkey
     from unittest.mock import AsyncMock
 
     _indexed_dataset()
-    monkeypatch.setenv("RANKED_LLMS", "ollama/test-model:1b")
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
     generate = AsyncMock(return_value=FLEXIBLE_RESULT)
     monkeypatch.setattr("lib.batch_audit.engine.dataset_chat_json", generate)
     kwargs = dict(

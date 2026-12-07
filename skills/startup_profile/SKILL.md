@@ -10,9 +10,9 @@ Describe what the startup does and the structural questions requiring review.
 ## Inputs and outputs
 
 The async `startup_profile(startup)` returns one
-`InsightFile` in a list, named `startup-profile-<startup>-<model>.md`.
+`InsightFile` in a list, named `startup_profile-<startup>-<model>.md`.
 The fifth bullet, **Classification**, is appended directly from the Dealum result
-in `insights/startup-sector/dealum-<model>.json`, using resolved display names. Its sub-bullets
+in `insights/startup_sector/dealum-<model>.json`, using resolved display names. Its sub-bullets
 are **Primary-industry**, **Secondary-industries**, **Primary-technology** and
 **Secondary-technologies**, preserving the selection order from startup_sector.
 The current Dealum reference has no subindustry hierarchy.
@@ -45,7 +45,7 @@ file-input argument.
 Use `dataset_chat` with the four configured questions and prompt, then append
 the fifth classification bullet in Python. This adds no LLM call and no separate header.
 The registry declares
-startup-sector as a prerequisite, using default Dealum; direct calls invoke the same public skill.
+startup_sector as a prerequisite, using default Dealum; direct calls invoke the same public skill.
 Direct preparation may import Dealum source data.
 
 ## Side effects and failure behavior

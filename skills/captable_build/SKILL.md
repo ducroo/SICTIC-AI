@@ -9,7 +9,7 @@ description: Extract, reconcile and validate startup ownership and convertible-l
 
 One startup dataset slug with successfully synchronized parsed documents.
 The canonical API returns `list[InsightFile]` containing the consolidated result.
-Four logical JSON insights live under `insights/captable-build/`: `classification`,
+Four logical JSON insights live under `insights/captable_build/`: `classification`,
 `loan-extraction`, `table-extraction`, and `consolidated`. Two staging insights,
 `loan-extraction-partial` and `table-extraction-partial`, hold the successful
 per-document extractions of a run in which another document failed; each is read

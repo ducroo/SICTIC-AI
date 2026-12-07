@@ -8,6 +8,7 @@ import pytest
 
 from lib.storage import get_storage
 from skills.startup_website_import.startup_website_import import (
+    _document_storage_path,
     startup_website_import,
 )
 
@@ -41,6 +42,38 @@ class FakeSession:
         if url not in self.responses:
             return FakeResponse(status_code=404)
         return self.responses[url]
+
+
+def test_crawl_preserves_pages_with_unusable_filename_components(mock_env):
+    paths = ["/%20", "/---", "/con/about"]
+    session = FakeSession({
+        "https://example.com/": FakeResponse(
+            "<h1>Example</h1>" + "".join(f'<a href="{path}">About</a>' for path in paths)
+        ),
+        **{f"https://example.com{path}": FakeResponse(f"<h1>Team {index}</h1>")
+           for index, path in enumerate(paths)},
+    })
+    result = startup_website_import("Example", "https://example.com", session=session, respect_robots=False)
+    assert result.pages_saved == 4
+    storage = get_storage()
+    saved = [path for path, _ in storage.list_with_mtime(result.website_path, recursive=True)
+             if path.endswith(".md")]
+    contents = [storage.read_text(f"{result.website_path}/{path}") for path in saved]
+    for index, source in enumerate(paths):
+        assert any(f"Team {index}" in text and f"source_url: https://example.com{source}" in text
+                   for text in contents)
+
+
+@pytest.mark.parametrize("filename", ["---.pdf", "%20.pdf", "con.pdf"])
+def test_document_filename_fallback_retains_collision_protection(filename):
+    used_paths = set()
+    url = f"https://example.com/{filename}"
+    first = _document_storage_path("website", url, ".pdf", used_paths)
+    second = _document_storage_path("website", url + "?v=2", ".pdf", used_paths)
+    assert first == "website/pdfs/document.pdf"
+    assert second.startswith("website/pdfs/document-")
+    assert second.endswith(".pdf")
+    assert second != first
 
 
 @pytest.mark.parametrize("url", ["https://www.amazon.in/book/dp/123", "https://smile.amazon.co.uk/", "https://amzn.to/book"])
