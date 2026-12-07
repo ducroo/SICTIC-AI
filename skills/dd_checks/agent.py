@@ -354,7 +354,7 @@ class DdReview:
         return "Priorities saved."
 
     def audit_documents(self, model: str) -> list[tuple[Checklist, dict[str, Any]]]:
-        """Return each checklist with its results in the batch-audit envelope."""
+        """Return each checklist with its results in the batch_audit envelope."""
         generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         documents = []
         for _chapter_key, checklist in self.checklists:
@@ -421,8 +421,8 @@ async def agent_dd_checks(
 ) -> list[InsightFile]:
     """Return the agent's DD report; run the agent unless the report and priorities are reusable.
 
-    A run saves the report `dd-checks-<startup>-<model>.md`, the priorities
-    `dd-priorities-<startup>-<model>.md` and the chapter audits. A manual report
+    A run saves the report `dd_checks-<startup>-<model>.md`, the priorities
+    `dd_priorities-<startup>-<model>.md` and the chapter audits. A manual report
     is returned without a run. The dataset must be prepared and synchronized.
 
     Args:

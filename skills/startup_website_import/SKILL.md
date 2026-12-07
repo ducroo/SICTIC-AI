@@ -99,7 +99,7 @@ generation or LinkedIn enrichment, and has no harness registration.
 
 ## Bulk execution
 
-The registry's `startup-website-import` entry points directly to the same function.
+The registry's `startup_website_import` entry points directly to the same function.
 Bulk refresh executes synchronous callables in a worker thread. The registry marks
 this as source preparation: bulk refresh synchronizes after acquisition, before
 running dependent insight jobs. No separate bulk wrapper or scraping policy exists.

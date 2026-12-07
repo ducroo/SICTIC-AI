@@ -50,8 +50,8 @@ async def test_ranking_reads_slug_filename_but_returns_canonical_id(mock_env, mo
     mocker.patch("skills.ranking.ranking_persons.persons_in_dataset", return_value=[person])
 
     class Profile:
-        identifier = "eloise"
-        path = "investor-profile/eloise-manual.md"
+        identifier = "eloïse"
+        path = "investor_profile/eloïse-manual.md"
 
         def content(self):
             return "Full-name: Eloïse\nlinkedin-id: eloïse\nEmail-addresses: \n\nProfile"
@@ -68,10 +68,10 @@ async def test_ranking_reads_slug_filename_but_returns_canonical_id(mock_env, mo
 @pytest.mark.asyncio
 async def test_ranking_rejects_ambiguous_filename_even_when_one_owner_is_excluded(mock_env, mocker):
     mocker.patch("skills.ranking.ranking_persons.persons_in_dataset", return_value=[
-        Person(linkedin_id="clement"), Person(linkedin_id="clément"),
+        Person(linkedin_id="one.two"), Person(linkedin_id="one-two"),
     ])
     with pytest.raises(ValueError, match="collision"):
-        await rank_person_rows(candidates=["clément"])
+        await rank_person_rows(candidates=["one.two"])
 
 
 @pytest.mark.asyncio
@@ -82,7 +82,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
     )
     class FakeProfile:
         identifier = "urs-gubser"
-        path = "investor-profile/urs-gubser-model.md"
+        path = "investor_profile/urs-gubser-model.md"
 
         def content(self):
             return "Profile body without metadata headers"
@@ -144,7 +144,7 @@ async def test_rank_person_rows_filters_people_before_reading_profiles(mock_env,
     class FakeProfile:
         def __init__(self, identifier):
             self.identifier = identifier
-            self.path = f"investor-profile/{identifier}-model.md"
+            self.path = f"investor_profile/{identifier}-model.md"
 
         def content(self):
             if self.identifier == "jane-doe":

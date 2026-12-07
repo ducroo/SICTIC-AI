@@ -56,7 +56,7 @@ def _prepare_outputs(
 
 
 async def suggested_startups(
-    dataset_name: str = "sictic_members",
+    dataset_name: str = "sictic-members",
     startups: Optional[List[str]] = None,
     investors: Optional[List[str]] = None,
     max_startups: int = 16,

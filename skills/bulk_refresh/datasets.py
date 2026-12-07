@@ -1,4 +1,4 @@
-"""Resolve stages and update markers for the candidate bulk-refresh scope."""
+"""Resolve stages and update markers for the candidate bulk_refresh scope."""
 
 from lib.datasets.paths import find_dataset_location
 from lib.datasets.state import activate_dataset, archive_dataset, is_active_dataset, is_archived_dataset, update_dataset_inactivity

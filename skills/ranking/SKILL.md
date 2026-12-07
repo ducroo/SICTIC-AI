@@ -69,7 +69,7 @@ validation failures propagate.
 ## Usage
 
 Use the owning workflow's harness command for normal work. This utility has no
-harness command or bulk-refresh registration. For direct debugging:
+harness command or bulk_refresh registration. For direct debugging:
 
 ```bash
 conda run -n sictic-env python -m skills.ranking --target persons --objective "Expertise in B2B SaaS sales" --top-k 16

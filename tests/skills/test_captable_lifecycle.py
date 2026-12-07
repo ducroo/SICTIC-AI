@@ -31,7 +31,7 @@ async def test_five_artifacts_and_manual_dependency_edits(mock_env, monkeypatch)
     artifacts = [build_insight("layout-co", identifier) for identifier in
                  ("classification", "loan-extraction", "table-extraction", "consolidated")]
     assert all(item.exists() for item in artifacts)
-    assert all(str(item.path).startswith(f"{root}/captable-build/") for item in artifacts)
+    assert all(str(item.path).startswith(f"{root}/captable_build/") for item in artifacts)
     assert str(final.path).startswith(f"{root}/captable-layout-co-")
     assert str(final.path).endswith(".md")
     files = {f"{root}/{p}" for p, _ in storage.list_with_mtime(root, recursive=True)}

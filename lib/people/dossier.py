@@ -39,13 +39,13 @@ _PERSONAL_DOCUMENT_PATTERNS = (
 
 def _filename_tokens(filename: str) -> list[str]:
     basename = PurePath(filename.replace("\\", "/")).name
-    return slugify(basename).split("-")
+    return re.split(r"[-_]+", slugify(basename))
 
 
 def person_in_filename(filename: str, person_name: str) -> bool:
     """Return whether the filename identifies the person without substrings."""
     filename_tokens = _filename_tokens(filename)
-    name_tokens = slugify(person_name).split("-")
+    name_tokens = re.split(r"[-_]+", slugify(person_name))
     if not filename_tokens or not name_tokens:
         return False
 

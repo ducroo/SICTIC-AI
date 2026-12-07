@@ -10,13 +10,13 @@ Prioritize the most important concerns and evidence gaps in an existing DD repor
 ## Inputs and outputs
 
 The async `dd_priorities(startup)` returns one `InsightFile` in a list,
-named `dd-priorities-<startup>-<model>.md`.
+named `dd_priorities-<startup>-<model>.md`.
 
 ## Workflow and dependencies
 
 Resolve the canonical startup slug and read the preferred stored `dd_checks`
 report with `find(selection="any")`. Input selection does not establish freshness.
-The registry declares `dd-checks`; direct calls never rerun it.
+The registry declares `dd_checks`; direct calls never rerun it.
 
 With the `agent` engine of [dd_checks](../dd_checks/SKILL.md), the agent writes
 the priorities together with its report. For a generated report, return a

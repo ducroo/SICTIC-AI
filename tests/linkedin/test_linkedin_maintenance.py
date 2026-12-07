@@ -17,7 +17,7 @@ def test_import_uses_public_identifier_before_old_url_and_keeps_unicode(mock_env
         "publicIdentifier": "eloïse", "url": "https://linkedin.com/in/old-handle/", "fullName": "Eloïse",
     }))
     assert import_profiles(str(import_file), registry=registry) == 1
-    saved = json.loads(get_storage().read_text("storage/community/sictic-members/datasets/linkedin/eloise.json"))
+    saved = json.loads(get_storage().read_text("storage/community/sictic-members/datasets/linkedin/eloïse.json"))
     assert saved["publicIdentifier"] == "eloïse"
     assert registry.load() == {}
 

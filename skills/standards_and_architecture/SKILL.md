@@ -45,7 +45,12 @@ Use `extract_linkedin_id` from `lib.people.linkedin` for URLs or ID inputs.
 It preserves Unicode in the actual LinkedIn handle (NFC and lowercase), decoding
 URL escapes before normalization. Never use `slugify` as person-ID normalization.
 Use `slugify(Person.identifier)` for filenames only. The shared `slugify` decodes
-URL escapes before removing non-ASCII characters.
+URL escapes, lowercases and normalizes to Unicode NFC. It preserves Unicode
+letters, combining marks, numbers, hyphens and underscores; other characters
+become hyphens, with repeated/edge hyphens removed. Extensions are appended
+separately. Empty stems and Windows device names raise; no length limit is applied.
+Use this one shared function for every filename, without caller-specific
+normalization variants. Existing ASCII-folded filenames require explicit migration.
 
 Person-profile file association belongs to `lib.people.profiles`: build the
 filename-owner index from canonical roster people and check stored LinkedIn
@@ -125,7 +130,7 @@ An exact filename-stem match with `slugify(Person.identifier)` also selects a
 document when that slug has one roster owner. It expands into `Person.dossier`
 under the existing full-document size limit, with matching chunks retained when
 the parsed full document is missing or too large. The shared retrieval version
-participates in standard person-profile cache keys when dataset context is used.
+participates in standard person_profile cache keys when dataset context is used.
 Dossiers deduplicate full documents and remove covered mentions; other mentions
 are deduplicated by chunk ID. Profile synthesis validates attribution.
 Dossiers exclude LinkedIn documents; profiling supplies that evidence separately.
@@ -230,7 +235,7 @@ Use these skill documents for selection rules, prompts, CLI options and limitati
 | [bulk_refresh](../bulk_refresh/SKILL.md) | Declared discovery/profiling dependencies. |
 
 Do not assume all consumers support every identity fallback. In particular,
-investor-profile eligibility currently requires a LinkedIn ID.
+investor_profile eligibility currently requires a LinkedIn ID.
 
 ### Compatibility coverage
 
@@ -496,11 +501,11 @@ policies belong to the shared pipeline.
 Use `is_active_dataset`, `activate_dataset` and `archive_dataset`
 for refresh-status markers. Archiving changes refresh eligibility;
 it does not delete the dataset.
-`update_dataset_inactivity` applies the bulk-refresh calendar-month expiry rule
+`update_dataset_inactivity` applies the bulk_refresh calendar-month expiry rule
 using `latest_dataset_edit`; the existing `archive_dataset(age_days=...)` retains
 its marker-age semantics for compatibility. Bulk archive markers are terminal for
 automation; only manual activation removes the block. Bulk stage policy and expiry
-rules are documented in the bulk-refresh skill.
+rules are documented in the bulk_refresh skill.
 
 Use the `dataset_maintenance` skill for operational maintenance rather
 than adding repair or rebuild logic to unrelated skills.
@@ -722,6 +727,11 @@ only one is supplied (`--startup` versus `--startups`, `--person` versus
 `--persons`). Use role prefixes only to distinguish inputs, such as
 `--source-datasets` and `--target-dataset` when both are present.
 
+Use the skill directory's snake_case name consistently in registry keys,
+dependencies, configuration, InsightFile calls and hardcoded insight paths.
+For example, `person_profile` remains `person_profile` in a filename; do not
+convert its underscores to hyphens. Existing stored files are migrated separately.
+
 Use the same names for the same subject and cardinality across skills, direct
 CLIs and the harness. Option names use lowercase hyphen-separated words without
 redundant `-name` suffixes; positional labels follow the same subject/cardinality
@@ -738,7 +748,7 @@ Programmatic callers import the public API rather than invoking a CLI.
 
 Slash-command exposure belongs to `skills.harness`.
 Document supported commands in the skill's Usage section.
-Harness registration does not imply bulk-refresh registration.
+Harness registration does not imply bulk_refresh registration.
 
 ### Bulk-refresh registry
 

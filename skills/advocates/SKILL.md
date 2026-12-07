@@ -26,7 +26,7 @@ An existing member roster and eligible investor profiles are prerequisites.
 
 Recompute on every invocation; this workflow does not select a cached or manual
 output. Its configuration key records the objective, shared ranking and
-structured-output configuration, event description and runtime filters/limit.
+structured_output configuration, event description and runtime filters/limit.
 It is available through the harness, but not bulk refresh: an event name and
 description are required.
 

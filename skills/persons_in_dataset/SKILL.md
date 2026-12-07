@@ -17,6 +17,8 @@ evidence in memory when discovery runs. Stored tables retain the three columns
 `full-name`, `linkedin-id`, and `email-addresses`.
 Roster LinkedIn IDs preserve the original handle through the shared Unicode-aware
 parser. Slugification applies to stored filenames, not to roster identity cells.
+The table writer applies that parser to each ID before serialization, so encoded
+LLM output is stored as readable, lowercase NFC Unicode rather than `%…` escapes.
 
 Generated files use the configured model's normal InsightFile suffix. Their
 introductory reminder contains the actual generated and manual filenames:
@@ -37,12 +39,12 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    discovery configuration, the context cap, startup aliases and installed NER package versions.
    New raw LinkedIn JSON
    therefore invalidates reuse even before its indexed revision changes.
-3. On a miss, synchronize. Only for datasets in the startups domain, call the public startup-profile workflow, which
+3. On a miss, synchronize. Only for datasets in the startups domain, call the public startup_profile workflow, which
    applies its own manual/freshness selection. Supply its returned content to
    the person-selection LLM prompt. Startup-specific instructions and retrieval queries use
    that same domain condition; other datasets use generic person-discovery instructions.
    This skill does not separately look up
-   startup-profile artifacts or reproduce their configuration keys.
+   startup_profile artifacts or reproduce their configuration keys.
 4. Examine all current sources' available parsed Markdown using shared source
    enumeration and chunking. Local spaCy NER extracts candidate names; shared
    helpers extract emails and personal LinkedIn URLs. Retain source/page evidence
@@ -74,7 +76,7 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    confirmed absence. See the shared LinkedIn retrieval contract for diagnostics.
 7. Synchronize acquired profiles and retrieve a small supplementary set of team
    chunks. Condense structured LinkedIn employment history locally; no preliminary
-   person-profile generation is performed.
+   person_profile generation is performed.
 8. Build one reconciliation prompt. Include all LinkedIn-ID candidates first,
    then remaining candidates in descending summed document weight until full.
    Use `OLLAMA_CONTEXT_LENGTH_MAX` as the context cap, reserving 25% for output,
@@ -153,8 +155,8 @@ Shared roster readers remain read-only: manual first, otherwise an existing
 generated Markdown roster. They do not establish freshness or perform discovery.
 Generated discovery JSON is not a roster input. Run this workflow explicitly
 or through the declared bulk dependency to refresh before profiling. The skill
-composes startup-profile itself after its cache check; its registry entry does
-not introduce an eager startup-profile prerequisite.
+composes startup_profile itself after its cache check; its registry entry does
+not introduce an eager startup_profile prerequisite.
 
 Website/search changes alone do not trigger a refresh while the dataset and
 other cache inputs remain unchanged. Startup-profile edits or configuration

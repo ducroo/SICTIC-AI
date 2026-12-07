@@ -18,7 +18,7 @@ Read reusable consolidated `captable_build` JSON through shared selection,
 checking the same dependency keys as the build. Manual consolidated data wins
 before dependency reads. Missing/stale generated data raises: run `captable_build`
 first to refresh source data. Direct analysis does not implicitly build or sync.
-Bulk registry key `captable` declares `captable-build` as its prerequisite.
+Bulk registry key `captable` declares `captable_build` as its prerequisite.
 
 Calculate loan balances, ownership, conversion scenarios and rubric findings in
 code. Each loan's cap/floor respects its stated share basis. Missing FX rates

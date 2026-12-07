@@ -1,6 +1,6 @@
 # Revised team checklist decisions
 
-The user clarified that `team_profile_revised` uses `batch_audit`, begins with standard startup and related-person profiles, applies the same workflow to screening and DD, focuses on founders and produces evidence-referenced category summaries without scores. Per-check retrieval uses the dataset; the standard person-profile dependency includes LinkedIn enrichment.
+The user clarified that `team_profile_revised` uses `batch_audit`, begins with standard startup and related-person profiles, applies the same workflow to screening and DD, focuses on founders and produces evidence-referenced category summaries without scores. Per-check retrieval uses the dataset; the standard person_profile dependency includes LinkedIn enrichment.
 
 The [original register](original_team_questions.md), [additional questions and amendments](additional_team_questions.md), and [working hierarchy](team_question_hierarchy.md) are preserved as supplied design records. Their scoring instructions and application/DD variants are superseded by those clarifications. They are not loaded into runtime prompts.
 

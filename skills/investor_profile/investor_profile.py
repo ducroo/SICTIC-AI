@@ -49,7 +49,7 @@ async def _investor_profile_result(
     """Build investor profiles by appending manual track records to person profiles."""
     dataset_slug = slugify(source_dataset)
     storage = get_storage()
-    person_profile_dir = f"{dataset_insights_path(dataset_slug)}/person-profile"
+    person_profile_dir = f"{dataset_insights_path(dataset_slug)}/person_profile"
     track_record_dir = f"{dataset_raw_path(dataset_slug)}/track-record"
 
     if not storage.exists(person_profile_dir):
@@ -175,10 +175,10 @@ def read_investor_profiles(
     source_dataset: str,
     names: List[str],
 ) -> dict[str, str]:
-    """Read the preferred investor-profile model for each requested person."""
+    """Read the preferred investor_profile model for each requested person."""
     dataset_slug = slugify(source_dataset)
     storage = get_storage()
-    profile_dir = f"{dataset_insights_path(dataset_slug)}/investor-profile"
+    profile_dir = f"{dataset_insights_path(dataset_slug)}/investor_profile"
     if not storage.exists(profile_dir):
         return {}
 

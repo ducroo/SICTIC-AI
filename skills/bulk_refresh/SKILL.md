@@ -88,18 +88,18 @@ wildcard declarations also apply to supported community datasets.
 
 | Skill | Mandatory stages |
 |---|---|
-| `startup-profile`, `persons-in-dataset` | All supported datasets except Application-stage startups |
-| `submission-ready` | `Application`, `Under Review` |
-| `application-feedback` | `Application`, `Under Review`, after `submission-ready` |
-| `startup-website-import` | `Jury`, jury reserves, `Pitching`, `Matchmaking`, `Selected (for Pitching)`, `Pitched @ SICTIC` |
-| `startup-traction` | `Pitched @ SICTIC`, absent from Dealum |
+| `startup_profile`, `persons_in_dataset` | All supported datasets except Application-stage startups |
+| `submission_ready` | `Application`, `Under Review` |
+| `application_feedback` | `Application`, `Under Review`, after `submission_ready` |
+| `startup_website_import` | `Jury`, jury reserves, `Pitching`, `Matchmaking`, `Selected (for Pitching)`, `Pitched @ SICTIC` |
+| `startup_traction` | `Pitched @ SICTIC`, absent from Dealum |
 
-Application-stage defaults run only `submission-ready` and the feedback draft
+Application-stage defaults run only `submission_ready` and the feedback draft
 of [application_feedback](../application_feedback/SKILL.md). Registry
 `excluded_mandatory_stages` suppresses the wildcard profile/discovery defaults;
 explicit skill selections and dependencies remain unaffected.
 
-`person-profile` is not mandatory at any stage. It remains available through
+`person_profile` is not mandatory at any stage. It remains available through
 explicit skill selection, `--skills all`, or as a prerequisite of a selected skill.
 
 `jury-review` and company research are future skills, not executable placeholders.
@@ -148,9 +148,9 @@ draft reply when the review has concerns. No separate nightly sender is needed.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.bulk_refresh --datasets example-startup,sictic-members --skills expert-search
-conda run -n sictic-env python -m skills.bulk_refresh --datasets all --skills startup-profile
-conda run -n sictic-env python -m skills.bulk_refresh --exclude sictic-members --skills persons-in-dataset
+conda run -n sictic-env python -m skills.bulk_refresh --datasets example-startup,sictic-members --skills expert_search
+conda run -n sictic-env python -m skills.bulk_refresh --datasets all --skills startup_profile
+conda run -n sictic-env python -m skills.bulk_refresh --exclude sictic-members --skills persons_in_dataset
 ```
 
 This operational tool has no harness command.

@@ -42,7 +42,7 @@ def test_persons_in_dataset_reads_manual_insight_table(mock_env):
         + "\n",
     )
 
-    persons = persons_in_dataset("sictic_members")
+    persons = persons_in_dataset("sictic-members")
 
     assert persons == [
         Person(
@@ -76,7 +76,7 @@ def test_persons_in_dataset_reads_manual_insight_url_list(mock_env):
         + "\n",
     )
 
-    persons = persons_in_dataset("sictic_members")
+    persons = persons_in_dataset("sictic-members")
 
     assert persons == [
         Person(full_name="", linkedin_id="ursgubser"),
@@ -103,7 +103,7 @@ def test_persons_in_dataset_ignores_linkedin_example_in_intro(mock_env):
         + "\n",
     )
 
-    persons = persons_in_dataset("sictic_members")
+    persons = persons_in_dataset("sictic-members")
 
     assert persons == [
         Person(
@@ -137,7 +137,7 @@ def test_persons_in_dataset_reads_legacy_manual_table_headers(mock_env, mocker):
         Person(full_name="Patrick Schuler", linkedin_id="schulerp", email_addresses=["patrick@example.com"])
     ]
 
-    persons = persons_in_dataset("sictic_members")
+    persons = persons_in_dataset("sictic-members")
 
     assert persons == [
         Person(
@@ -158,7 +158,7 @@ async def test_persons_in_dataset_writes_discovered_people_to_manual_insight(moc
         Person(full_name="", linkedin_id="jane-doe"),
     ]
 
-    persons = await persons_in_dataset_as_person_objects("sictic_members")
+    persons = await persons_in_dataset_as_person_objects("sictic-members")
 
     assert persons == [
         Person(full_name="Urs Gubser", linkedin_id="urs-gubser", email_addresses=["urs@gubser.ch"]),
@@ -167,7 +167,7 @@ async def test_persons_in_dataset_writes_discovered_people_to_manual_insight(moc
     assert storage.exists(manual_path)
     assert storage.read_text(manual_path) == "\n".join(
         [
-            "# Persons in sictic_members",
+            "# Persons in sictic-members",
             "",
             "Deal leads, feel free to add or remove employees - SICTIC-AI will remember the edits; this file will never be overwritten.",
             "",
@@ -186,5 +186,5 @@ async def test_persons_in_dataset_preserves_unsupported_manual_roster(mock_env):
     manual_path = _manual_path("sictic-members")
     storage.write_text(manual_path, "")
     with pytest.raises(ValueError, match="Unsupported manual"):
-        await persons_in_dataset_as_person_objects("sictic_members")
+        await persons_in_dataset_as_person_objects("sictic-members")
     assert storage.read_text(manual_path) == ""

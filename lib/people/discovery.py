@@ -110,7 +110,7 @@ def _render_manual_persons_table(dataset_name: str, persons: List[Person], *, ge
     for person in persons:
         lines.append(
             f"| {_markdown_table_cell(person.full_name)} | "
-            f"{_markdown_table_cell(person.linkedin_id)} | "
+            f"{_markdown_table_cell(extract_linkedin_id(person.linkedin_id))} | "
             f"{_markdown_table_cell(', '.join(person.email_addresses))} |"
         )
     return "\n".join(lines) + "\n"

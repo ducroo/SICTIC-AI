@@ -11,7 +11,7 @@ Prepare recipient reconciliation and an invitation for human review.
 
 The async `deep_dive_invitation(startup, founders=None, investors=None)` takes
 lists of canonical `Person` objects and returns one `InsightFile` in a list,
-named `deep-dive-invitation-<startup>-<model>.md`. `parse_people_csv` adapts
+named `deep_dive_invitation-<startup>-<model>.md`. `parse_people_csv` adapts
 comma-separated names, emails or `Name <email>` entries.
 
 For pasted Dealum Funding-tab text, extract contacts from Internal and External
@@ -43,7 +43,7 @@ not automated, so the draft always includes a verification notice.
 Interested investors with an address remain in Cc even with preference `none`;
 missing addresses create notices and are omitted until completed. Exclude interested
 members from Bcc selection after expert search; only preference opt-outs are
-passed as expert-search exclusions. Changing interested investors therefore does
+passed as expert_search exclusions. Changing interested investors therefore does
 not change the ranking request. Match Cc recipients by existing member identity
 as well as email, so alternate addresses do not duplicate recipients across Cc
 and Bcc. Apply this filter before the Bcc limit. Configuration currently requests
@@ -59,7 +59,7 @@ reconciliation and interested-investor tables.
 
 Before saving a newly generated invitation, critically review the in-memory draft
 through shared `generate_json`. Supply the original parsed contacts, Dealum contact,
-startup-profile content, expert-ranking rationale, reconciled contacts with relevant
+startup_profile content, expert-ranking rationale, reconciled contacts with relevant
 preferences, selected Bcc experts and workflow policy. Original pasted Funding-tab
 text is not retained by the Python API and is not available to this review.
 

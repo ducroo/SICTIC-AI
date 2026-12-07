@@ -50,16 +50,30 @@ def discovery(mock_env, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_generated_roster_decodes_encoded_ids_from_reconciliation(discovery):
+    discovery.reconcile_people.side_effect = None
+    discovery.reconcile_people.return_value = [Person(
+        full_name="Eglė Pavyzdžiūtė",
+        linkedin_id="egl%c4%97-pavyzd%c5%bei%c5%abt%c4%97-phd-123456ab",
+    )]
+    artifacts = await discovery.persons_in_dataset("acme")
+    content = artifacts[0].content()
+    assert "| Eglė Pavyzdžiūtė | eglė-pavyzdžiūtė-phd-123456ab |" in content
+    assert "%c4" not in content.lower()
+    assert read_roster("acme")[0].linkedin_id == "eglė-pavyzdžiūtė-phd-123456ab"
+
+
+@pytest.mark.asyncio
 async def test_names_without_linkedin_create_generated_roster_and_reuse_before_sync(discovery):
     artifacts = await discovery.persons_in_dataset("acme")
     assert len(artifacts) == 1
-    assert artifacts[0].filename == "persons-in-dataset-acme-test-model-1b.md"
+    assert artifacts[0].filename == "persons_in_dataset-acme-test_model-1b.md"
     assert manual_persons_in_dataset("acme") is None
     assert [p.full_name for p in read_roster("acme")] == ["Jane Doe", "Ann Advisor"]
     content = artifacts[0].content()
     assert "**INCOMPLETE:**" not in content
     assert f"`{artifacts[0].filename}`" in content
-    assert "`persons-in-dataset-acme-manual.md`" in content
+    assert "`persons_in_dataset-acme-manual.md`" in content
     assert discovery.reconcile_people.await_args.kwargs["startup_context"] == "Acme startup context"
     # dataset_search owns the later synchronization after profile acquisition.
     discovery.sync_datasets.assert_awaited_once_with(["acme"], raise_on_error=True)

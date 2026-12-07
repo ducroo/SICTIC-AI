@@ -402,7 +402,7 @@ checks across source versions remain a separate follow-up.
 
 ### How results are stored
 
-Four JSON `InsightFile` artifacts live under `insights/captable-build/`:
+Four JSON `InsightFile` artifacts live under `insights/captable_build/`:
 classification, loan-extraction, table-extraction and consolidated, plus two
 staging insights (loan-extraction-partial, table-extraction-partial) that keep
 the successful documents of a failed extraction run for the retry. The final

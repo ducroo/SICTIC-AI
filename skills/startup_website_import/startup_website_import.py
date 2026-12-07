@@ -532,7 +532,14 @@ def _page_storage_path(
     used_paths: set[str],
 ) -> str:
     parsed = urlparse(page_url)
-    parts = [slugify(part) for part in parsed.path.split("/") if part]
+    parts = []
+    for part in parsed.path.split("/"):
+        if not part:
+            continue
+        try:
+            parts.append(slugify(part))
+        except ValueError:
+            parts.append("page")
     if not parts:
         path = f"{website_root}/index.md"
         return _unique_storage_path(path, page_url, used_paths)
@@ -549,7 +556,10 @@ def _document_storage_path(
 ) -> str:
     parsed = urlparse(url)
     filename = PurePosixPath(parsed.path).name or "document"
-    stem = slugify(PurePosixPath(filename).stem) or "document"
+    try:
+        stem = slugify(PurePosixPath(filename).stem)
+    except ValueError:
+        stem = "document"
     directory = "pdfs" if extension == ".pdf" else "documents"
     return _unique_storage_path(f"{website_root}/{directory}/{stem}{extension}", url, used_paths)
 

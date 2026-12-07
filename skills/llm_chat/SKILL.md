@@ -11,7 +11,7 @@ Render a direct response from the configured text-generation service.
 
 This is a CLI wrapper around `generate_markdown`, not a skill-level generation
 API. Other workflows call the shared generation service directly. It has no
-harness command or bulk-refresh registration.
+harness command or bulk_refresh registration.
 
 The command calls the configured model and renders Markdown through Rich.
 It performs no retrieval or insight persistence. Model/configuration failures

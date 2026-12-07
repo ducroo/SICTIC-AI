@@ -28,16 +28,16 @@ def _known_skills(config: dict) -> list[str]:
     configured.update(
         {
             "advocates",
-            "batch-audit",
-            "dd-checks",
-            "expert-search",
-            "investor-profile",
-            "person-profile",
-            "persons-in-dataset",
-            "potential-investors",
-            "startup-profile",
-            "suggested-startups",
-            "team-profile",
+            "batch_audit",
+            "dd_checks",
+            "expert_search",
+            "investor_profile",
+            "person_profile",
+            "persons_in_dataset",
+            "potential_investors",
+            "startup_profile",
+            "suggested_startups",
+            "team_profile",
         }
     )
     return sorted(configured, key=len, reverse=True)
@@ -78,16 +78,15 @@ def _config_key(
     content: str,
     config: dict,
 ) -> str | None:
-    key = skill.replace("-", "_")
-    section = config.get(key, {})
+    section = config.get(skill, {})
 
-    if skill == "person-profile":
+    if skill == "person_profile":
         name = _person_name(content)
         if not name:
             return None
         query = section.get("query", "").replace("{{name}}", name)
         return query + section.get("llm_instructions", "")
-    if skill == "team-profile":
+    if skill == "team_profile":
         return (
             str(section.get("resume_queries", ""))
             + section.get("team_assessment_prompt", "").replace(
@@ -96,13 +95,13 @@ def _config_key(
             )
             + section.get("linkedin_classification_prompt", "")
         )
-    if skill in {"expert-search", "potential-investors"}:
+    if skill in {"expert_search", "potential_investors"}:
         return section.get("objective")
-    if skill == "suggested-startups":
+    if skill == "suggested_startups":
         return serialize_config_key(section)
-    if skill == "investor-profile":
+    if skill == "investor_profile":
         return "compose person profile with investment track record"
-    if skill == "dd-checks":
+    if skill == "dd_checks":
         dd = config.get("dd_checks", {})
         checklists = dd.get("checklists", {})
         return (
@@ -111,13 +110,13 @@ def _config_key(
             + config.get("batch_audit", {}).get("llm_instructions", "")
             + "\n".join(f"{key}:{value}" for key, value in sorted(checklists.items()))
         )
-    if skill == "submission-ready":
+    if skill == "submission_ready":
         submission = config.get("submission_ready", {})
         return "\n\n".join(
             str(submission.get(key, ""))
             for key in ("policy", "checklist", "llm_instructions")
         )
-    if skill == "batch-audit":
+    if skill == "batch_audit":
         checklists = config.get("dd_checks", {}).get("checklists", {})
         checklist = next(
             (
@@ -144,11 +143,11 @@ def _config_key(
 
 
 def _source_datasets(skill: str, dataset: str) -> list[str] | None:
-    if skill in {"expert-search", "potential-investors"}:
+    if skill in {"expert_search", "potential_investors"}:
         return ["sictic-members-investor-profile", dataset]
     if skill == "advocates":
         return ["sictic-members-investor-profile"]
-    if skill == "suggested-startups":
+    if skill == "suggested_startups":
         return None
     return [dataset]
 

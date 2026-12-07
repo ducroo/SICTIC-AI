@@ -21,7 +21,7 @@ Under `person.adhoc_data["member_preferences"]`, default an absent
 
 The current implementation does not read a Google Sheet. The documented
 invitation values are `none`, `fewer`, `standard` and `more`; consumers decide
-their effect. There is no bulk-refresh registration.
+their effect. There is no bulk_refresh registration.
 
 ## Side effects and failure behavior
 

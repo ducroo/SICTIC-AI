@@ -57,7 +57,7 @@ def test_unicode_profile_round_trip_uses_slug_filename_and_payload_identity():
 
     store.write("requested-handle", payload)
 
-    assert set(storage.files) == {"profiles/eloise-casartelli.json"}
+    assert set(storage.files) == {"profiles/eloïse-casartelli.json"}
     assert store.load_all() == {"eloïse-casartelli": payload}
     assert payload == original
 
@@ -72,10 +72,10 @@ def test_store_retains_identifier_when_cleaning_removes_fallback_url():
 def test_store_rejects_filename_collision_without_overwriting():
     storage = _MemoryStorage()
     store = LinkedInProfileStore(storage, "profiles")
-    store.write("clement", {"publicIdentifier": "clement"})
+    store.write("one.two", {"publicIdentifier": "one.two"})
     before = deepcopy(storage.files)
     with pytest.raises(ValueError, match="collision"):
-        store.write("clément", {"publicIdentifier": "clément"})
+        store.write("one-two", {"publicIdentifier": "one-two"})
     assert storage.files == before
 
 
@@ -96,12 +96,12 @@ def test_store_ignores_unidentified_legacy_payload_rather_than_guessing_from_fil
 def test_store_refuses_empty_slug():
     storage = _MemoryStorage()
     with pytest.raises(ValueError, match="Empty"):
-        LinkedInProfileStore(storage, "profiles").write("김민수", {"publicIdentifier": "김민수"})
+        LinkedInProfileStore(storage, "profiles").write("🌍", {"publicIdentifier": "🌍"})
     assert storage.files == {}
 
 
-def test_store_does_not_migrate_existing_unicode_filename_during_write():
-    storage = _MemoryStorage({"profiles/éloïse.json": '{"publicIdentifier":"éloïse"}'})
+def test_store_does_not_migrate_existing_ascii_filename_during_write():
+    storage = _MemoryStorage({"profiles/eloise.json": '{"publicIdentifier":"éloïse"}'})
     before = deepcopy(storage.files)
     with pytest.raises(ValueError, match="migrate existing profiles first"):
         LinkedInProfileStore(storage, "profiles").write("éloïse", {"publicIdentifier": "éloïse"})
@@ -121,3 +121,15 @@ def test_store_rejects_invalid_payload_id_instead_of_falling_back_to_requested_i
     with pytest.raises(ValueError, match="Invalid publicIdentifier"):
         LinkedInProfileStore(storage, "profiles").write("valid-request", {"publicIdentifier": "../unsafe"})
     assert storage.files == {}
+
+
+def test_distinct_jerome_profiles_round_trip_without_overwriting():
+    storage = _MemoryStorage()
+    store = LinkedInProfileStore(storage, "profiles")
+    for identity, name in [("jérôme-exemple", "Jérôme Exemple"), ("jerome-exemple", "Jerome Exemple"),
+                           ("김민수", "김민수"), ("name_under", "Name Under")]:
+        store.write(identity, {"publicIdentifier": identity, "fullName": name})
+    profiles = store.load_all()
+    assert profiles["jérôme-exemple"]["fullName"] == "Jérôme Exemple"
+    assert profiles["jerome-exemple"]["fullName"] == "Jerome Exemple"
+    assert set(storage.files) == {f"profiles/{identity}.json" for identity in profiles}

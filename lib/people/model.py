@@ -51,10 +51,13 @@ def extract_email_addresses(data: Any) -> List[str]:
 
 
 def _email_local_part_score(full_name: str, emails: List[str]) -> int:
-    if not full_name or not emails:
+    if not full_name or not full_name.strip() or not emails:
         return 0
 
-    name = slugify(full_name).replace("-", " ")
+    try:
+        name = slugify(full_name).replace("-", " ")
+    except ValueError:
+        return 0
     best = 0
     for email in emails:
         local_part = email.split("@", 1)[0]
@@ -89,7 +92,10 @@ class Person:
             return self.linkedin_id
         if self.email_addresses:
             return self.email_addresses[0]
-        return slugify(self.full_name)
+        try:
+            return slugify(self.full_name)
+        except ValueError:
+            return ""
 
     @property
     def display_name(self) -> str:

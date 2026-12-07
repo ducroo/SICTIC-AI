@@ -42,7 +42,7 @@ class _DatasetScope:
 def _parse_selector(value: str | None, *, label: str) -> list[str]:
     if value is None:
         return []
-    values = [slugify(item) for item in value.split(",") if slugify(item)]
+    values = [slugify(item) for item in value.split(",") if item.strip()]
     if not values:
         raise ValueError(f"{label} must contain at least one value.")
     return list(dict.fromkeys(values))
@@ -87,7 +87,7 @@ def _select_datasets(
         location = dataset_location(name)
         if location.domain not in SOURCE_DOMAINS:
             raise ValueError(
-                f"Dataset '{name}' belongs to unsupported bulk-refresh "
+                f"Dataset '{name}' belongs to unsupported bulk_refresh "
                 f"domain '{location.domain}'."
             )
         domains[name] = location.domain
@@ -403,7 +403,7 @@ async def _schedule_jobs(
                 f"{dataset}/{skill}" for dataset, skill in sorted(pending)
             )
             raise RuntimeError(
-                "Circular or unresolvable bulk-refresh dependency graph: "
+                "Circular or unresolvable bulk_refresh dependency graph: "
                 + unresolved
             )
 

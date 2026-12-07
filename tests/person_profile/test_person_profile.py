@@ -61,7 +61,7 @@ async def test_person_profile_generation(mock_env, mocker, monkeypatch):
     # Clear the storage cache before executing to ensure we aren't picking up files from a previous run
     from lib.storage import get_storage
     storage = get_storage()
-    storage.rmtree("storage/community/sictic-members/insights/person-profile")
+    storage.rmtree("storage/community/sictic-members/insights/person_profile")
     location = dataset_location("sictic-members")
     manifest = IngestionManifest(storage, location.parsed_rel)
     manifest.indexed_dataset_revision = "test-revision"
@@ -72,7 +72,7 @@ async def test_person_profile_generation(mock_env, mocker, monkeypatch):
     
     # 2. Execute
     name = "Jane Doe"
-    dataset = "sictic_members"
+    dataset = "sictic-members"
     output = await person_profile_as_person_objects(dataset_name=dataset, names=name)
 
     # 3. Assert Output
@@ -88,7 +88,7 @@ async def test_person_profile_generation(mock_env, mocker, monkeypatch):
     assert len(output) == 1 and output[0].person_profile_markdown == expected_content
 
     # 4. Assert File System
-    expected_file = "storage/community/sictic-members/insights/person-profile/jane-doe-test-model-1b.md"
+    expected_file = "storage/community/sictic-members/insights/person_profile/jane-doe-test_model-1b.md"
 
     assert storage.exists(expected_file), f"Expected file {expected_file} was not created."
     content = storage.read_text(expected_file)

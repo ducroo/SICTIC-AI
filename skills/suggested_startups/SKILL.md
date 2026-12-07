@@ -9,13 +9,13 @@ Match startup profiles to each investor's professional background and interests.
 
 ## Inputs and outputs
 
-The async `suggested_startups(dataset_name="sictic_members", startups=None,
+The async `suggested_startups(dataset_name="sictic-members", startups=None,
 investors=None, max_startups=16)` returns one Markdown table per investor in
 `list[InsightFile]`. Tables contain Startup, Dealum and Rationale columns,
 ordered by rank.
 
 Pass `Person.identifier` to `InsightFile`. Eligible investors have LinkedIn IDs,
-giving `suggested-startups/<linkedin-id>-<model>.md` within the community's
+giving `suggested_startups/<linkedin-id>-<model>.md` within the community's
 insights directory. Use display names only in report text. Investor-profile
 inputs use the same LinkedIn identity.
 
@@ -40,10 +40,10 @@ seen startups to rank last; strict exclusion is not enforced, so they may
 appear when the requested limit exceeds the eligible candidates.
 
 Recompute on each invocation; no cached or manual suggestion output is selected.
-The configuration key records the objective, shared ranking/structured-output
+The configuration key records the objective, shared ranking/structured_output
 configuration, selected startup list and limit. Direct calls are read-only
-for source profiles. Bulk refresh declares `startup-profile` and
-`investor-profile` prerequisites; their execution follows registry scope.
+for source profiles. Bulk refresh declares `startup_profile` and
+`investor_profile` prerequisites; their execution follows registry scope.
 
 ## Side effects and failure behavior
 

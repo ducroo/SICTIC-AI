@@ -31,7 +31,7 @@ Multi-startup reports require an operations-only destination because the confide
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
 | R1 | Simple installation and administration | One documented installation/start procedure and one main configuration entry point. Provision datasets automatically from the established folder structure. Record all required services and administrative interfaces. No code edits or repeated UI setup for each startup. |
-| R2 | Google Chat and existing skill integration | Keep the production Google Chat bot as the everyday interface. Provide documented APIs for ingestion, processing status, scoped search and complete-document access. Existing skills use a small adapter and retain their structured-output validation. |
+| R2 | Google Chat and existing skill integration | Keep the production Google Chat bot as the everyday interface. Provide documented APIs for ingestion, processing status, scoped search and complete-document access. Existing skills use a small adapter and retain their structured_output validation. |
 | R3 | Enforced startup scope | Bind each startup task to an explicit startup identifier outside the language model. Apply that scope to searches, document reads, tool calls, prompts, history, caches, retries and output paths. Missing or ambiguous scope stops the operation; it never broadens the search. Document text cannot grant access to another dataset. |
 | R4 | Separation independent of bot credentials | A bot credential that can access all datasets must not make global retrieval available to an ordinary startup task. Validate that returned documents belong to the permitted input scope. Restrict multi-startup workflows to operations and their designated private outputs. Separate collections or dataset filters are implementation choices whose enforcement must be verified. |
 | R5 | Preserve the shared startup folder | Retain `startup_slug/datasets/` and `startup_slug/insights/` as the source and output layout. Startup-specific outputs go to the corresponding insights folder. Keep shared indexes, credentials and other datasets outside the folder shared with deal leads. Files remain usable without the RAG application's UI. |
@@ -70,7 +70,7 @@ These checks provide evidence for the isolation design; a passing test set alone
 - Current monthly model spend and the acceptable additional monthly cost; no numeric ceiling has been specified.
 - Required document freshness, response times and simultaneous jobs. Use measured current behavior as the initial comparison baseline.
 - How the production Google Chat bot currently establishes startup scope. Its production configuration has not been inspected here.
-- Permitted investor-profile details in shared matching results and, for phase 2, identity-to-startup permissions.
+- Permitted investor_profile details in shared matching results and, for phase 2, identity-to-startup permissions.
 
 ## Assessment format
 

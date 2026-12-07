@@ -11,10 +11,10 @@ Identify the term sheet, extract its terms, judge them for a lender and show wha
 
 The async `cla_review(dataset_name, *, document=None, ticket=None, fresh=False)`
 returns one Markdown report in `list[InsightFile]`, named
-`cla-review-<startup>-<document>-<model>.md`, one per reviewed document. JSON
+`cla_review-<startup>-<document>-<model>.md`, one per reviewed document. JSON
 intermediates (`identification`, `extraction`, `assessment`, `conversion`,
-`loan-context`, `reference`) live under `insights/cla-review/`; the audits
-live under `insights/batch-audit/` because `batch_audit` owns them. Every
+`loan-context`, `reference`) live under `insights/cla_review/`; the audits
+live under `insights/batch_audit/` because `batch_audit` owns them. Every
 document-specific intermediate carries the document identity in its
 identifier (a readable slug of the full path plus a short digest, so
 `legal/a-ts.pdf` and `legal/a/ts.pdf` never share a path); the automatic
@@ -46,7 +46,7 @@ The automatic identification is one dataset-level artifact
 (`<document>-identification`), so the two never reuse each other. The
 extraction is keyed on the document and the extraction configuration only,
 so both selection modes share it. The report is
-`cla-review-<startup>-<document>-<model>.md` directly under `insights/`.
+`cla_review-<startup>-<document>-<model>.md` directly under `insights/`.
 
 ## Workflow and dependencies
 

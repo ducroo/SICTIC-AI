@@ -38,7 +38,7 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
 `lib.people.linkedin.maintenance` owns import and diagnostic behavior;
 `lib.people.linkedin.migration` owns migration planning and application. These
 operations do not generate person profiles or edit the manual roster. There is
-no harness command or bulk-refresh registration.
+no harness command or bulk_refresh registration.
 
 ## Usage
 

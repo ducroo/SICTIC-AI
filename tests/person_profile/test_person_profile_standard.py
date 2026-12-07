@@ -66,7 +66,7 @@ async def test_standard_profile_reads_roster_and_enriches_without_discovery(loca
 @pytest.mark.asyncio
 async def test_enrichment_cannot_introduce_a_filename_collision_before_parallel_generation(local_profiles):
     def enrich(people):
-        for person, identifier in zip(people, ["clement", "clément"]):
+        for person, identifier in zip(people, ["one.two", "one-two"]):
             person.linkedin_id = identifier
         return people
 
@@ -130,7 +130,7 @@ async def test_standard_profile_includes_linkedin_and_founder_traits_and_reuses_
     original = await module._generate_single_profile("acme", person)
     result = await module._generate_single_profile("acme", person)
     assert result.path == original.path
-    assert result.filename == "jane-doe-123-test-model-1b.md"
+    assert result.filename == "jane-doe-123-test_model-1b.md"
     module.generate_markdown.assert_awaited_once()
     prompt = module.generate_markdown.await_args.args[0]
     assert "LinkedIn biography" in prompt
@@ -219,7 +219,7 @@ async def test_profile_filename_uses_standard_identifier_order(local_profiles, l
     result = await local_profiles._generate_single_profile(
         "acme", person,
     )
-    assert result.filename == f"{expected}-test-model-1b.md"
+    assert result.filename == f"{expected}-test_model-1b.md"
 
 
 @pytest.mark.asyncio
@@ -239,7 +239,7 @@ async def test_email_only_person_uses_email_identifier(local_profiles):
     result = await local_profiles._generate_single_profile(
         "acme", Person(email_addresses=["person@example.com"]),
     )
-    assert result.filename == "person-example-com-test-model-1b.md"
+    assert result.filename == "person-example-com-test_model-1b.md"
 
 
 @pytest.mark.asyncio
@@ -256,11 +256,11 @@ async def test_registry_profiles_are_reused_by_team_workflow(local_profiles, mon
     monkeypatch.setattr(team, "_run_audits", AsyncMock(return_value=[]))
     monkeypatch.setattr(team, "generate_markdown", AsyncMock(return_value="Team synthesis"))
 
-    original = await SKILL_REGISTRY["person-profile"].func("acme")
+    original = await SKILL_REGISTRY["person_profile"].func("acme")
     contents = {insight.path: insight.content() for insight in original}
     assert profiles.generate_markdown.await_count == 2
     await team.team_profile_revised("acme")
-    await SKILL_REGISTRY["person-profile"].func("acme")
+    await SKILL_REGISTRY["person_profile"].func("acme")
     await team.team_profile_revised("acme")
 
     assert profiles.generate_markdown.await_count == 2

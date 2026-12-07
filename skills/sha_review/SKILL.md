@@ -10,14 +10,14 @@ Identify the agreement, assess its clauses and synthesize material findings.
 ## Inputs and outputs
 
 The async `sha_review(dataset_name)` returns one final Markdown report in
-`list[InsightFile]`, named `sha-review-<startup>-<model>.md`.
+`list[InsightFile]`, named `sha_review-<startup>-<model>.md`.
 Detailed JSON audits remain internal. The report header identifies the agreement,
 reference template and document-selection concerns.
 
 ## Workflow and dependencies
 
 Prepare and synchronize the startup, then check manual-first output reuse.
-Freshness covers indexed dataset revisions, SHA/structured-output
+Freshness covers indexed dataset revisions, SHA/structured_output
 configuration and output schema version. The registry has no profile prerequisite.
 
 On a cache miss, the LLM selects the best substantive English-language SHA,

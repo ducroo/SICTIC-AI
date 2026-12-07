@@ -2,7 +2,7 @@
 
 Use `migrate` to bring existing LinkedIn cache filenames into the shared
 `slugify(publicIdentifier)` convention on any machine running this repository.
-It is local maintenance, not profile retrieval or a bulk-refresh job.
+It is local maintenance, not profile retrieval or a bulk_refresh job.
 
 ## Preview, review, apply
 

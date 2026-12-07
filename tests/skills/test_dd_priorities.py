@@ -49,7 +49,7 @@ async def test_dd_priorities_synthesizes_saved_dd_checks_report(
     [insight] = await dd_priorities("Avientus")
     path = insight.path
 
-    assert path.startswith("storage/startups/avientus/insights/dd-priorities-")
+    assert path.startswith("storage/startups/avientus/insights/dd_priorities-")
     # A manual report has no most-important-findings section and is used completely.
     assert "Cash is unverified" in prompts[0]
     assert "up to five" in prompts[0]
@@ -125,7 +125,7 @@ async def test_dd_priorities_resolves_startup_alias(
     [insight] = await dd_priorities("ExpertVision Ai")
     path = insight.path
 
-    assert path.startswith("storage/startups/expertvision/insights/dd-priorities-")
+    assert path.startswith("storage/startups/expertvision/insights/dd_priorities-")
 
 
 @pytest.mark.asyncio

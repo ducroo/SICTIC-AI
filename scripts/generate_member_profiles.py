@@ -1,4 +1,4 @@
-"""Generate SICTIC member person-profile insights, then optionally index them.
+"""Generate SICTIC member person_profile insights, then optionally index them.
 
 The source of truth is the configured community member dataset. Existing skill
 code handles the two relevant inputs there: structured LinkedIn cache files and
@@ -54,7 +54,7 @@ def _target_people(dataset: str, names: Optional[List[str]], limit: Optional[int
 
 def _remove_existing_profile_outputs(dataset: str, people: List[Person]) -> int:
     storage = get_storage()
-    profile_dir = f"{dataset_insights_path(dataset)}/person-profile"
+    profile_dir = f"{dataset_insights_path(dataset)}/person_profile"
     if not storage.exists(profile_dir):
         return 0
 
@@ -99,7 +99,7 @@ async def generate_member_profiles(
 
     if not skip_index:
         await dataset_from_insight(
-            f"{slugify(dataset)}-person-profile",
+            f"{slugify(dataset)}-person_profile",
             [dataset],
             "person_profile",
         )

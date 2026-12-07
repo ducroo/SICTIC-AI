@@ -110,7 +110,11 @@ def build_migration_plan(*, storage=None) -> dict:
             identity = profile_linkedin_id(payload)
             if not identity:
                 raise ValueError("No profile identifier or profile URL")
-            slug = slugify(identity)
+            try:
+                slug = slugify(identity)
+            except ValueError as error:
+                plan["conflicts"].append({"reason": str(error), "paths": [path]})
+                continue
             if not slug:
                 plan["conflicts"].append({"reason": "Empty filename slug", "paths": [path]})
                 continue

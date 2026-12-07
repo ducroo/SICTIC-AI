@@ -235,8 +235,8 @@ async def test_classification_changes_invalidate_profile_and_failure_preserves_i
 def test_profile_registry_requires_sector():
     from skills.skill_registry import SKILL_REGISTRY
 
-    assert SKILL_REGISTRY["startup-profile"].depends_on == ("startup-sector",)
-    assert "startup-profile" not in SKILL_REGISTRY["startup-sector"].depends_on
+    assert SKILL_REGISTRY["startup_profile"].depends_on == ("startup_sector",)
+    assert "startup_profile" not in SKILL_REGISTRY["startup_sector"].depends_on
 
 
 @pytest.mark.asyncio

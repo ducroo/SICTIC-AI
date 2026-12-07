@@ -14,6 +14,8 @@ logger = get_logger(__name__)
 async def discard_ephemeral_dataset(temp_name: str = "temp") -> None:
     """Remove a generated dossier and index; preserve files if index cleanup fails."""
     storage = get_storage()
+    if not temp_name or not temp_name.strip():
+        raise ValueError("A temporary dataset requires a nonempty name.")
     location = dataset_location_for_domain(temp_name, "generated")
     if not location.slug:
         raise ValueError("A temporary dataset requires a nonempty name.")

@@ -10,7 +10,7 @@ Assess the configured due-diligence chapters and combine their findings.
 ## Inputs and outputs
 
 The async `dd_checks(startup)` returns one final Markdown report in
-`list[InsightFile]`, named `dd-checks-<startup>-<model>.md`.
+`list[InsightFile]`, named `dd_checks-<startup>-<model>.md`.
 Canonical chapter JSON audits remain internal.
 
 The report states the product type, then lists the most important findings
@@ -24,7 +24,7 @@ manual one, has none.
 `engine` in `config/dd_checks/settings.json` selects who writes the checks:
 
 - `agent` (default): an agent reads the data room, assesses every check and
-  also writes the DD priorities, `dd-priorities-<startup>-<model>.md`. A pilot
+  also writes the DD priorities, `dd_priorities-<startup>-<model>.md`. A pilot
   on four startups rated its priorities the same or better than the pipeline's;
   see the [pilot review](../../docs/reviews/dd-agent-pilot-2026-11-18.md).
 - `pipeline`: the earlier workflow with retrieval, one model call per check and
@@ -38,7 +38,7 @@ local model whose context is too small for the agent.
 
 Both engines use the same checklists, product types, `industry_focus`, audit
 instructions, result schema and report format, and save the chapter audits as
-`batch-audit/dd-checks-<checklist>-<model>.json`.
+`batch_audit/dd_checks-<checklist>-<model>.json`.
 
 ## Workflow and dependencies
 
@@ -66,7 +66,7 @@ Checklists, classification, product-type texts and statuses belong to
 enum and importance range; `audit_instructions.md` defines the evidence policy
 and the importance scale.
 
-The registry declares `startup-profile` as a prerequisite. Direct DD neither
+The registry declares `startup_profile` as a prerequisite. Direct DD neither
 requests nor consumes that profile.
 
 ### Agent
@@ -105,7 +105,7 @@ the pipeline.
 
 `assess_dd_dataset` runs the pipeline on a prepared dataset. After
 synchronization, select a manual or reusable final report through
-`InsightFile.find(selection="reusable")`, using DD and structured-output
+`InsightFile.find(selection="reusable")`, using DD and structured_output
 configuration and the indexed dataset revision. Return it before product-type
 classification or chapter audits. On a cache miss, classify the product type
 with the configured JSON schema and assemble the final report, reusing eligible
