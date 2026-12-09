@@ -154,6 +154,8 @@ Use [LinkedInResolver](../../lib/people/linkedin/service.py):
   are raised, so callers that handle those errors retain partial enrichment.
 - `get_profiles(allow_scrape=False)`: can still register missing profiles;
   it is not read-only.
+- `resolve_linkedin_id`: follow verified handle redirects, returning the supplied ID
+  when there is no usable mapping.
 - `get_all_persons`: display-name strings, not a roster or complete objects.
 
 Use [LinkedInProfileStore](../../lib/people/linkedin/store.py); its `write`
@@ -192,9 +194,12 @@ owns the cache filename. Complete the original request only after its profile ha
 been stored in all registered datasets. Without `originalQuery`, retain exact-ID
 association; never infer redirects from names, suffixes or result ordering.
 Invalid/unrequested provenance and conflicting returned IDs do not resolve a
-request. Keep the request-to-returned-ID association in the existing run journal,
-not a central alias registry. Older profile files remain available to discovery;
-this does not rewrite manual rosters or change person matching.
+request. Persist verified redirects in the run journal after the profile writes
+and before clearing requests. The local `linkedin_aliases.json` index is rebuilt
+from journal evidence when absent. Resolve verified aliases before profile-cache
+lookup, submission and generated roster enrichment. Conflicting or cyclic
+aliases fall back to the supplied ID. Older profile files remain available to
+discovery. Manual roster files retain their authoritative values.
 
 Atomic, fsynced run journals live in `linkedin_runs/` next to the existing
 runtime registry. They retain inputs, requested IDs, actor metadata, results,
