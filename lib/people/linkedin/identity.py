@@ -63,6 +63,17 @@ def profile_requested_id(payload: dict) -> str | None:
     return extract_linkedin_id(url)
 
 
+def profile_redirect(payload: dict) -> tuple[str, str] | None:
+    """Return the provider's explicitly evidenced old and current handles."""
+    requested = profile_requested_id(payload)
+    public_id = payload.get("publicIdentifier")
+    if requested and isinstance(public_id, str):
+        current = extract_linkedin_id(public_id)
+        if current and current != requested:
+            return requested, current
+    return None
+
+
 def extract_linkedin_ids(text: str) -> list[str]:
     """Extract explicit personal profile URLs, excluding company URLs."""
     return list(dict.fromkeys(extract_linkedin_id(match.group()) for match in PROFILE_URL.finditer(text)))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
 from lib.datasets.paths import dataset_location
 from lib.infrastructure.logging import get_logger
@@ -11,8 +12,10 @@ from lib.people.linkedin.identity import (
     extract_linkedin_id,
     linkedin_profile_not_found,
     profile_linkedin_id,
+    profile_redirect,
     profile_requested_id,
 )
+from lib.people.linkedin.journal import LinkedInRunJournal
 from lib.people.linkedin.registry import (
     KNOWN_STATUSES,
     STATUS_FAILED,
@@ -147,6 +150,13 @@ def import_profiles(
                     storage,
                     f"{location.raw_rel}/linkedin",
                 ).write(linkedin_id, profile)
+            redirect = profile_redirect(profile)
+            if redirect:
+                requested, current = redirect
+                LinkedInRunJournal(registry.path.parent / "linkedin_runs").publish_aliases(uuid4().hex, {
+                    "phase": "reconciled", "source": "manual_import",
+                    "verified_aliases": {requested: current},
+                })
             registry.remove_identity(request_key)
             imported += 1
     return imported

@@ -150,13 +150,15 @@ async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
     team_chunks = [chunk for chunk in team_chunks if not is_linkedin_document(chunk.document_name)]
     team_chunks = list({chunk.chunk_id: chunk for chunk in [*team_chunks, *web_chunks]}.values())
     # Reload the canonical cache to include profiles collected by other jobs.
-    cached_profiles = LinkedInResolver(dataset).get_cached_persons()
+    latest_resolver = LinkedInResolver(dataset)
+    cached_profiles = latest_resolver.get_cached_persons()
     if not people and not team_chunks and not cached_profiles:
         logger.info("[%s] No candidate evidence; leaving roster absent", dataset)
         return [], []
     insight = _roster_insight(dataset, config)
     people = await reconcile_people(people, team_chunks, startup_context=context,
-                                    company_names=names, config=config, cached_profiles=cached_profiles)
+                                    company_names=names, config=config, cached_profiles=cached_profiles,
+                                    resolve_linkedin_id=latest_resolver.resolve_linkedin_id)
     if not people:
         logger.info("[%s] No supported people; leaving existing artifacts unchanged", dataset)
         return [], []

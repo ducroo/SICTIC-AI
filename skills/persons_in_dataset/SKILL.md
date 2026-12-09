@@ -65,7 +65,8 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    There are no per-person searches and no separate general web search. The
    configured result limit defaults to 10. Retain returned profile IDs and snippets
    as unverified evidence; names without IDs remain valid dataset candidates.
-   Resolve candidate LinkedIn IDs through the existing cache and registry.
+   Resolve verified aliases before looking up candidate LinkedIn IDs in the cache
+   or registering requests.
    Expected acquisition errors are logged and mark newly generated rosters
    incomplete; successful enrichment and outstanding registry requests are retained.
    The shared acquisition coordinator serializes paid submissions and result
@@ -102,12 +103,12 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    identities and same-name rows with conflicting LinkedIn IDs when one profile
    is verified and the rows lack distinct contacts. It requests correction
    through the shared generator before roster creation. Convert the list to
-   Person objects and enrich each returned person from matching candidates
-   through shared Person matching and merging.
-   Preserve returned identities and cleaned names; never restore unmatched candidates
+   Person objects, resolve each returned LinkedIn ID through the verified alias
+   lookup, then enrich and deduplicate through shared Person matching and merging.
+   Preserve the resolved identities and cleaned names; never restore unmatched candidates
    or split a returned person into its original fragments. Exact LinkedIn matches
-   can also collect matching ID-less fragments. Different explicit LinkedIn IDs
-   never merge; if a returned person has no ID and matches several distinct IDs,
+   can also collect matching ID-less fragments. Distinct resolved LinkedIn IDs
+   stay separate. If a returned person has no ID and matches several distinct IDs,
    enrich only from ID-less matches rather than choosing an ID arbitrarily.
    Candidate evidence, contacts and profile metadata are copied without mutating
    inputs. Person.merge retains structured LinkedIn profile-name priority.
