@@ -89,3 +89,11 @@ changes to conventions, callers, configuration, and documentation.
 
 Report what changed, what was verified, and any remaining
 compatibility risks.
+
+### Compare two versions
+
+To show whether a change makes a skill's output better or worse, for example
+two versions of the due diligence, follow
+[comparison_benchmarks](skills/comparison_benchmarks/SKILL.md). The coding
+agent writes the ground truth and judges the outputs itself, from startups
+that the developer keeps locally.

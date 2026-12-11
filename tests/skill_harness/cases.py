@@ -19,6 +19,7 @@ SKILL_COVERAGE = {
     "captable": "harness-smoke",
     "captable_build": "harness-smoke",
     "cla_review": "local-smoke",
+    "comparison_benchmarks": "docs-only",
     "submission_ready": "local-smoke",
     "dataset_chat": "harness-smoke",
     "dataset_maintenance": "utility-smoke",
