@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+from tests.skill_harness.cases import SKILL_COVERAGE
 
 
 @pytest.mark.asyncio
@@ -218,11 +221,12 @@ def test_startup_website_import_validates_limits():
         startup_website_import("Example Startup", "https://example.com", depth=-1)
 
 
-def test_standards_and_architecture_skill_is_instruction_only():
-    from pathlib import Path
+@pytest.mark.parametrize(
+    "skill_name",
+    sorted(name for name, coverage in SKILL_COVERAGE.items() if coverage == "docs-only"),
+)
+def test_docs_only_skills_are_instruction_only(skill_name: str):
+    skill_dir = Path(__file__).resolve().parents[2] / "skills" / skill_name
 
-    path = Path("skills/standards_and_architecture/SKILL.md")
-
-    assert path.is_file()
-    assert not (path.parent / "__main__.py").exists()
-    assert not (path.parent / "standards_and_architecture.py").exists()
+    assert (skill_dir / "SKILL.md").is_file()
+    assert sorted(path.name for path in skill_dir.glob("*.py")) == ["__init__.py"]
