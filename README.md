@@ -42,6 +42,22 @@ Recent releases also add hybrid semantic and keyword retrieval, table-aware
 spreadsheet ingestion, safer Qdrant lifecycle management, and dependency-aware
 bulk refreshes.
 
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) for working procedures and the
+[standards skill](skills/standards_and_architecture/SKILL.md) for technical
+contracts. Each skill's `SKILL.md` describes its own workflow; prompts and
+assessment criteria live in `config/`.
+
+By establishing shared standards for
+early-stage investing, we aim to structurally strengthen the startup ecosystem
+in Switzerland and Europe.
+
+Join us with your experience, questions, and ideas! Critical thinking and practical investing experience are the differentiators; We already have the AI wizards in the team.
+
+We develop skills in teams and meet regularly to challenge assumptions, compare
+results, and improve the workflows. Help us turn strong investing practice into open, reusable skills.
+
 ## Try the SpaceX demo
 
 It's August 2008. SpaceX has made three attempts to reach orbit with Falcon 1.
@@ -112,22 +128,6 @@ your agent’s skills directory to make them discoverable there. Then
 Text, vision, and embedding models are configured independently in `.env`.
 You can switch one model and keep the others local. See
 [model configuration and a hosted example](docs/installation-and-operations.md#switching-models).
-
-## Contributing
-
-Read [AGENTS.md](AGENTS.md) for working procedures and the
-[standards skill](skills/standards_and_architecture/SKILL.md) for technical
-contracts. Each skill's `SKILL.md` describes its own workflow; prompts and
-assessment criteria live in `config/`.
-
-By establishing shared standards for
-early-stage investing, we aim to structurally strengthen the startup ecosystem
-in Switzerland and Europe.
-
-Join us with your experience, questions, and ideas! Critical thinking and practical investing experience are the differentiators; We already have the AI wizards in the team.
-
-We develop skills in teams and meet regularly to challenge assumptions, compare
-results, and improve the workflows. Help us turn strong investing practice into open, reusable skills.
 
 ## Configuration paths
 
