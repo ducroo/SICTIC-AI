@@ -321,6 +321,13 @@ sed -i.bak \
 - The empty `DEALUM_API_KEY` stops Dealum imports, so the startups' files stay
   the same during the benchmark.
 - Make a version's configuration change in its worktree only.
+- The compiled configuration is cached in `$LOCAL_DATA_PATH/cache/config.json`.
+  All checkouts that use the same data folder share this file, and a checkout
+  reuses it when it is newer than its own configuration files. So a version
+  can silently run with the other version's configuration. Remove the file
+  before each run, and write the setting that differs between the versions
+  into the run's log, for example with
+  `python -c "from lib.infrastructure.configuration import load_repository_config; print(load_repository_config()['<skill>']['settings'])"`.
 - Run each command from the worktree's root. With `python -m`, the current
   folder comes first, so the worktree's code runs, and its logs go to the
   worktree's `logs/` folder.
