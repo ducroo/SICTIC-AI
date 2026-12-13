@@ -18,7 +18,7 @@ Once installed, ask your agent to try the [SpaceX demo](#try-the-spacex-demo).
 It shows how to ask a question about a startup and trace the answer back to the
 dossier evidence.
 
-[Try the SpaceX demo](#try-the-spacex-demo) · [Install](#install-with-your-ai-agent) · [Configure](#configuration-paths) · [Browse skills](#user-facing-skills) · [Find your data](#where-is-my-data)
+[Try the SpaceX demo](#try-the-spacex-demo) · [Install](#install-with-your-own-ai-agent) · [Configure](#configuration-paths) · [Browse skills](#user-facing-skills) · [Find your data](#where-is-my-data)
 
 ## Built from real angel-investing workflows
 
@@ -49,7 +49,7 @@ Using the [demo dossier](examples/spacex-demo/datasets/falcon-1-brief.md), see
 what an investor could have concluded before the fourth attempt. The dossier
 includes source summaries and three LinkedIn profiles with curated employment history from the era.
 
-After [installing SICTIC-AI](#install-with-your-ai-agent), run these commands
+After [installing SICTIC-AI](#install-with-your-own-ai-agent), run these commands
 from the repository root. If you chose a different `LOCAL_STORAGE_PATH`, set
 `storage_root` to that path. The default local setup needs no API keys for this
 walkthrough.
@@ -73,7 +73,7 @@ Look for an answer that distinguishes the three unsuccessful orbital attempts
 from NASA's milestone-based agreement for Falcon 9 and Dragon. Try a follow-up
 about who led early propulsion, avionics, and launch operations.
 
-## Install with your AI agent
+## Install with your own AI agent
 
 Give your agent this prompt:
 
