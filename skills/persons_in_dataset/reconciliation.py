@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from copy import deepcopy
 from functools import partial
 from itertools import combinations
@@ -25,7 +26,9 @@ from lib.people.dossier import is_personal_document, person_in_filename
 logger = get_logger(__name__)
 
 
-def _review_roster(result: dict, *, verified_ids: set[str]) -> Review[dict]:
+def _review_roster(
+    result: dict, *, verified_ids: set[str], resolve_linkedin_id: Callable[[str], str] | None = None,
+) -> Review[dict]:
     identifiers: set[str] = set()
     people_by_name: dict[str, list[Person]] = {}
     problems = []
@@ -42,17 +45,22 @@ def _review_roster(result: dict, *, verified_ids: set[str]) -> Review[dict]:
 
     for people in people_by_name.values():
         for first, second in combinations(people, 2):
-            first_verified = first.linkedin_id in verified_ids
-            second_verified = second.linkedin_id in verified_ids
+            first_id, second_id = first.linkedin_id, second.linkedin_id
+            if resolve_linkedin_id:
+                first_id, second_id = resolve_linkedin_id(first_id), resolve_linkedin_id(second_id)
+            if first_id == second_id:
+                continue
+            first_verified = first_id in verified_ids
+            second_verified = second_id in verified_ids
             if first_verified == second_verified:
                 continue
             if (first.email_addresses and second.email_addresses
                     and set(first.email_addresses).isdisjoint(second.email_addresses)):
                 continue
-            verified, unverified = (first, second) if first_verified else (second, first)
+            verified_id, unverified_id = (first_id, second_id) if first_verified else (second_id, first_id)
             problems.append(
-                f"{verified.full_name} appears under both {verified.linkedin_id} (verified profile) "
-                f"and {unverified.linkedin_id} (unverified ID). Check the evidence for two distinct people. "
+                f"{first.full_name} appears under both {verified_id} (verified profile) "
+                f"and {unverified_id} (unverified ID). Check the evidence for two distinct people. "
                 "If it describes one person, use one row with the verified ID and the person's supported contacts."
             )
     return Review(result, tuple(problems))
@@ -182,7 +190,8 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
 
 async def reconcile_people(people: list[Person], team_chunks: list[Chunk], *,
                            startup_context: str, company_names: list[str], config: dict,
-                           cached_profiles: list[Person] | None = None) -> list[Person]:
+                           cached_profiles: list[Person] | None = None,
+                           resolve_linkedin_id: Callable[[str], str] | None = None) -> list[Person]:
     """Reconcile one token-bounded prompt using the shared generator."""
     people = list(people)
     represented = {profile_linkedin_id(person.linkedin_profile) for person in people} - {""}
@@ -201,10 +210,15 @@ async def reconcile_people(people: list[Person], team_chunks: list[Chunk], *,
     accepted: list[Person] = []
     verified_ids = {person.linkedin_id for person in selected if person.linkedin_id and person.linkedin_profile}
     result = await generate_json(
-        prompt, config["response_schema"], reviewer=partial(_review_roster, verified_ids=verified_ids),
+        prompt, config["response_schema"], reviewer=partial(
+            _review_roster, verified_ids=verified_ids, resolve_linkedin_id=resolve_linkedin_id,
+        ),
     )
     for row in result["persons"]:
-        merge_person(accepted, _enrich_person(Person(**row), people))
+        person = Person(**row)
+        if resolve_linkedin_id and person.linkedin_id:
+            person.linkedin_id = resolve_linkedin_id(person.linkedin_id)
+        merge_person(accepted, _enrich_person(person, people))
     identified = [person for person in accepted if person.identifier]
     if len(identified) != len(accepted):
         logger.info("Discarding %d people without an identity", len(accepted) - len(identified))

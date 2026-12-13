@@ -373,3 +373,32 @@ async def test_generation_corrects_obsolete_two_list_response(reconciliation, mo
         config=load_repository_config("persons_in_dataset", "discovery"))
     assert request.await_count == 2
     assert [(p.full_name, p.linkedin_id) for p in people] == [("Jane Doe", "jane-id")]
+
+
+@pytest.mark.asyncio
+async def test_verified_aliases_resolve_before_enrichment_and_merge(reconciliation, monkeypatch):
+    from lib.people.linkedin.journal import resolve_linkedin_id
+
+    new = {"full_name": "Jane Doe", "linkedin_id": "jane-current", "email_addresses": []}
+    old = {**new, "linkedin_id": "jane-old", "email_addresses": ["jane@example.com"]}
+    distinct = {**new, "linkedin_id": "jane-other"}
+    profile = {"publicIdentifier": "jane-current"}
+    result = {"persons": [old, new, distinct]}
+
+    async def generate(_prompt, _schema, *, reviewer):
+        assert reviewer(result).accepted
+        return result
+
+    monkeypatch.setattr(reconciliation, "generate_json", generate)
+    people = await reconciliation.reconcile_people(
+        [Person(**new, linkedin_profile=profile),
+         Person(**distinct, linkedin_profile={"publicIdentifier": "jane-other"})],
+        [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"),
+        resolve_linkedin_id=lambda identity: resolve_linkedin_id(identity, {"jane-old": ["jane-current"]}),
+    )
+
+    assert [(person.linkedin_id, person.email_addresses) for person in people] == [
+        ("jane-current", ["jane@example.com"]), ("jane-other", []),
+    ]
+    assert people[0].linkedin_profile == profile

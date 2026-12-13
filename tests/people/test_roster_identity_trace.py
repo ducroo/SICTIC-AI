@@ -147,10 +147,10 @@ async def test_trace_identity_from_model_to_roster(repeat, monkeypatch):
     monkeypatch.setattr(reconciliation, "_enrich_person", record_enrich)
     original_reconcile = workflow.reconcile_people
 
-    async def record_reconcile(people, chunks, **kwargs):
+    async def record_reconcile(people, chunks, *, resolve_linkedin_id=None, **kwargs):
         trace["candidates"] = [_identity(p) for p in people]
         (output / "evidence.json").write_text(json.dumps({"people": [asdict(p) for p in people], "team_chunks": [c.model_dump(mode="json") for c in chunks], **kwargs}, ensure_ascii=False, indent=2, default=_json_default))
-        result = await original_reconcile(people, chunks, **kwargs)
+        result = await original_reconcile(people, chunks, resolve_linkedin_id=resolve_linkedin_id, **kwargs)
         trace["consolidated_people"] = [_identity(p) for p in result]
         return result
 

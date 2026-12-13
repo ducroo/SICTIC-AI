@@ -7,6 +7,7 @@ from lib.datasets.manifest import IngestionManifest
 from lib.datasets.chunking import build_chunk
 from lib.datasets.paths import dataset_location_for_domain
 from lib.insights import InsightFile
+from lib.infrastructure.configuration import load_repository_config
 from lib.infrastructure.errors import InfrastructureError, InfrastructureErrorKind
 from lib.people.discovery import persons_in_dataset as read_roster, manual_persons_in_dataset
 from lib.people.model import Person
@@ -387,11 +388,12 @@ async def test_non_startup_context_and_wording_use_same_domain_guard(discovery):
 
 
 @pytest.mark.asyncio
-async def test_startup_keeps_startup_context_and_wording(discovery):
+async def test_startup_uses_startup_context_and_configured_instructions(discovery):
     await discovery.persons_in_dataset("acme")
     arguments = discovery.reconcile_people.await_args.kwargs
     assert arguments["startup_context"] == "Acme startup context"
-    assert "Find every documented founder and employee" in arguments["config"]["instructions"]
+    startup_config = load_repository_config("persons_in_dataset", "discovery")
+    assert arguments["config"]["instructions"] == startup_config["instructions"]
 
 
 @pytest.mark.asyncio

@@ -3,6 +3,7 @@ import pytest
 from lib.infrastructure.errors import InfrastructureError
 from lib.people.linkedin import LinkedInResolver
 from lib.people.model import Person
+from lib.people.linkedin.journal import LinkedInRunJournal
 from lib.people.linkedin.registry import LinkedInRegistry
 
 
@@ -71,6 +72,8 @@ def _resolver(apify, registry=None):
     resolver.dataset_name = "example"
     resolver.profiles = {}
     resolver.registry = registry or LinkedInRegistry()
+    resolver._journal = LinkedInRunJournal(resolver.registry.path.parent / 'linkedin_runs')
+    resolver._aliases = None
     resolver._apify_factory = lambda: apify
     resolver.wait_seconds = 60
     resolver.profile_store = _FakeProfileStore()
@@ -95,7 +98,7 @@ def test_successful_profiles_are_attached_before_unresolved_error(mocker):
 
 
 def test_cached_profile_enriches_existing_person():
-    resolver = LinkedInResolver.__new__(LinkedInResolver)
+    resolver = _resolver(_FakeApify())
     resolver.profiles = {
         "schulerp": {
             "fullName": "Patrick S.",
@@ -118,7 +121,7 @@ def test_cached_profile_enriches_existing_person():
 
 
 def test_cached_profile_matches_unicode_normalized_linkedin_id():
-    resolver = LinkedInResolver.__new__(LinkedInResolver)
+    resolver = _resolver(_FakeApify())
     resolver.profiles = {
         "florian-lösch-9529a856": {"fullName": "Florian Lösch"}
     }
@@ -215,7 +218,7 @@ def test_existing_runs_are_checked_after_waiting_for_new_batch():
 
 
 def test_blank_linkedin_id_is_not_registered_or_scraped():
-    resolver = LinkedInResolver.__new__(LinkedInResolver)
+    resolver = _resolver(_FakeApify())
     resolver.profiles = {}
     person = Person(
         full_name="Samuel Cheng",
@@ -343,3 +346,70 @@ def test_collection_keeps_old_and_returned_profiles_for_roster_discovery(mock_en
     assert json.loads(storage.read_text(f"{location.raw_rel}/linkedin/{new_id}.json"))["publicIdentifier"] == new_id
     assert {p.linkedin_id for p in resolver.get_cached_persons()} == {old_id, new_id}
     assert not any(call[0] == "start" for call in apify.calls)
+
+
+def test_redirect_enriches_then_reuses_cached_profile_without_rescraping(mock_env, tmp_path):
+    import json
+    from lib.datasets.paths import dataset_location_for_domain
+    from lib.storage import get_storage
+
+    location = dataset_location_for_domain("redirect-example", "startups")
+    storage = get_storage()
+    storage.mkdir(location.raw_rel)
+    registry = LinkedInRegistry(tmp_path / "requests.json")
+    apify = _CompletedApify([{
+        "publicIdentifier": "jane-current", "fullName": "Jane Doe",
+        "originalQuery": {"url": "https://www.linkedin.com/in/jane-old/"},
+    }])
+    resolver = LinkedInResolver(location.slug, storage=storage, registry=registry, apify_factory=lambda: apify)
+    person = Person(linkedin_id="jane-old")
+    resolver.get_profiles([person])
+
+    assert person.linkedin_id == "jane-current"
+    assert person.linkedin_profile["publicIdentifier"] == "jane-current"
+    assert registry.load() == {}
+    journal = LinkedInRunJournal(tmp_path / "linkedin_runs")
+    assert json.loads(journal.alias_path.read_text()) == {"jane-old": ["jane-current"]}
+    assert len([call for call in apify.calls if call[0] == "start"]) == 1
+
+    # A deployment with historical journals can recover without an existing index.
+    record_path, = journal.directory.glob("*.json")
+    historical = json.loads(record_path.read_text())
+    historical.pop("verified_aliases")
+    record_path.write_text(json.dumps(historical))
+    journal.alias_path.unlink()
+    apify.calls.clear()
+    fresh = LinkedInResolver(location.slug, storage=storage, registry=registry, apify_factory=lambda: apify)
+    rediscovered = Person(linkedin_id="jane-old")
+    fresh.get_profiles([rediscovered])
+
+    assert rediscovered.linkedin_id == "jane-current"
+    assert rediscovered.linkedin_profile == person.linkedin_profile
+    assert fresh.resolve_linkedin_id("unrelated") == "unrelated"
+    assert apify.calls == []
+    assert registry.load() == {}
+
+
+def test_redirect_with_no_cached_profile_requests_current_handle(mock_env):
+    apify = _FakeApify()
+    resolver = _resolver(apify)
+    resolver._journal.publish_aliases("previous", {"verified_aliases": {"jane-old": "jane-current"}})
+    # Historical requests may still be present after a rebuild from old journals.
+    resolver.registry.upsert("jane-old", dataset="example", full_name="Jane Doe", linkedin_id="jane-old")
+
+    with pytest.raises(InfrastructureError, match="still being processed: jane-current"):
+        resolver.get_profiles([Person(linkedin_id="jane-old")])
+
+    start, = [call for call in apify.calls if call[0] == "start"]
+    assert start[2]["urls"] == ["https://www.linkedin.com/in/jane-current/"]
+
+
+@pytest.mark.parametrize(("aliases", "expected"), [
+    ({"a": ["b"], "b": ["c"]}, "c"),
+    ({"a": ["b"], "b": ["c", "d"]}, "a"),
+    ({"a": ["b"], "b": ["a"]}, "a"),
+])
+def test_alias_lookup_handles_chains_conflicts_and_cycles(aliases, expected):
+    from lib.people.linkedin.journal import resolve_linkedin_id
+
+    assert resolve_linkedin_id("a", aliases) == expected

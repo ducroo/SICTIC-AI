@@ -3,6 +3,7 @@ import pytest
 
 from typer.testing import CliRunner
 
+from lib.people.linkedin.journal import LinkedInRunJournal
 from lib.people.linkedin.registry import LinkedInRegistry
 from lib.storage import get_storage
 from skills.linkedin_maintenance import __main__ as linkedin_cli
@@ -33,6 +34,7 @@ def test_import_original_query_stores_canonical_profile_and_resolves_old_request
     assert registry.load() == {}
     assert get_storage().exists("storage/community/sictic-members/datasets/linkedin/eloïse.json")
     assert not get_storage().exists("storage/community/sictic-members/datasets/linkedin/eloïse-123abc.json")
+    assert LinkedInRunJournal(tmp_path / "linkedin_runs").alias_lookup() == {"eloïse-123abc": ["eloïse"]}
 
 
 def test_import_uses_linkedin_id_for_cache_filename_not_registry_key(

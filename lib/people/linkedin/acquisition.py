@@ -12,8 +12,10 @@ from uuid import uuid4
 from lib.infrastructure.configuration import load_repository_config
 from lib.infrastructure.errors import InfrastructureError, InfrastructureErrorKind as Kind
 from lib.infrastructure.logging import get_logger
-from lib.people.linkedin.identity import linkedin_profile_not_found, profile_full_name, profile_linkedin_id, profile_requested_id
-from lib.people.linkedin.journal import LinkedInRunJournal
+from lib.people.linkedin.identity import (
+    linkedin_profile_not_found, profile_full_name, profile_linkedin_id, profile_redirect, profile_requested_id,
+)
+from lib.people.linkedin.journal import LinkedInRunJournal, resolve_linkedin_id
 from lib.people.linkedin.registry import KNOWN_STATUSES, STATUS_FAILED, STATUS_NOT_FOUND, STATUS_OPEN
 
 logger = get_logger(__name__)
@@ -203,7 +205,11 @@ class LinkedInAcquisitionCoordinator:
         with acquisition_lock(self.registry):
             self._recover_submissions()
             entries = self.registry.load()
-            identities = sorted(key for key, entry in entries.items() if submit_open and self._eligible(entry))
+            aliases = self.journal.alias_lookup() if submit_open and entries else {}
+            identities = sorted(
+                key for key, entry in entries.items()
+                if submit_open and self._eligible(entry) and resolve_linkedin_id(key, aliases) == key
+            )
             runs = self._runs(entries, submit_open)
             if not identities and not runs:
                 return
@@ -319,7 +325,8 @@ class LinkedInAcquisitionCoordinator:
                 if requested and canonical:
                     claims.setdefault(requested, set()).add(canonical)
         ambiguous = {key for key, values in claims.items() if len(values) > 1}
-        canonical_ids = {}
+        canonical_ids = dict(record.get("canonical_ids", {}))
+        verified_aliases = dict(record.get("verified_aliases", {}))
         for payload in record["results"]:
             if not isinstance(payload, dict):
                 continue
@@ -344,6 +351,8 @@ class LinkedInAcquisitionCoordinator:
                     continue
                 if stored:
                     canonical_ids[identity] = canonical
+                    if profile_redirect(payload) == (identity, canonical):
+                        verified_aliases[identity] = canonical
                     resolved.add(identity)
                     absent.discard(identity)
                     errors.pop(identity, None)
@@ -354,6 +363,10 @@ class LinkedInAcquisitionCoordinator:
         ))
         for identity in set(entries) - resolved - absent:
             errors.setdefault(identity, unknown)
+        # Keep the collected phase replayable until registry reconciliation finishes.
+        record.update(canonical_ids=canonical_ids, verified_aliases=verified_aliases)
+        if verified_aliases:
+            self.journal.publish_aliases(record["journal_id"], record)
         # All writes must finish before any successful request is removed.
         for identity in resolved:
             self.registry.remove_identity(identity)

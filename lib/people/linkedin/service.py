@@ -19,6 +19,7 @@ from lib.people.linkedin.identity import (
 from lib.people.linkedin.acquisition import (
     LINKEDIN_PROFILE_ACTOR, LinkedInAcquisitionCoordinator, acquisition_lock,
 )
+from lib.people.linkedin.journal import LinkedInRunJournal, resolve_linkedin_id
 from lib.people.linkedin.registry import (
     STATUS_FAILED,
     STATUS_NOT_FOUND,
@@ -105,9 +106,31 @@ class LinkedInResolver:
             f"{dataset_raw_path(self.dataset_name)}/linkedin",
         )
         self.registry = registry or LinkedInRegistry()
+        self._journal = LinkedInRunJournal(self.registry.path.parent / "linkedin_runs")
+        self._aliases: dict[str, list[str]] | None = None
         self._apify_factory = apify_factory
         self.wait_seconds = wait_seconds
         self.profiles = self.profile_store.load_all()
+
+    def _refresh_aliases(self) -> None:
+        if self._journal.alias_path.exists():
+            self._aliases = self._journal.alias_lookup()
+        else:
+            with acquisition_lock(self.registry):
+                self._aliases = self._journal.alias_lookup()
+
+    def resolve_linkedin_id(self, linkedin_id: str) -> str:
+        """Return the current handle for a verified alias, or the supplied handle."""
+        if self._aliases is None:
+            self._refresh_aliases()
+        return resolve_linkedin_id(linkedin_id, self._aliases)
+
+    def _resolve_person_id(self, person: Person) -> None:
+        current = self.resolve_linkedin_id(person.linkedin_id)
+        if current != person.linkedin_id:
+            person.linkedin_id = current
+            if person.linkedin_profile and profile_linkedin_id(person.linkedin_profile) != current:
+                person.linkedin_profile = {}
 
     def get_cached_persons(self) -> list[Person]:
         return [
@@ -164,13 +187,15 @@ class LinkedInResolver:
         """
         self._process_outstanding_profiles(submit_open=False)
         self.profiles.update(self.profile_store.load_all())
-        return [
-            Person(full_name=entry.get("full_name", ""), linkedin_id=entry["linkedin_id"])
-            for entry in self.registry.load().values()
-            if self.dataset_name in entry.get("datasets", [])
-            and entry.get("linkedin_id") not in self.profiles
-            and entry.get("status") != STATUS_NOT_FOUND
-        ]
+        self._refresh_aliases()
+        pending = {}
+        for entry in self.registry.load().values():
+            if self.dataset_name not in entry.get("datasets", []) or entry.get("status") == STATUS_NOT_FOUND:
+                continue
+            linkedin_id = self.resolve_linkedin_id(entry["linkedin_id"])
+            if linkedin_id not in self.profiles:
+                pending[linkedin_id] = Person(full_name=entry.get("full_name", ""), linkedin_id=linkedin_id)
+        return list(pending.values())
 
     def _process_outstanding_profiles(self, *, submit_open: bool = True) -> None:
         LinkedInAcquisitionCoordinator(
@@ -184,7 +209,9 @@ class LinkedInResolver:
         with acquisition_lock(self.registry):
             # Another dataset job may have completed while this caller waited.
             self.profiles.update(self.profile_store.load_all())
+            self._aliases = self._journal.alias_lookup()
             for person in persons:
+                self._resolve_person_id(person)
                 linkedin_id = extract_linkedin_id(person.linkedin_id)
                 if not linkedin_id:
                     continue
@@ -239,9 +266,11 @@ class LinkedInResolver:
         allow_scrape: bool = True,
     ) -> list[Person]:
         """Return the supplied people enriched with available LinkedIn profiles."""
+        self._refresh_aliases()
         cached = self.get_cached_persons()
         outstanding: list[Person] = []
         for person in person_list:
+            self._resolve_person_id(person)
             cleaned_name = sanitize_name(person.full_name)
             if cleaned_name:
                 person.full_name = cleaned_name
@@ -259,14 +288,16 @@ class LinkedInResolver:
 
         self._process_outstanding_profiles()
         self.profiles.update(self.profile_store.load_all())
+        self._refresh_aliases()
+        current_ids = {self.resolve_linkedin_id(linkedin_id) for linkedin_id in requested_ids}
         resolved = [
             _person_from_payload(linkedin_id, self.profiles[linkedin_id])
-            for linkedin_id in requested_ids
-            if linkedin_id in self.profiles
+            for linkedin_id in current_ids if linkedin_id in self.profiles
         ]
         for person in person_list:
+            self._resolve_person_id(person)
             match = find_cached_person(person, resolved)
             if match is not None:
                 person.merge(match)
-        self._raise_for_unresolved(requested_ids)
+        self._raise_for_unresolved(current_ids - self.profiles.keys())
         return person_list

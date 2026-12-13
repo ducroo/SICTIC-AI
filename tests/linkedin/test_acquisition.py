@@ -385,6 +385,35 @@ def test_profile_write_failure_keeps_run_and_replays_local_results(tmp_path):
     assert actor.calls[-1] == ("delete", "run-one")
 
 
+def test_alias_index_failure_keeps_run_and_replays_verified_redirect(tmp_path, monkeypatch):
+    payload = {
+        "publicIdentifier": "jane", "fullName": "Jane Doe",
+        "originalQuery": {"url": "https://linkedin.com/in/jane-old/"},
+    }
+    instance, registry, actor, _ = coordinator(tmp_path, Actor([payload]))
+    register(registry, "jane-old")
+    write = instance.journal._write
+
+    def fail_alias_write(path, record):
+        if path == instance.journal.alias_path and "jane-old" in record:
+            raise OSError("Disk full")
+        write(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(instance.journal, "_write", fail_alias_write)
+        with pytest.raises(OSError, match="Disk full"):
+            instance.process()
+
+    assert registry.load()["jane-old"]["status"] == "run-one"
+    assert records(tmp_path)[0]["verified_aliases"] == {"jane-old": "jane"}
+    assert not any(name == "delete" for name, _ in actor.calls)
+    actor.collection_error = AssertionError("Already collected; use journal")
+    instance.process()
+    assert instance.journal.alias_lookup() == {"jane-old": ["jane"]}
+    assert registry.load() == {}
+    assert [name for name, _ in actor.calls].count("start") == 1
+
+
 def test_filename_conflict_fails_only_its_request_and_keeps_local_evidence(tmp_path):
     collision = {"publicIdentifier": "-laurenrath", "fullName": "Lauren Rath",
                  "originalQuery": {"url": "https://linkedin.com/in/laurenrath/"}}
