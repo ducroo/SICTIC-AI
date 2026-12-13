@@ -76,9 +76,10 @@ up a day of it.
    - notes: the converted text to read, plus a third;
    - ground truth of one startup: three to five times the notes, more with a
      high reasoning setting;
-   - scoring one output: twice the ground truth and the scored parts together;
-   - side-by-side read of one pair: twice the ground truth and both decision
-     parts together.
+   - scoring one output: four to six times the ground truth and the scored
+     parts together;
+   - side-by-side read of the pairs of one startup: three to four times the
+     ground truth and all decision parts together.
 2. **Measure the first sub-agent of each kind** before starting the others. In
    Claude Code, a finished sub-agent reports its tokens. If it used much more
    than estimated, stop and tell the developer.
@@ -436,8 +437,8 @@ For each output, from its score file. Points weigh 3 (high), 2 (medium) or 1
 
 - **Coverage:** the weight of the points found in the scored parts, divided by
   the weight of all points.
-- **Coverage of the whole output:** the same, also counting points found only
-  in the rest of the output.
+- **Coverage of the whole output:** the same, also counting high-importance
+  points found only in the rest of the output.
 - **Focus:** the share of statements in the scored parts that match a high- or
   medium-importance point or a correct checked claim of high or medium
   importance. A longer output isn't better for being longer.

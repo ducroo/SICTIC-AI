@@ -38,11 +38,12 @@ The coordinator gives you the paths of:
    - `T<n>`: it repeats a trap;
    - `C<n>`: it matches a claim already in `checked-claims.md`;
    - `new`: none of these.
-2. **Points not found.** For each high- or medium-importance point that no
-   statement found or partly found, search the rest of the output for its key
-   words and figures. Its result is `rest found` or `rest partly`, with where,
-   or `missed`. A low-importance point not found in the scored parts is
-   `missed` without searching.
+2. **Points not found.** For each high-importance point that no statement
+   found or partly found, search the rest of the output for its key words and
+   figures. Its result is `rest found` or `rest partly`, with where, or
+   `missed`. A medium- or low-importance point not found in the scored parts
+   is `missed` without searching. Keep the search output short: print line
+   numbers and the first 200 characters of each matching line.
 3. **New claims.** For each `new` statement that would have high or medium
    importance by the task brief, check it in the startup's files: search the
    converted text first, and open an original only when needed. Add it to
