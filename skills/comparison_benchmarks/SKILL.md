@@ -177,7 +177,11 @@ these sections:
 
 Existing briefs:
 
-- due diligence: [references/tasks/due-diligence.md](references/tasks/due-diligence.md).
+- due diligence: [references/tasks/due-diligence.md](references/tasks/due-diligence.md);
+- application feedback, the screening of an application:
+  [references/tasks/application-feedback.md](references/tasks/application-feedback.md);
+- deep-dive invitation:
+  [references/tasks/deep-dive-invitation.md](references/tasks/deep-dive-invitation.md).
 
 For another task, first write a brief with the developer, in the same form.
 Base it on the purpose of the task, not on the prompts or configuration of the
