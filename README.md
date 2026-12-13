@@ -78,9 +78,12 @@ about who led early propulsion, avionics, and launch operations.
 Give your agent this prompt:
 
 ```text
-Install SICTIC-AI from https://github.com/ducroo/SICTIC-AI using the default
-local setup. Ask me where to put the repository, then follow the installation
-and operations guide. Start the local services and verify the SpaceX demo.
+Install SICTIC-AI using the default local setup. Open the "Install with your
+AI agent" section of docs/installation-and-operations.md and follow the full
+installer prompt there:
+https://github.com/ducroo/SICTIC-AI/blob/main/docs/installation-and-operations.md#install-with-your-ai-agent
+
+After setup, run the SpaceX demo in README.md to verify the installation.
 ```
 
 See the [full installer prompt](docs/installation-and-operations.md#install-with-your-ai-agent)
