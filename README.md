@@ -14,10 +14,42 @@ To set it up, ask your agent to install this repository. It can inspect your
 machine, install the required local services, configure the toolkit, and verify
 the result. A ready-to-use installation prompt is provided below.
 
-Once installed, run a skill by asking naturally: “Run `startup_profile` for
-SpaceX” or “Ask the `spacex` dataset about its main technical risks.” Your agent
-reads the relevant skill instructions, runs the workflow, and returns the
-result with its supporting evidence.
+Once installed, ask your agent to try the [SpaceX demo](#try-the-spacex-demo).
+It shows how to ask a question about a startup and trace the answer back to the
+dossier evidence.
+
+[Try the SpaceX demo](#try-the-spacex-demo) · [Install](#install-with-your-ai-agent) · [Configure](#configuration-paths) · [Browse skills](#user-facing-skills) · [Find your data](#where-is-my-data)
+
+## Try the SpaceX demo
+
+It's August 2008. SpaceX has made three attempts to reach orbit with Falcon 1.
+Using the [demo dossier](examples/spacex-demo/datasets/falcon-1-brief.md), see
+what an investor could have concluded before the fourth attempt. The dossier
+includes source summaries and three LinkedIn profiles with curated employment history from the era.
+
+After [installing SICTIC-AI](#install-with-your-ai-agent), run these commands
+from the repository root. If you chose a different `LOCAL_STORAGE_PATH`, set
+`storage_root` to that path. The default local setup needs no API keys for this
+walkthrough.
+
+```bash
+./launch.sh start
+
+storage_root="$PWD/local_storage"
+demo_dossier="$storage_root/storage/startups/spacex-demo"
+if [ ! -e "$demo_dossier" ]; then
+  mkdir -p "$(dirname "$demo_dossier")"
+  cp -R examples/spacex-demo "$demo_dossier"
+fi
+
+conda run -n sictic-env python -m skills.harness /sync spacex-demo
+conda run -n sictic-env python -m skills.harness /dataset_chat spacex-demo \
+  "As of 8 August 2008, what had Falcon 1 demonstrated, what had NASA committed, and what would you verify before investing? Cite the dossier."
+```
+
+Look for an answer that distinguishes the three unsuccessful orbital attempts
+from NASA's milestone-based agreement for Falcon 9 and Dragon. Try a follow-up
+about who led early propulsion, avionics, and launch operations.
 
 ## Built from real angel-investing workflows
 
@@ -43,89 +75,40 @@ bulk refreshes.
 
 ## Install with your AI agent
 
-Start your agent and send it this prompt:
+Give your agent this prompt:
 
 ```text
-Install SICTIC-AI for me using its default local setup.
-
-Before running commands, ask me exactly one question:
-“Which exact local folder should contain the SICTIC-AI repository?
-For example: /Users/you/SICTIC-AI”
-
-After the initial folder question, ask me again only if:
-- the selected folder cannot be used safely;
-- installing a system prerequisite requires my authorization;
-- the operating system cannot support the default setup; or
-- setup fails and there are multiple materially different ways to proceed.
-
-Do not configure Google Drive synchronization, hosted model providers, API
-keys, or other optional integrations. Mention them only after the local
-installation succeeds.
-
-After I answer, continue autonomously:
-
-1. Check whether the operating system is macOS, Linux, or WSL2.
-2. Check the tools needed to clone the repository:
-   - on macOS, first check whether Homebrew is installed, then check Git;
-     install either one if missing
-   - on Ubuntu, Debian, or WSL2, check Git, curl, and wget; install any that are
-     missing using apt
-3. Clone https://github.com/ducroo/SICTIC-AI into the folder I selected. If
-   that folder already contains the correct repository, reuse it after
-   verifying its Git remote. Never overwrite an unrelated or modified folder.
-4. Read README.md and follow its “Manual setup” section in sequence.
-5. Check for Miniforge/Conda and Ollama. Install either one if missing using the
-   documented platform commands.
-6. Run the installer without copying skills to an agent skills directory, using
-   these defaults:
-   - REPO_PATH: the selected repository folder
-   - LOCAL_STORAGE_PATH: <REPO_PATH>/local_storage
-   - LOCAL_DATA_PATH: <REPO_PATH>
-   - accept the installer's default local models, URLs, and service settings
-7. Start Ollama and Qdrant with ./launch.sh start and confirm that both services
-   are running. Allow the launcher to pull configured Ollama models that are
-   missing, but do not delete or reinstall models that are already present.
-8. Run the test suite and the skill harness help command to verify the setup.
-9. Report what was installed, the important paths, and one example command for
-   running a user-facing skill.
-
-Do not modify tracked repository source files as part of installation.
+Install SICTIC-AI from https://github.com/ducroo/SICTIC-AI using the default
+local setup. Ask me where to put the repository, then follow the installation
+and operations guide. Start the local services and verify the SpaceX demo.
 ```
 
-This prompt deliberately installs local models, so it does not require an API
-account or send startup data to a hosted LLM provider.
+See the [full installer prompt](docs/installation-and-operations.md#install-with-your-ai-agent)
+for the detailed instructions.
+
+## Manual setup
+
+Install Git, Miniforge, and Ollama first. See the
+[platform-specific instructions](docs/installation-and-operations.md#runtime-requirements).
+
+```bash
+git clone https://github.com/ducroo/SICTIC-AI.git
+cd SICTIC-AI
+./install.sh
+./launch.sh start
+./launch.sh status
+```
+
+Accept the default local model and storage settings. Choose `none` for
+`INSTALLED_SKILLS_PATH` to run skills directly from the repository, or enter
+your agent’s skills directory to make them discoverable there. Then
+[try the SpaceX demo](#try-the-spacex-demo).
 
 ### Switching models
 
-The bundled local models make the default installation widely accessible, but
-more capable models are available if your hardware or budget permits. Local
-options include the [Gemma 4](https://ollama.com/library/gemma4) and
-[Qwen 3.6](https://ollama.com/library/qwen3.6) families through Ollama; cloud
-options include `gpt-5.6-luna` through the OpenAI API. Larger local models
-generally require substantially more memory and disk space.
-
-The example below switches text generation to OpenAI while retaining the local
-vision and embedding models. Other local models and cloud providers follow a
-similar route: select the model and configure its endpoint and API key when
-required.
-
-To use `gpt-5.6-luna`:
-
-1. Create an account at [platform.openai.com](https://platform.openai.com/),
-   configure billing, and create an
-   [API key](https://platform.openai.com/api-keys).
-2. Replace these values in `.env`:
-
-```dotenv
-LLM_MODEL=openai/gpt-5.6-luna
-LLM_BASE_URL=
-LLM_API_KEY=your-api-key
-```
-
-Treat the API key like a password: never commit or share your `.env` file. The
-model name and API-key workflow are documented in the
-[official OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-5.6-luna)
-and [API quickstart](https://platform.openai.com/docs/quickstart).
+Text, vision, and embedding models are configured independently in `.env`.
+You can switch one model and keep the others local. See
+[model configuration and a hosted example](docs/installation-and-operations.md#switching-models).
 
 ## Contributing
 
@@ -143,69 +126,6 @@ Join us with your experience, questions, and ideas! Critical thinking and practi
 We develop skills in teams and meet regularly to challenge assumptions, compare
 results, and improve the workflows. Help us turn strong investing practice into open, reusable skills.
 
-## Manual setup
-
-SICTIC-AI requires macOS, Linux, or WSL2, plus Git, Miniforge, and Ollama.
-Ollama is required for the default local models. Install the prerequisites for
-your platform first.
-
-On macOS:
-
-```bash
-# Install Homebrew first if `brew` is not available:
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-brew install --cask miniforge
-conda init zsh
-exec $SHELL
-brew install ollama
-```
-
-On Ubuntu, Debian, or WSL2:
-
-```bash
-sudo apt update && sudo apt install -y git curl wget
-wget "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
-bash Miniforge3-*.sh
-conda init bash
-exec $SHELL
-curl -fsSL https://ollama.com/install.sh | sh
-```
-
-Then clone the repository and run the installer:
-
-```bash
-git clone https://github.com/ducroo/SICTIC-AI.git
-cd SICTIC-AI
-./install.sh
-./launch.sh start
-./launch.sh status
-```
-
-The installer creates or updates the `sictic-env` Conda environment and helps
-configure `.env`. It also asks for `INSTALLED_SKILLS_PATH`: the optional
-directory into which it copies skills for discovery by your AI agent.
-
-- Choose `none` to work directly from the repository without copying skills.
-- Enter an absolute path to make SICTIC-AI skills discoverable by that agent.
-
-For the default local setup:
-
-- Set `REPO_PATH` to `/Users/you/SICTIC-AI`, replacing it with the folder where
-  you put the repository.
-- Accept the suggested local storage and data paths.
-- Choose `none` for `INSTALLED_SKILLS_PATH`.
-- Accept the local Ollama model, URL, and service defaults.
-
-The installer writes these choices to `.env`.
-
-Repository-only mode still supports all commands documented below. Re-run the
-installer after editing or adding skill instructions if you use copied skills.
-
-The commands above are sufficient for the default local setup. For hosted model
-providers, advanced command interfaces, and maintenance tasks, see
-[Installation and operations](docs/installation-and-operations.md).
-
 ## Configuration paths
 
 The installer suggests sensible values for a new `.env`:
@@ -222,15 +142,26 @@ synchronization is independent of the toolkit runtime and is not configured by
 `install.sh`. Model and service variables are explained in `.env-template` and
 in the [operations guide](docs/installation-and-operations.md).
 
+## Credentials and side effects
+
+The default setup runs the SpaceX walkthrough with local Ollama models and Qdrant.
+You only need additional credentials for the integrations you use.
+
+| Integration | Configure | Used for |
+|---|---|---|
+| Dealum | `DEALUM_API_KEY` and `DEALUM_DEALROOM_ID` | Importing applications and attachments, screening submissions, and preparing deep-dive invitations. |
+| Apify | `APIFY_KEY` | LinkedIn web search and profile retrieval. |
+| CompanyResearch | `COMPANYRESEARCH_API_KEY` | Requesting company research and collecting completed reports. |
+| Hosted models | The endpoint and credentials for the model you configure | Text generation, vision, or embeddings, depending on which endpoint you switch. |
+| Screening email | Authenticated Google Workspace CLI (`gws`) and `APPLICATION_FEEDBACK_RECIPIENTS` | Emailing new or changed screening decisions to internal screeners. An empty recipient list disables delivery. |
+
 ## Running a skill
 
-Ask your AI agent, or use the command harness directly:
+Ask your AI agent, or use the command harness directly. The
+[SpaceX demo](#try-the-spacex-demo) shows how to run a single command.
 
 ```bash
-conda run -n sictic-env python -m skills.harness /startup_profile SpaceX
-
-conda run -n sictic-env python -m skills.harness /dataset_chat SpaceX "What are the main risks?"
-
+conda run -n sictic-env python -m skills.harness /help
 conda run -n sictic-env --no-capture-output python -m skills.harness
 ```
 
@@ -240,71 +171,72 @@ administrative skills use their own `python -m skills.<name>` interface; their
 
 ## User-facing skills
 
-✅ means available. 🚧 means work in progress. ◻️ means planned but not started.
-Internal building blocks are intentionally omitted.
-
-| Skill | Status | Description |
+| Skill | Audience | What it does |
 |---|---|---|
-| **Community** | | |
-| `expert_search` | ✅ | Finds members with relevant domain expertise for due diligence or operational support. |
-| `potential_investors` | ✅ | Finds investors with the strongest fit for a startup. |
-| `advocates` | ✅ | Finds members suited to representing the organization at external events. |
-| `investor_profile` | ✅ | Combines a member's professional profile, investment record, and preferences. |
-| `suggested_startups` | ✅ | Ranks selected stored startup profiles for each investor; default dataset selection does not verify fundraising status. |
-| **Startup selection and jury** | | |
-| `submission_ready` | 🚧 | Checks whether a Dealum application is complete and meets initial eligibility criteria. |
-| `application_feedback` | 🚧 | Emails the screener each new screening decision, with a draft reply to the startup when the review has concerns. |
-| `pitch_ready` | 🚧 | Assesses whether a startup is mature enough and ready to pitch at a SICTIC event. |
+| **Community and investor matching** | | |
+| `expert_search` | Deal lead, OpsTeam, Other skills | Shortlists SICTIC members with relevant expertise for a startup. |
+| `potential_investors` | Deal lead, OpsTeam | Shortlists potential investors for a startup. |
+| `advocates` | OpsTeam | Shortlists SICTIC members for an event, panel, or working group. |
+| `investor_profile` | OpsTeam, Other skills | Builds an investor profile from professional experience, investment records, and preferences. |
+| `suggested_startups` | Investors, OpsTeam | Shortlists startups for selected investors based on stored startup profiles. |
+| `member_preferences` | OpsTeam, Other skills | Attaches the configured default communication preferences to member records. |
+| `deep_dive_invitation` | OpsTeam, Deal lead | Drafts an email asking founders to invite potential investors and industry experts to a deep-dive meeting. |
+| **Startup screening and jury** | | |
+| `submission_ready` | OpsTeam, Other skills | Checks application completeness and eligibility, then proposes a screening action. |
+| `application_feedback` | OpsTeam | Turns the output of `submission_ready` into a draft email to the founders when the review raises concerns. |
+| `pitch_deck_review` | Founders, OpsTeam, Jury | Reviews a pitch deck against SICTIC’s published jury and investment criteria. |
+| `startup_sector` | OpsTeam, Deal lead, Other skills | Classifies a startup’s industry and core technology using the Dealum, Startupticker, Dealroom, or PitchBook taxonomy. |
 | **Due diligence** | | |
-| `dataset_chat` | ✅ | Answers evidence-based questions about a startup or community dataset. |
-| `startup_profile` | ✅ | Produces a concise, neutral overview used by other skills. |
-| `team_profile` | ✅ | Assesses founders and the overall team. |
-| `person_profile` | ✅ | Creates a comprehensive profile of a founder, member, or other person. |
-| `startup_traction` | ✅ | Summarizes and quantifies commercial traction. |
-| `dd_checks` | ✅ | An agent reads the data room, runs a broad suite of due-diligence checks, lists the most important findings first and writes the DD priorities. |
-| `dd_priorities` | ✅ | Returns up to five priorities from the DD checks, including risks that grow when findings occur together; merges them itself for a manual report. |
-| `startup_website_import` | ✅ | Imports a startup's public website into its due-diligence dataset. |
-| `market_review` | ◻️ | Reviews market size, customer needs, competition, and substitutes. |
-| `sha_review` | 🚧 | Reviews a selected Shareholders' Agreement against a reference SHA and legal checklists. |
-| `captable_build` | ✅ | Extracts, assesses, and validates a startup's cap table and convertible loans into four managed JSON insights, every extracted figure backed by a verified source quote (see [docs/captable.md](docs/captable.md)). |
-| `captable` | ✅ | Computes conversion scenarios, stamp duty, and red-flag analysis over consolidated data; produces a Markdown report. |
-| `cla_review` | 🚧 | Reviews one convertible-loan term sheet from the lender's side, in the context of the cap table, existing loans and SHA (see [docs/cla-review-design.md](docs/cla-review-design.md)). |
-| `companyresearch.ch` | 🚧 | Uses the companyresearch.ch API to collect publicly available information about a startup. |
-| **Ongoing monitoring** | | |
-| `alerts_and_news` | ◻️ | Monitors and interprets relevant portfolio-company news and updates. |
-| `startup_support` | ◻️ | Coordinates operational support from investors. |
-| `portfolio_mgmt` | ◻️ | Produces portfolio risk, return, and performance overviews. |
+| `dataset_chat` | Deal lead, Investors, OpsTeam, Other skills | Answers questions using evidence from a startup or community dataset. |
+| `startup_profile` | Deal lead, Investors, OpsTeam, Other skills | Summarizes the startup’s technology, business model, challenges, and classification. |
+| `persons_in_dataset` | Deal lead, Other skills | Builds a roster of people associated with a startup using its dossier and web search. |
+| `person_profile` | Deal lead, Other skills | Builds a personal profile. |
+| `team_profile` | Deal lead, Investors | Assesses the individual founders and the team. |
+| `team_profile_revised` | Deal lead, Jury, Investors | Provides an alternative implementation of `team_profile` using structured checklists. |
+| `startup_traction` | Deal lead, Jury, Investors | Summarizes and quantifies documented commercial traction. |
+| `dataroom_review` | Founders, Deal lead, OpsTeam | Reviews an uploaded data room against SICTIC’s due-diligence document checklist. |
+| `dd_checks` | Deal lead, Investors | Runs more than 100 standard due-diligence checks against a startup’s data room. |
+| `dd_priorities` | Deal lead, Investors | Surfaces up to five priorities from the due-diligence checks, including risks that compound. |
+| `sha_review` | Deal lead, Investors | Reviews a startup’s shareholders’ agreement. |
+| `captable_build` | Deal lead, Other skills | Extracts and validates ownership and convertible-loan data for downstream analysis. |
+| `captable` | Deal lead, Investors | Reports ownership, conversion scenarios, stamp duty, and potential red flags. |
+| `cla_review` | Deal lead, Investors | Reviews a convertible-loan term sheet from the lender’s perspective. |
 | **Data and operations** | | |
-| `dealum_import` | ✅ | Imports the application dossier of a startup from the Dealum.com platform using an API key. |
-| `bulk_refresh` | ✅ | Refreshes selected insights across selected datasets. |
-| `dataset_maintenance` | ✅ | Diagnoses, migrates, prunes, and repairs datasets and search indexes. |
-| `linkedin_maintenance` | ✅ | Finds missing LinkedIn profiles and imports manually collected profiles. |
+| `dealum_import` | OpsTeam, Admin, Other skills | Imports Dealum applications and attachments into startup dossiers. |
+| `import_companyresearch` | Deal lead, OpsTeam | Requests Swiss company research and collects completed reports into the dossier. |
+| `startup_website_import` | Deal lead, OpsTeam, Other skills | Captures a startup website and linked documents as dossier evidence. |
+| `bulk_refresh` | OpsTeam, Admin | Runs many skills across many startups in one go. It’s the overnight workhorse. |
+| `dataset_maintenance` | Admin | Diagnoses dataset and index issues, rebuilds indexes, and supports reviewed migrations. |
+| `linkedin_maintenance` | Admin | Diagnoses missing profiles, imports retrieved profiles, retries failed requests, and supports reviewed migrations. |
+| `llm_chat` | Admin | Checks the configured text-generation provider with a standalone prompt. |
+| `recruiting` | Hiring team, OpsTeam | Assesses applicants against shared job criteria and produces individual reviews and a comparison. |
 
 ## Where is my data?
 
-Application data is rooted at `LOCAL_STORAGE_PATH`; durable parsed documents
-and disposable runtime data are rooted at `LOCAL_DATA_PATH`.
+Each dossier has a `datasets/` folder for source files and an `insights/` folder
+for reports and profiles. For example, put a pitch deck in
+`storage/startups/example-startup/datasets/` under `LOCAL_STORAGE_PATH`.
+Running `startup_profile` writes its report to that dossier’s `insights/` folder.
 
-| Path | Description |
+| Path | What’s there |
 |---|---|
-| **`<LOCAL_STORAGE_PATH>/storage/startups/<startup_name>/`** | **The collection of information about a single startup.** |
-| ↳ `./datasets/` | Startup data room: pitch decks, spreadsheets, PDFs, website imports, and other source material. |
-| ↳ `./insights/` | Generated startup reports. |
-| **`<LOCAL_STORAGE_PATH>/storage/community/<community_name>/`** | **A community or member collection, such as `sictic-members`.** |
-| ↳ `./datasets/` | Community and member source data. |
-| ↳ `./insights/` | Generated community reports and profiles. |
-| **`<LOCAL_STORAGE_PATH>/storage/generated/<dataset_name>/`** | **A searchable dataset assembled from generated insights.** |
-| ↳ `./datasets/` | Materialized source documents for the generated dataset. |
-| ↳ `./insights/` | Reports associated with the generated dataset. |
-| **`<LOCAL_DATA_PATH>/`** | **Machine-local parsed data and disposable runtime data.** |
-| ↳ `./docling_data/` | Durable parsed documents; not synchronized to cloud storage. |
-| ↳ `./cache/` | Disposable runtime cache and temporary state. |
-| ↳ `./cache/scheduler.json` | Shared concurrency state for model and Docling jobs. |
+| `<LOCAL_STORAGE_PATH>/storage/startups/<startup>/` | Startup dossiers, including pitch decks, Dealum imports, LinkedIn profiles, and due-diligence reports. |
+| `<LOCAL_STORAGE_PATH>/storage/community/<community>/` | Community dossiers such as `sictic-members`, including member source files, rosters, and profiles. |
+| `<LOCAL_STORAGE_PATH>/storage/generated/<dataset>/` | Datasets assembled from existing insights, plus their associated reports and operational records such as email delivery receipts. |
+| `<LOCAL_DATA_PATH>/docling_data/` | Parsed documents and ingestion records used to build the search index. |
+| `<LOCAL_DATA_PATH>/cache/` | Local runtime state, including the compiled configuration, scheduler state, and CompanyResearch requests. |
+| `<REPO_PATH>/cache/` | LinkedIn request registry, scrape journals, and the verified alias index. With the default setup, `REPO_PATH` and `LOCAL_DATA_PATH` point to the same folder. |
+| `<REPO_PATH>/qdrant_data/` | Search indexes when Qdrant is started with the repository launcher. |
 
-For example, place a pitch deck in
-`<LOCAL_STORAGE_PATH>/storage/startups/spacex/datasets/`. Running
-`startup_profile` writes its result below
-`<LOCAL_STORAGE_PATH>/storage/startups/spacex/insights/`.
+**Keep source files, manual insights, and operational records.** Manual rosters
+and reports may contain edits that regeneration cannot recover. Request
+registries and delivery receipts help workflows resume work and avoid repeating
+it.
+
+**Rebuild search indexes through maintenance.** Use
+`dataset_maintenance rebuild-index --datasets <dataset>` to rebuild a dataset’s
+search index while reusing valid parsed documents.
+[Dataset maintenance commands](skills/dataset_maintenance/SKILL.md#operations-and-effects)
 
 ## Where to learn more
 
@@ -318,29 +250,7 @@ The `docs/` folder currently contains:
 
 ## Optional Google Drive synchronization
 
-The toolkit itself always reads and writes local files. If you want to share
-the application-storage tree through Google Drive, the optional `rclone-sync`
-helper provides guarded bidirectional synchronization while converting local
-Markdown files to native Google Docs and exporting Google Docs back to
-Markdown.
-
-Cloud access is deliberately user-owned. Install `rclone`, create and
-authenticate your Google Drive remote with `rclone config`, and then run the
-guided repository setup:
-
-```bash
-./rclone-sync/configure.sh
-./rclone-sync/rclone-sync.sh bootstrap-dry-run
-```
-
-Review the dry-run output carefully before establishing the first baseline:
-
-```bash
-./rclone-sync/rclone-sync.sh bootstrap
-```
-
-After bootstrap, preview and run routine synchronization with `dry-run` and
-`sync`. See [rclone synchronization](rclone-sync/README.md) for installation,
-recovery, safety, and scheduling details. Existing legacy cloud variables in
-`.env` are ignored and may be removed manually after the rclone setup has been
-verified.
+Use the optional rclone helper to share your local application-storage tree
+through Google Drive. It synchronizes Markdown as Google Docs and exports
+Google Docs back to Markdown. Follow the [rclone guide](rclone-sync/README.md)
+to configure the remote and review the dry run before the first sync.

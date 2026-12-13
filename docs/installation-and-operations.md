@@ -3,10 +3,67 @@
 This guide contains the detailed setup and operational material intentionally
 kept out of the main README.
 
+## Install with your AI agent
+
+Start your agent and send it this prompt:
+
+```text
+Install SICTIC-AI for me using its default local setup.
+
+Before running commands, ask me exactly one question:
+“Which exact local folder should contain the SICTIC-AI repository?
+For example: /Users/you/SICTIC-AI”
+
+After the initial folder question, ask me again only if:
+- the selected folder cannot be used safely;
+- installing a system prerequisite requires my authorization;
+- the operating system cannot support the default setup; or
+- setup fails and there are multiple materially different ways to proceed.
+
+Do not configure Google Drive synchronization, hosted model providers, API
+keys, or other optional integrations. Mention them only after the local
+installation succeeds.
+
+After I answer, continue autonomously:
+
+1. Check whether the operating system is macOS, Linux, or WSL2.
+2. Check the tools needed to clone the repository:
+   - on macOS, first check whether Homebrew is installed, then check Git;
+     install either one if missing
+   - on Ubuntu, Debian, or WSL2, check Git, curl, and wget; install any that are
+     missing using apt
+3. Clone https://github.com/ducroo/SICTIC-AI into the folder I selected. If
+   that folder already contains the correct repository, reuse it after
+   verifying its Git remote. Never overwrite an unrelated or modified folder.
+4. Read docs/installation-and-operations.md and use its platform and
+   installer instructions for the following steps.
+5. Check for Miniforge/Conda and Ollama. Install either one if missing using the
+   documented platform commands.
+6. Run the installer without copying skills to an agent skills directory, using
+   these defaults:
+   - REPO_PATH: the selected repository folder
+   - LOCAL_STORAGE_PATH: <REPO_PATH>/local_storage
+   - LOCAL_DATA_PATH: <REPO_PATH>
+   - accept the installer's default local models, URLs, and service settings
+7. Start Ollama and Qdrant with ./launch.sh start and confirm that both services
+   are running. Allow the launcher to pull configured Ollama models that are
+   missing, but do not delete or reinstall models that are already present.
+8. Run the test suite and the skill harness help command to verify the setup.
+9. Report what was installed, the important paths, and one example command for
+   running a user-facing skill.
+
+Do not modify tracked repository source files as part of installation.
+```
+
+This prompt deliberately installs local models, so it does not require an API
+account or send startup data to a hosted LLM provider.
+
 ## Runtime requirements
 
-SICTIC-AI supports macOS, Linux, and WSL2. It requires Conda and is designed to
-be used with a coding agent such as OpenClaw, Claude Code, Codex, or Gemini.
+SICTIC-AI supports macOS, Linux, and WSL2. Install Git and Conda for your
+platform. The macOS commands below assume [Homebrew](https://brew.sh/) is
+installed. You can run the toolkit directly or use it with a coding agent
+such as OpenClaw, Claude Code, Codex, or Gemini.
 
 ### Install Miniforge
 
@@ -18,12 +75,13 @@ conda init zsh                 # or bash
 exec $SHELL
 ```
 
-On Ubuntu or WSL2:
+On Ubuntu, Debian, or WSL2:
 
 ```bash
-sudo apt update && sudo apt install -y curl wget
+sudo apt update && sudo apt install -y git curl wget
 wget "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
 bash Miniforge3-*.sh
+conda init bash
 exec $SHELL
 ```
 
@@ -91,6 +149,38 @@ are:
 The complete set and its local defaults are in `.env-template`. Optional Google
 Drive synchronization is configured independently under `rclone-sync/`; it is
 not part of the application environment or installer.
+
+### Switching models
+
+The bundled local models make the default installation widely accessible, but
+more capable models are available if your hardware or budget permits. Local
+options include the [Gemma 4](https://ollama.com/library/gemma4) and
+[Qwen 3.6](https://ollama.com/library/qwen3.6) families through Ollama; cloud
+options include `gpt-5.6-luna` through the OpenAI API. Larger local models
+generally require substantially more memory and disk space.
+
+The example below switches text generation to OpenAI while retaining the local
+vision and embedding models. Other local models and cloud providers follow a
+similar route: select the model and configure its endpoint and API key when
+required.
+
+To use `gpt-5.6-luna`:
+
+1. Create an account at [platform.openai.com](https://platform.openai.com/),
+   configure billing, and create an
+   [API key](https://platform.openai.com/api-keys).
+2. Replace these values in `.env`:
+
+```dotenv
+LLM_MODEL=openai/gpt-5.6-luna
+LLM_BASE_URL=
+LLM_API_KEY=your-api-key
+```
+
+Treat the API key like a password: never commit or share your `.env` file. The
+model name and API-key workflow are documented in the
+[official OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-5.6-luna)
+and [API quickstart](https://platform.openai.com/docs/quickstart).
 
 ## Background services
 
