@@ -26,6 +26,11 @@ understanding of company law, finance, markets and technology. Be precise and
 sceptical. Keep apart what the documents show, what the founders only claim,
 and what you know from outside the documents.
 
+## Inputs
+
+All files below the startup's `datasets/` folder: the data room and, where
+present, snapshots of platform profiles and LinkedIn profiles.
+
 ## Areas
 
 Cover at least these areas, as deeply as the documents allow. Add areas the
@@ -48,10 +53,11 @@ company needs.
   the sector.
 - **Other risks:** anything else that could make the investment fail.
 
-## Findings
+## Points
 
-A finding is one statement that a deal lead can check and act on. Split
-combined points into separate findings. Each finding has one type:
+The points of a due diligence are findings. A finding is one statement that a
+deal lead can check and act on. Split combined points into separate findings.
+Each finding has one type:
 
 - **concern:** the documents show something that raises the risk;
 - **open question:** something material is unclear or contradictory, and the
@@ -70,18 +76,21 @@ Importance:
 - **medium:** should be resolved before closing, or clearly changes the risk;
 - **low:** worth knowing, but doesn't change the decision.
 
-## Priorities
+## Decision part
 
-Up to five priorities: the issues that matter most for the decision, ranked.
-Each priority refers to its finding IDs and says why it ranks there and what
+The priorities: up to five issues that matter most for the decision, ranked.
+Each priority refers to its findings and says why it ranks there and what
 would resolve it.
 
-## Overall assessment
+## Scored parts
 
-One short paragraph: what kind of company it is and how far it is, the core of
-the investment case, the main risks, and what the deal lead should do next.
+The priorities and the summary of the most important findings. The detailed
+checks and tables are only searched.
 
-## Questions for the founders
+## Further sections of the ground truth
 
-Concrete questions whose answers would resolve the high-importance open
-questions and gaps.
+- **Overall assessment:** one short paragraph: what kind of company it is and
+  how far it is, the core of the investment case, the main risks, and what the
+  deal lead should do next.
+- **Questions for the founders:** concrete questions whose answers would
+  resolve the high-importance open questions and gaps.

@@ -1,34 +1,97 @@
 ---
 name: comparison_benchmarks
-description: Compare two versions of a skill's output, for example two due-diligence implementations, against a ground truth that the coding agent writes itself from five local startups. Use to show whether a change makes a skill better or worse.
+description: Compare two versions of a skill's output for any task, for example two due-diligence or valuation methods, against a ground truth that the coding agent writes itself from local startups, within a usage budget the developer agrees to. Use to show whether a change makes a skill better or worse.
 ---
 
 # Comparison benchmarks
 
 A benchmark shows which of two versions of a skill comes closer to a ground
 truth. A version is one state of the code and configuration, for example
-`main` and a branch, or the same code with a different setting.
+`main` and a branch, or the same code with a different setting. The benchmark
+works the same way for every task, such as a due diligence or a valuation;
+only the task brief is specific to a task.
 
 The coding agent:
 
-1. writes a ground truth for each of five startups: the result an expert
-   would produce from the startup's original files;
-2. runs both versions several times on the same startups;
-3. compares the outputs of both versions with the ground truth, part by part
-   and overall, without knowing which output comes from which version.
+1. makes notes of each startup's files, once, for all tasks;
+2. writes a ground truth for each task and startup, once: the points an expert
+   result contains, with rules for when an output counts as having found them;
+3. runs both versions several times on the same startups;
+4. scores each output against the ground truth without knowing its version,
+   and compares the decision parts of both versions side by side;
+5. decides from the scores whether one version is better.
+
+The notes and the ground truths are the expensive part. They are reused, so a
+later benchmark only runs the versions and scores their outputs.
+
+## Terms
+
+- **Task:** what the benchmarked skills produce, for example a due diligence
+  or a valuation.
+- **Task brief:** `references/tasks/<task>.md`. It describes the expert result
+  of the task and defines the terms below for it.
+- **Inputs:** the startup's files that the task uses.
+- **Point:** one thing an expert result contains and an output can contain or
+  miss, for example one finding of a due diligence or one assumption of a
+  valuation.
+- **Scored parts:** the parts of an output that are scored in full, for example
+  a summary. The rest of the output is only searched.
+- **Decision part:** the short part of an output that a reader uses for the
+  decision, for example the priorities. The decision parts of both versions
+  are compared side by side.
+- **Strong model:** the strongest model the coding agent offers. **Cheaper
+  model:** a cheaper model of the same coding agent, for example Sonnet in
+  Claude Code when the strong model is Opus.
 
 ## Rules
 
 ### Who does the work
 
-- The coding agent writes the ground truth and judges the outputs itself, in
-  its own session and with its own tools. It doesn't write scripts that call a
-  model, and it doesn't use SICTIC-AI skills, prompts, configuration or agents
-  for these two steps. Simple scripts for handling files are fine.
+- The coding agent makes the notes, writes the ground truth and scores the
+  outputs itself, in its own sessions and sub-agents. It doesn't write scripts
+  that call a model, and it doesn't use SICTIC-AI skills, prompts,
+  configuration or agents for these steps. Simple scripts that handle files or
+  add up scores are fine.
 - The two versions run as they normally do, including their own model calls.
   They are what the benchmark measures.
-- Use the strongest model and the highest reasoning setting the coding agent
-  offers for the ground truth and the judging. Record both.
+- Each step uses this model. Every file a step writes records its model and
+  reasoning setting.
+
+| Step | Model | Reasoning setting |
+|---|---|---|
+| Notes | cheaper | normal |
+| Ground truth | strong | as the developer chooses after the estimate |
+| Check of the scorer | strong and cheaper | normal |
+| Scoring | cheaper, or strong if the check fails | normal |
+| Side-by-side read | strong | normal |
+
+### Usage budget
+
+The coding agent's usage is limited, and reading one large data room can use
+up a day of it.
+
+1. **Estimate before each step** that uses the coding agent's model and tell
+   the developer. Start only after they agree. Rough rules, with one token for
+   about four characters:
+   - notes: the converted text to read, plus a third;
+   - ground truth of one startup: three to five times the notes, more with a
+     high reasoning setting;
+   - scoring one output: twice the ground truth and the scored parts together;
+   - side-by-side read of one pair: twice the ground truth and both decision
+     parts together.
+2. **Measure the first sub-agent of each kind** before starting the others. In
+   Claude Code, a finished sub-agent reports its tokens. If it used much more
+   than estimated, stop and tell the developer.
+3. **Run sub-agents one or two at a time.** Many at once use the same total, but
+   reach the usage limit within an hour, before anyone can stop them.
+4. **Give each step a fresh sub-agent or session** that gets only the files it
+   needs and the path of its instructions in `references/`. The main session
+   only coordinates and stays small. `plan.md` keeps the status, so the work
+   can continue in a new session on another day.
+5. **Stay within the budget the developer sets.** If an estimate is too high,
+   use smaller startups or fewer of them, fewer runs, or smaller scored parts.
+   Fewer than two startups or two runs per version can't show a difference.
+6. **Record** the estimate and the measured usage of each step in `plan.md`.
 
 ### Confidentiality
 
@@ -41,8 +104,8 @@ The data of the benchmark startups is confidential.
   don't synchronize a storage that holds benchmark startups.
 - Never write startup names, quotes, figures or single words from the
   startups' files into the repository, commits, pull requests, issues or
-  comments. A summary for others calls the startups "Startup 1" to
-  "Startup 5" and contains only scores and counts.
+  comments. A summary for others calls the startups "Startup 1",
+  "Startup 2" and so on, and contains only scores and counts.
 - The coding agent sends what it reads to its model provider. Use only a
   coding agent whose provider the developer may give this data to.
 - Don't search the web for the startups or their people. It would send their
@@ -50,21 +113,22 @@ The data of the benchmark startups is confidential.
 
 ## Setup
 
-1. The developer chooses five startups and puts each one's files into
-   `$LOCAL_STORAGE_PATH/storage/startups/<slug>/datasets/data-room/`, as for any
-   startup. `<slug>` is the startup's name in lowercase, with hyphens instead
-   of spaces.
+1. The developer chooses the benchmark startups, five for a start, and puts
+   each one's files below
+   `$LOCAL_STORAGE_PATH/storage/startups/<slug>/datasets/`, for example in
+   `datasets/data-room/`, as for any startup. `<slug>` is the startup's name in
+   lowercase, with hyphens instead of spaces.
 2. The developer lists the slugs in `$LOCAL_STORAGE_PATH/benchmarks/startups.txt`,
    one per line.
 3. The coding agent needs read access to `$LOCAL_STORAGE_PATH`. In Claude Code,
    the developer adds it with `/add-dir`. If a read is blocked, ask the
    developer; don't get around it with other tools.
-4. To find the storage folder, read only its line of `.env`, for example with
-   `grep '^LOCAL_STORAGE_PATH=' .env`. Never show the whole `.env`: it holds
-   API keys.
-5. If the versions use a startup's Dealum data, import it now, so the ground
-   truth sees the same files. Then convert the documents, which can take an
-   hour for a large data room with scanned PDFs:
+4. To find the storage folders, read only their lines of `.env`, for example
+   with `grep -E '^LOCAL_(STORAGE|DATA)_PATH=' .env`. Never show the whole
+   `.env`: it holds API keys.
+5. If the versions use a startup's Dealum data, import it now, so the notes see
+   the same files. Then convert the documents, which can take an hour for a
+   large data room with scanned PDFs:
 
 ```bash
 conda run -n sictic-env python -m skills.harness '/dealum_import "<name or Dealum code>"'
@@ -77,52 +141,58 @@ All paths are relative to `$LOCAL_STORAGE_PATH/benchmarks/`:
 
 | Path | Content |
 |---|---|
-| `startups.txt` | The five benchmark startups, one slug per line. |
-| `ground-truth/<task>/<slug>/` | `ground-truth.md`, `notes.md` and `inventory.txt` of one startup. Reused by later benchmarks. |
+| `startups.txt` | The benchmark startups, one slug per line. |
+| `notes/<slug>/` | `inventory.txt`, `files.txt`, `parts/` and `notes.md` of one startup. Shared by all tasks. |
+| `ground-truth/<task>/<slug>/` | `ground-truth.md` and `checked-claims.md` of one startup. |
+| `ground-truth/<task>/scorer-check.md` | The check of the scorer for this task. |
 | `<date>-<task>-<name>/` | One benchmark, for example `2026-12-14-due-diligence-agent-vs-pipeline/`. |
-| ↳ `plan.md` | Versions, commands, outputs to judge, startups and number of runs. |
+| ↳ `plan.md` | Versions, commands, scored parts, startups, runs, usage and status. |
 | ↳ `worktrees/<label>/` | One git worktree per version, removed at the end. |
 | ↳ `backup/<slug>/insights/` | The startup's `insights/` folder before the benchmark. |
 | ↳ `baseline/<slug>/insights/` | The same without the benchmarked outputs; every run starts from it. |
 | ↳ `runs/<label>/<n>/<slug>/` | What run `<n>` of a version wrote, and its log. |
-| ↳ `packs/<slug>/pair-<i>/X/`, `Y/` | The anonymous outputs for the judge. |
-| ↳ `key.md` | Which version is X and which is Y in each pair. |
-| ↳ `evaluations/<slug>-pair-<i>.md` | The judge's evaluation of one pair. |
+| ↳ `key.md` | Which run each anonymous output belongs to, and which version is X and Y in each pair. |
+| ↳ `outputs/<id>/` | The anonymous copy of one run's outputs, for the scorer. |
+| ↳ `scores/<id>.md` | The score of one output. |
+| ↳ `side-by-side/<slug>-pair-<i>/X/`, `Y/` | The anonymous decision parts of one pair. |
+| ↳ `side-by-side/<slug>-pair-<i>.md` | The side-by-side read of that pair. |
 | ↳ `result.md` | The result of the benchmark. |
 
 ## 1. Task brief
 
-The task brief says what an expert result of the benchmarked task contains:
-its purpose, the expert's role, the areas to cover, what one finding is and how
-important it is. The ground truth and the judge both work from it.
+The task brief describes what an expert result of the task contains. The notes
+don't use it; the ground truth, the scorer and the side-by-side read do. It has
+these sections:
 
-- The due diligence uses [references/due-diligence.md](references/due-diligence.md).
-- For another task, first write a brief with the developer, in the same form,
-  and add it to `references/`. Base it on the purpose of the task, not on the
-  prompts or configuration of the skill. A brief contains no startup data.
+- **Purpose** and **role** of the expert;
+- **Inputs:** which of the startup's files the task uses;
+- **Points:** what one point is, its types, and what high, medium and low
+  importance mean for this task;
+- **Decision part** and **scored parts:** described by their content, for
+  example "the priorities", not by a file name or heading of one
+  implementation; `plan.md` names where each version's output has them;
+- further sections the ground truth should contain, for example the questions
+  for the founders.
 
-## 2. Ground truth
+Existing briefs:
 
-Write the ground truth of each startup before any version runs. If a ground
-truth for this task and startup exists, reuse it as long as the startup's files
-still match its `inventory.txt`. When they don't, rename the old folder to
-`<slug>-<date it was written>` and write a new one.
+- due diligence: [references/tasks/due-diligence.md](references/tasks/due-diligence.md).
 
-### Independence
+For another task, first write a brief with the developer, in the same form.
+Base it on the purpose of the task, not on the prompts or configuration of the
+skill. A brief contains no startup data.
 
-The ground truth must not depend on SICTIC-AI's implementation. While writing
-it:
+## 2. Notes
 
-- Don't read `config/`, `lib/`, other skills, any `insights/` folder or the
-  outputs of earlier benchmarks.
-- Don't run any skill or the harness.
-- Work in a fresh context that knows only this skill, the task brief and the
-  startup's files, for example a new session.
+The notes record what each of the startup's files says, document by document.
+They are shared by all tasks and reused as long as the startup's files match
+`inventory.txt`. When they don't, rename the startup's notes folder and its
+ground-truth folders to `<slug>-<date they were made>` and start again.
 
-### Inventory
+### Inventory and file list
 
-First list every file below the startup's `datasets/` folder with its size and
-SHA-256 checksum, sorted by path, in `inventory.txt`:
+In `notes/<slug>/`, list every file below the startup's `datasets/` folder
+with its size and SHA-256 checksum, sorted by path, in `inventory.txt`:
 
 ```bash
 python3 -c '
@@ -138,63 +208,80 @@ for folder, _, names in sorted(os.walk(root)):
 ' "$LOCAL_STORAGE_PATH/storage/startups/<slug>/datasets" > inventory.txt
 ```
 
-### Reading
+Then write `files.txt`: each file with its PDF pages, the characters of its
+converted text, and a hint for the reader:
 
-- Read every file in the inventory, in the original:
-  - PDFs page by page with the coding agent's own file reader, so scanned pages
-    and figures are seen too;
-  - every sheet of a spreadsheet, with a general library such as `openpyxl`;
-  - Word documents, presentations, text files and images.
-- The converted text below `$LOCAL_DATA_PATH/docling_data/` may help to find
-  passages. Check every finding in the original file.
-- List files that can't be read, such as videos, as not reviewed.
-- Write notes per document into `notes.md` while reading: what it says that
-  matters, with page, sheet or section. Then the work survives context limits.
-- Read a large data room folder by folder. The reading can be split among
-  sub-agents of the coding agent, each writing notes. Re-read the original for
-  every finding before writing it down.
-
-### Expert work
-
-- Work as the expert of the task brief, with the coding agent's own knowledge.
-  Mark knowledge from outside the documents as such.
-- Compare figures between documents, for example the plan, the accounts and
-  the pitch deck.
-- Check dates, to know which document is current.
-- Note contradictions, and what an expert would expect at this stage but can't
-  find.
-
-### Structure of `ground-truth.md`
-
-Front matter:
-
-```yaml
-task: <task brief, e.g. due-diligence>
-startup: <slug>
-written_on: <date>
-coding_agent: <e.g. Claude Code>
-model: <model and reasoning setting>
-inventory: inventory.txt
-reviewed: no
+```bash
+conda run -n sictic-env python -c '
+import os, sys
+import pypdfium2
+root, converted_root = sys.argv[1], sys.argv[2]
+for folder, _, names in sorted(os.walk(root)):
+    for name in sorted(names):
+        if name == ".DS_Store":
+            continue
+        path = os.path.join(folder, name)
+        relative = os.path.relpath(path, root)
+        pages = 0
+        if name.lower().endswith(".pdf"):
+            try:
+                pages = len(pypdfium2.PdfDocument(path))
+            except Exception:
+                pass
+        converted = os.path.join(converted_root, relative + ".md")
+        characters = len(open(converted, errors="replace").read()) if os.path.exists(converted) else -1
+        if characters < 0:
+            hint = "no converted text: read the original"
+        elif pages and characters / pages < 400:
+            hint = "little text, maybe scanned: read the original"
+        else:
+            hint = "converted text"
+        print(relative, pages, characters, hint, sep="\t")
+' "$LOCAL_STORAGE_PATH/storage/startups/<slug>/datasets" \
+  "$LOCAL_DATA_PATH/docling_data/datasets2md/startups/<slug>/datasets" > files.txt
 ```
 
-Then these sections:
+Tell the developer the converted text of each startup's inputs in characters
+and the estimated usage, and let them choose the startups.
 
-1. **Overall assessment**, as the task brief describes it.
-2. **Findings:** a table with the columns ID (F1, F2, …), area, finding, type,
-   importance and evidence. Types and importance follow the task brief.
-3. **Priorities:** ranked, each referring to finding IDs.
-4. **Questions for the founders**, if the task brief asks for them.
-5. **Documents:** the documents reviewed, and those not reviewed with the
-   reason.
+### Reading
 
-### Review
+- Read only the task's inputs. A later task with other inputs adds reading
+  parts for the files not read yet.
+- Split the files to read into parts of at most about 400,000 characters of
+  converted text, keeping a folder together where possible. Write each part's
+  lines of `files.txt` into `parts/<part>-files.txt`.
+- One fresh sub-agent with the cheaper model reads each part, following
+  [references/reading.md](references/reading.md), and writes
+  `parts/<part>.md`. Give it the paths of the startup's `datasets/` folder, its
+  converted text, the part's file list, the notes file and `parts/extracted/`
+  for archives. If a reader stops before the end, a new one continues the same
+  notes file.
+- When every part ends with `STATUS: complete`, join the parts into `notes.md`,
+  with a header that names the readers' models.
+
+## 3. Ground truth
+
+Write the ground truth of each startup before any version runs, in
+`ground-truth/<task>/<slug>/`. One fresh sub-agent or new session with the
+strong model writes it, following
+[references/ground-truth.md](references/ground-truth.md). Measure the usage of
+the first startup before writing the next.
+
+The ground truth must not depend on SICTIC-AI's implementation. Its writer
+doesn't read `config/`, `lib/`, other skills, any `insights/` folder or the
+outputs of earlier benchmarks, and doesn't run any skill or the harness.
 
 The developer reads the ground truth, corrects it and then sets
 `reviewed: yes` and `reviewed_on: <date>`. Run the benchmark only after the
 review. If the developer wants to go ahead without it, the result says so.
 
-## 3. Benchmark plan
+When the developer later changes the ground truth, for example by adding a
+correct claim that the scoring found, set `changed_on: <date>`. Scores made
+against the earlier state are then scored again from the stored outputs,
+without new runs.
+
+## 4. Benchmark plan
 
 Write `plan.md` and have the developer confirm it:
 
@@ -202,15 +289,17 @@ Write `plan.md` and have the developer confirm it:
   configuration change and what it stands for.
 - **Commands** that produce the output, for example `/dd_checks` and then
   `/dd_priorities`.
-- **Outputs to judge:** the files the commands return, such as the report and
-  the priorities. Internal files such as chapter audits aren't judged.
-- **Startups** from `startups.txt`, and **runs** per version: 3 unless the
-  developer chooses otherwise.
-- **Cost:** after the first run of each version, estimate the cost of all runs
-  from the run's log or the provider's usage page, and ask the developer before
-  continuing.
+- **Outputs:** the files the commands return, and for each version where its
+  output has the scored parts and the decision part of the task brief.
+- **Startups** (at least two) and **runs**: two per version; a third only
+  where the result needs it (see [Result](#7-result)).
+- **Reused runs** from an earlier benchmark, if any (see [Reuse](#8-reuse)).
+- **Usage:** the estimate of each step, and later the measured usage.
+- **Cost of the versions:** after the first run of each version, estimate the
+  cost of all runs from the run's log or the provider's usage page, and ask the
+  developer before continuing.
 
-## 4. Running the versions
+## 5. Running the versions
 
 ### One worktree per version
 
@@ -277,82 +366,108 @@ Further rules:
 - Record each run's exit status and runtime and, if the log shows them, its
   tokens or cost. Repeat a failed run once; if it fails again, report it.
 
-## 5. Blind evaluation
+## 6. Scoring
 
-### Packs
+### Anonymous outputs
 
-- For each startup, pair run 1 of `a` with run 1 of `b`, run 2 with run 2, and
-  so on.
-- Decide at random for each pair which version becomes X and which Y, for
-  example with `python3 -c 'import random; print(random.choice("ab"))'`. Write
-  the assignment into `key.md`.
-- Copy the outputs to judge into `packs/<slug>/pair-<i>/X/` and `Y/`. Give the
-  files in X and Y the same names, and replace only what names the version,
-  such as a model or engine name, with a neutral word. Leave the content as it
-  is.
+For each run of each startup, draw a random ID, for example with
+`python3 -c 'import secrets; print(secrets.token_hex(3))'`. Copy the run's
+outputs to `outputs/<id>/` and replace only what names the version, such as a
+model or engine name in file names or metadata, with a neutral word. Give the
+outputs of all versions the same file names. Write the ID with its version,
+run and startup into `key.md`.
 
-### The judge
+### Check of the scorer
 
-The judge works in a fresh context that hasn't seen the runs, for example a
-sub-agent of the coding agent or a new session. It gets the task brief, the
-ground truth, read access to the startup's files and one pack. It never reads
-`key.md`, `runs/`, the worktrees or the implementation.
+Once per task, before the first scoring, check that the cheaper model scores
+like the strong one. Check again when the cheaper model, the scoring
+instructions or the rules of the ground truth's points change.
 
-The judge:
+1. Choose two outputs of different versions.
+2. The strong model and the cheaper model each score both, and the cheaper
+   model scores one of them a second time, each in a fresh sub-agent.
+3. Compare their results for the high- and medium-importance points.
+4. If the cheaper model agrees with the strong model and with itself on at
+   least 9 in 10 of these points, it scores all other outputs. Otherwise,
+   sharpen the rules of the points where they disagree, with the developer,
+   and check again. If they still disagree, the strong model scores, after a
+   new estimate.
+5. Write the result to `ground-truth/<task>/scorer-check.md`. The strong
+   model's scores of the two outputs are their scores.
 
-- judges content, not wording; a longer output isn't better for being longer;
-- checks claims in the startup's files when the ground truth doesn't settle
-  them;
-- doesn't let the order of X and Y influence it.
+### Scoring each output
 
-### Evaluation of one pair
+One fresh sub-agent scores each output, following
+[references/scoring.md](references/scoring.md), and writes `scores/<id>.md`.
+Give it the paths of the task brief, the ground truth, `checked-claims.md`,
+`outputs/<id>/`, the startup's files and converted text, and say which parts
+of the output are the scored parts. It never reads `key.md`, `runs/`, other
+outputs or scores, the worktrees or the implementation.
 
-The judge writes `evaluations/<slug>-pair-<i>.md` with these sections:
+Score the outputs of one startup one after the other, so each scorer finds the
+claims that the ones before it checked.
 
-1. **Part by part:** for each finding and priority of the ground truth, one
-   row with:
-   - how X and Y cover it: *matches*, *partly*, *missed* or *contradicts*;
-   - which comes closer: X, Y or equal;
-   - where in the outputs this is.
-2. **Claims not in the ground truth:** the important ones, each checked in the
-   startup's files and rated *correct addition* (a possible gap in the ground
-   truth), *unsupported* or *wrong*.
-3. **Criteria:** for X and Y each a score from 1 to 5 for how close the output
-   comes to the ground truth, which is closer, and why:
-   - **Coverage:** the findings it covers, weighted by importance;
-   - **Accuracy and grounding:** no wrong facts, wrong citations or invented
-     figures, and uncertainty where the evidence is unclear;
-   - **Judgement and prioritisation:** the same issues on top, with the same
-     severity and conclusions;
-   - **Specificity and usefulness:** as concrete and specific to the company as
-     the ground truth, readable and without padding.
+### Side-by-side read
 
-   Scores: 5 as good as the ground truth; 4 small differences that wouldn't
-   change the decision; 3 some important points missed or wrong; 2 many
-   important points missed or wrong; 1 far from the ground truth.
-4. **Overall:** X closer, Y closer or equal, with the three differences that
-   decide it, by finding ID.
+1. For each startup, pair run 1 of `a` with run 1 of `b`, run 2 with run 2,
+   and so on.
+2. Decide at random for each pair which version becomes X and which Y, for
+   example with `python3 -c 'import random; print(random.choice("ab"))'`, and
+   write it into `key.md`.
+3. Copy only the decision parts into `side-by-side/<slug>-pair-<i>/X/` and
+   `Y/`, anonymous as above.
+4. One fresh sub-agent with the strong model reads the pairs of one startup,
+   following [references/side-by-side.md](references/side-by-side.md), and
+   writes `side-by-side/<slug>-pair-<i>.md` for each.
 
-## 6. Result
+## 7. Result
 
-Unblind the evaluations with `key.md` and write `result.md`:
+Add up the scores with a simple script and unblind them with `key.md`.
 
-- **For each startup:**
-  - pairs where `a` was closer, `b` was closer, or they were equal;
-  - each version's mean score per criterion;
-  - each version's consistency: the share of ground-truth findings rated the
-    same in all of its runs, and whether its top priorities name the same
-    findings. Different judges per pair add some variation of their own.
-- **Over all startups:** the same numbers, added up.
-- **Verdict:** a version is better if it was closer in at least two thirds of
-  the pairs that weren't equal and its mean accuracy score isn't lower.
-  Otherwise the result is "no clear difference". Say whether the difference
-  between the versions is larger than the differences between runs of the
-  same version.
-- **Limitations:** unreviewed ground truths, invalid or failed runs, and that
-  five startups are a small sample.
-- **Cost and runtime** of each version.
+For each output, from its score file. Points weigh 3 (high), 2 (medium) or 1
+(low) and count fully when found and half when partly found:
+
+- **Coverage:** the weight of the points found in the scored parts, divided by
+  the weight of all points.
+- **Coverage of the whole output:** the same, also counting points found only
+  in the rest of the output.
+- **Focus:** the share of statements in the scored parts that match a high- or
+  medium-importance point or a correct checked claim of high or medium
+  importance. A longer output isn't better for being longer.
+- **Errors:** statements that contradict a point or repeat a trap, and claims
+  checked as wrong or unsupported.
+
+Write `result.md`:
+
+- **For each startup and version:** coverage of each run, mean focus and
+  errors, the pairs the side-by-side read preferred, and consistency: the
+  share of points with the same result in all runs.
+- **Verdict:** version `b` is better than `a` if:
+  1. on every startup, every run of `b` has a higher coverage than every run
+     of `a`;
+  2. the outputs of `b` have no more errors in total than those of `a`;
+  3. the side-by-side read doesn't prefer `a` in more pairs than `b`.
+
+  The same applies the other way round. Otherwise the result is "no clear
+  difference". With two startups and two runs per version, condition 1 holds
+  by chance about once in 36 times. If it fails on only one startup, a third
+  run of both versions there can decide it.
+- **Limitations:** unreviewed ground truths, invalid or failed runs, reused
+  runs and their date, and the small number of startups.
+- **Cost and runtime** of each version, and the usage of each step.
 
 For a pull request, an issue or `docs/reviews/`, write a summary with
-"Startup 1" to "Startup 5", counts and scores only. Follow the
+"Startup 1", "Startup 2" and so on, counts and scores only. Follow the
 [confidentiality rules](#confidentiality).
+
+## 8. Reuse
+
+- **Notes:** as long as the startup's files match `inventory.txt`.
+- **Ground truth and checked claims:** as long as their notes are valid.
+- **Scores of a version's runs,** in a later benchmark: if the version has the
+  same git ref, configuration and model, and the ground truth, the scorer model
+  and the scoring instructions are unchanged. If only the ground truth
+  changed, score the stored outputs again. Prefer new runs of both versions
+  when the stored ones are older than about a month, because a provider can
+  change a model behind the same name.
+- **Side-by-side reads** compare two versions, so each benchmark makes its own.

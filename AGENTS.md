@@ -92,8 +92,9 @@ compatibility risks.
 
 ### Compare two versions
 
-To show whether a change makes a skill's output better or worse, for example
-two versions of the due diligence, follow
+To show whether a change makes a skill's output better or worse, for any task,
+for example two versions of the due diligence or of a valuation, follow
 [comparison_benchmarks](skills/comparison_benchmarks/SKILL.md). The coding
-agent writes the ground truth and judges the outputs itself, from startups
-that the developer keeps locally.
+agent writes the ground truth and scores the outputs itself, from startups
+that the developer keeps locally, within a usage budget the developer agrees
+to.
