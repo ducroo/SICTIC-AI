@@ -1,0 +1,28 @@
+{
+  "publicIdentifier": "hans-koenigsmann-2a141b5",
+  "fullName": "Hans Koenigsmann",
+  "headline": "Early avionics and launch engineer at SpaceX",
+  "experiences": [
+    {
+      "companyName": "SpaceX",
+      "title": "Vice President of Avionics",
+      "startDate": {
+        "year": 2002
+      },
+      "description": "Established the avionics function during the company's early years."
+    },
+    {
+      "companyName": "SpaceX",
+      "title": "Falcon 1 Launch Chief Engineer",
+      "startDate": {
+        "year": 2008
+      },
+      "description": "Served as Launch Chief Engineer starting with Falcon 1 Flight 3."
+    }
+  ],
+  "sources": [
+    "https://www.linkedin.com/in/hans-koenigsmann-2a141b5/",
+    "https://podcasts.apple.com/cm/podcast/the-real-price-of-moving-fast-in-aerospace/id1493809964?i=1000761268874",
+    "https://www.nasa.gov/wp-content/uploads/2025/06/koenigsmannh-1-15-13.pdf#page=4"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "publicIdentifier": "tim-buzza-b3093a9",
+  "fullName": "Tim Buzza",
+  "headline": "Early test and launch operations leader at SpaceX",
+  "experiences": [
+    {
+      "companyName": "SpaceX",
+      "title": "Test and launch operations lead",
+      "startDate": {
+        "year": 2002,
+        "month": 8
+      },
+      "description": "Joined to lead testing and later took responsibility for early launch-site work, including at Kwajalein."
+    }
+  ],
+  "sources": [
+    "https://www.linkedin.com/in/tim-buzza-b3093a9/",
+    "https://www.nasa.gov/wp-content/uploads/2025/06/buzzat-1-15-13.pdf#page=2"
+  ]
+}
