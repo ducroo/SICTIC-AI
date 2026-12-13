@@ -20,6 +20,28 @@ dossier evidence.
 
 [Try the SpaceX demo](#try-the-spacex-demo) · [Install](#install-with-your-ai-agent) · [Configure](#configuration-paths) · [Browse skills](#user-facing-skills) · [Find your data](#where-is-my-data)
 
+## Built from real angel-investing workflows
+
+SICTIC is Switzerland's largest and most active angel investor network. It
+brings together more than 500 investors, has hosted more than 1,000 startup
+pitches, and its investor community has helped fund more than 300 Swiss
+technology startups ([sictic.ch](https://www.sictic.ch)). SICTIC-AI turns that
+practical experience into an open-source toolkit that is free to use and
+contribute to.
+
+It helps:
+
+- **Startups:** Review funding materials before approaching investors.
+- **Business angels:** Accelerate common due-diligence assessments.
+- **Angel investor networks:** Support member engagement, startup selection,
+  due diligence, and portfolio monitoring.
+- **Contributors:** Improve how AI supports early-stage funding by extending
+  shared, reviewable workflows.
+
+Recent releases also add hybrid semantic and keyword retrieval, table-aware
+spreadsheet ingestion, safer Qdrant lifecycle management, and dependency-aware
+bulk refreshes.
+
 ## Try the SpaceX demo
 
 It's August 2008. SpaceX has made three attempts to reach orbit with Falcon 1.
@@ -50,28 +72,6 @@ conda run -n sictic-env python -m skills.harness /dataset_chat spacex-demo \
 Look for an answer that distinguishes the three unsuccessful orbital attempts
 from NASA's milestone-based agreement for Falcon 9 and Dragon. Try a follow-up
 about who led early propulsion, avionics, and launch operations.
-
-## Built from real angel-investing workflows
-
-SICTIC is Switzerland's largest and most active angel investor network. It
-brings together more than 500 investors, has hosted more than 1,000 startup
-pitches, and its investor community has helped fund more than 300 Swiss
-technology startups ([sictic.ch](https://www.sictic.ch)). SICTIC-AI turns that
-practical experience into an open-source toolkit that is free to use and
-contribute to.
-
-It helps:
-
-- **Startups:** Review funding materials before approaching investors.
-- **Business angels:** Accelerate common due-diligence assessments.
-- **Angel investor networks:** Support member engagement, startup selection,
-  due diligence, and portfolio monitoring.
-- **Contributors:** Improve how AI supports early-stage funding by extending
-  shared, reviewable workflows.
-
-Recent releases also add hybrid semantic and keyword retrieval, table-aware
-spreadsheet ingestion, safer Qdrant lifecycle management, and dependency-aware
-bulk refreshes.
 
 ## Install with your AI agent
 
