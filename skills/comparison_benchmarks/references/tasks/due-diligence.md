@@ -87,6 +87,12 @@ would resolve it.
 The priorities and the summary of the most important findings. The detailed
 checks and tables are only searched.
 
+## Next steps
+
+The statements that tell the deal lead what to do: a question for the
+founders, a document to request, a check to make, or a condition for the
+investment, including what would resolve each priority.
+
 ## Further sections of the ground truth
 
 - **Overall assessment:** one short paragraph: what kind of company it is and

@@ -7,7 +7,8 @@ description: Compare two versions of a skill's output for any task, for example 
 
 A benchmark shows which of two versions of a skill comes closer to a ground
 truth. A version is one state of the code and configuration, for example
-`main` and a branch, or the same code with a different setting. The benchmark
+`main` and a branch, the same code with a different setting, or one of two
+skills with different names in the same checkout. The benchmark
 works the same way for every task, such as a due diligence or a valuation;
 only the task brief is specific to a task.
 
@@ -39,6 +40,9 @@ later benchmark only runs the versions and scores their outputs.
 - **Decision part:** the short part of an output that a reader uses for the
   decision, for example the priorities. The decision parts of both versions
   are compared side by side.
+- **Next step:** a statement in the scored parts that tells the reader to act,
+  for example a question for the founders. The task brief says which
+  statements are next steps.
 - **Strong model:** the strongest model the coding agent offers. **Cheaper
   model:** a cheaper model of the same coding agent, for example Sonnet in
   Claude Code when the strong model is Opus.
@@ -148,7 +152,7 @@ All paths are relative to `$LOCAL_STORAGE_PATH/benchmarks/`:
 | `ground-truth/<task>/scorer-check.md` | The check of the scorer for this task. |
 | `<date>-<task>-<name>/` | One benchmark, for example `2026-12-14-due-diligence-agent-vs-pipeline/`. |
 | ↳ `plan.md` | Versions, commands, scored parts, startups, runs, usage and status. |
-| ↳ `worktrees/<label>/` | One git worktree per version, removed at the end. |
+| ↳ `worktrees/<label>/` | The git worktree of a version, if it needs one; removed at the end. |
 | ↳ `backup/<slug>/insights/` | The startup's `insights/` folder before the benchmark. |
 | ↳ `baseline/<slug>/insights/` | The same without the benchmarked outputs; every run starts from it. |
 | ↳ `runs/<label>/<n>/<slug>/` | What run `<n>` of a version wrote, and its log. |
@@ -172,6 +176,7 @@ these sections:
 - **Decision part** and **scored parts:** described by their content, for
   example "the priorities", not by a file name or heading of one
   implementation; `plan.md` names where each version's output has them;
+- **Next steps:** which statements of the scored parts tell the reader to act;
 - further sections the ground truth should contain, for example the questions
   for the founders.
 
@@ -186,6 +191,11 @@ Existing briefs:
 For another task, first write a brief with the developer, in the same form.
 Base it on the purpose of the task, not on the prompts or configuration of the
 skill. A brief contains no startup data.
+
+A brief describes the task, not a skill, so it changes only when the purpose
+of the task changes, not with each change of a skill. Each ground truth
+records the commit of its brief and is reused only while the brief is
+unchanged (see [Reuse](#8-reuse)).
 
 ## 2. Notes
 
@@ -273,6 +283,9 @@ strong model writes it, following
 [references/ground-truth.md](references/ground-truth.md). Measure the usage of
 the first startup before writing the next.
 
+Commit a new or changed task brief first, and give the writer its commit,
+from `git log -1 --format=%h -- skills/comparison_benchmarks/references/tasks/<task>.md`.
+
 The ground truth must not depend on SICTIC-AI's implementation. Its writer
 doesn't read `config/`, `lib/`, other skills, any `insights/` folder or the
 outputs of earlier benchmarks, and doesn't run any skill or the harness.
@@ -290,8 +303,12 @@ without new runs.
 
 Write `plan.md` and have the developer confirm it:
 
-- **Versions:** for each one, a short label (`a`, `b`), the git ref, any local
+- **Versions:** for each one, a short label (`a`, `b`), its skill, where it
+  runs (the current checkout, or a worktree of a git ref), any local
   configuration change and what it stands for.
+- **Task brief:** the developer confirms that the brief still describes the
+  purpose of the benchmarked skills. If it doesn't, change the brief first and
+  write the task's ground truths again.
 - **Commands** that produce the output, for example `/dd_checks` and then
   `/dd_priorities`.
 - **Outputs:** the files the commands return, and for each version where its
@@ -306,10 +323,23 @@ Write `plan.md` and have the developer confirm it:
 
 ## 5. Running the versions
 
-### One worktree per version
+### Where each version runs
 
-Each version runs from its own git worktree, so both stay unchanged during the
-benchmark. From the repository root, with `$BENCH` set to the benchmark folder:
+- **Both versions in the current checkout,** as two skills with different
+  names, for example `application_feedback` and
+  `application_feedback_agentic`: run both from the repository root, and don't
+  change the checkout during the benchmark. A skill that reads the output of a
+  benchmarked skill, for example `dd_priorities` reading `dd_checks`, reads
+  only the output of that one name; if the commands include such a skill, each
+  version needs its own. The checkout keeps its `DEALUM_API_KEY`, so a command
+  that imports from Dealum can change the startup's files; the check after all
+  runs shows it.
+- **Otherwise,** for example to compare a branch with `main`, a change in
+  shared code, or the same skill with a different setting: run each version
+  from its own git worktree, so both stay unchanged during the benchmark.
+
+To make a worktree, from the repository root, with `$BENCH` set to the
+benchmark folder:
 
 ```bash
 git worktree add --detach "$BENCH/worktrees/a" <git-ref-of-version-a>
@@ -349,8 +379,9 @@ folders, so create each target folder with `mkdir -p` first.
    ones.
 3. Before each run, reset `$INSIGHTS` to the baseline:
    `rsync -a --delete "$BENCH/baseline/<slug>/insights/" "$INSIGHTS/"`.
-4. Run the commands from the version's worktree and save their output as
-   `run.log` in the run folder `$BENCH/runs/<label>/<n>/<slug>/`:
+4. Run the commands from where the version runs and save their output as
+   `run.log` in the run folder `$BENCH/runs/<label>/<n>/<slug>/`, for example
+   from a worktree:
 
 ```bash
 cd "$BENCH/worktrees/a"
@@ -362,7 +393,7 @@ conda run -n sictic-env --no-capture-output python -m skills.harness '/dd_checks
 6. After all runs, restore the backup with
    `rsync -a --delete "$BENCH/backup/<slug>/insights/" "$INSIGHTS/"` and check
    the startup's files against `inventory.txt`. If they changed, that startup's
-   runs aren't valid. Then remove the worktrees with
+   runs aren't valid. Then remove any worktrees with
    `git worktree remove --force "$BENCH/worktrees/<label>"`.
 
 Further rules:
@@ -381,9 +412,9 @@ Further rules:
 For each run of each startup, draw a random ID, for example with
 `python3 -c 'import secrets; print(secrets.token_hex(3))'`. Copy the run's
 outputs to `outputs/<id>/` and replace only what names the version, such as a
-model or engine name in file names or metadata, with a neutral word. Give the
-outputs of all versions the same file names. Write the ID with its version,
-run and startup into `key.md`.
+model, engine or skill name in file names or metadata, with a neutral word.
+Give the outputs of all versions the same file names. Write the ID with its
+version, run and startup into `key.md`.
 
 ### Check of the scorer
 
@@ -394,10 +425,13 @@ instructions or the rules of the ground truth's points change.
 1. Choose two outputs of different versions.
 2. The strong model and the cheaper model each score both, and the cheaper
    model scores one of them a second time, each in a fresh sub-agent.
-3. Compare their results for the high- and medium-importance points.
+3. Compare their results for the high- and medium-importance points, and the
+   actionability they give each output.
 4. If the cheaper model agrees with the strong model and with itself on at
-   least 9 in 10 of these points, it scores all other outputs. Otherwise,
-   sharpen the rules of the points where they disagree, with the developer,
+   least 9 in 10 of these points, and its actionability differs by at most
+   0.1 from the strong model's and from its own second score, it scores all
+   other outputs. Otherwise, sharpen the rules of
+   the points or of the next steps where they disagree, with the developer,
    and check again. If they still disagree, the strong model scores, after a
    new estimate.
 5. Write the result to `ground-truth/<task>/scorer-check.md`. The strong
@@ -442,19 +476,25 @@ For each output, from its score file. Points weigh 3 (high), 2 (medium) or 1
 - **Focus:** the share of statements in the scored parts that match a high- or
   medium-importance point or a correct checked claim of high or medium
   importance. A longer output isn't better for being longer.
+- **Actionability:** the share of next steps in the scored parts that are
+  concrete, together with their number. It is measured separately from
+  coverage: an output can find the right points and still leave the reader
+  with vague next steps.
 - **Errors:** statements that contradict a point or repeat a trap, and claims
   checked as wrong or unsupported.
 
 Write `result.md`:
 
-- **For each startup and version:** coverage of each run, mean focus and
-  errors, the pairs the side-by-side read preferred, and consistency: the
-  share of points with the same result in all runs.
+- **For each startup and version:** coverage of each run, mean focus,
+  actionability and errors, the pairs the side-by-side read preferred overall
+  and for the next steps, and consistency: the share of points with the same
+  result in all runs.
 - **Verdict:** version `b` is better than `a` if:
   1. on every startup, every run of `b` has a higher coverage than every run
      of `a`;
   2. the outputs of `b` have no more errors in total than those of `a`;
-  3. the side-by-side read doesn't prefer `a` in more pairs than `b`.
+  3. the side-by-side read doesn't prefer `a` in more pairs than `b`, neither
+     overall nor for the next steps.
 
   The same applies the other way round. Otherwise the result is "no clear
   difference". With two startups and two runs per version, condition 1 holds
@@ -471,7 +511,12 @@ For a pull request, an issue or `docs/reviews/`, write a summary with
 ## 8. Reuse
 
 - **Notes:** as long as the startup's files match `inventory.txt`.
-- **Ground truth and checked claims:** as long as their notes are valid.
+- **Ground truth and checked claims:** as long as their notes are valid and
+  the task brief hasn't changed since the commit in the ground truth's front
+  matter, which
+  `git diff --quiet <commit> HEAD -- skills/comparison_benchmarks/references/tasks/<task>.md`
+  shows. After a change that doesn't affect the ground truth, for example in
+  wording, the developer may set its `brief` to the new commit.
 - **Scores of a version's runs,** in a later benchmark: if the version has the
   same git ref, configuration and model, and the ground truth, the scorer model
   and the scoring instructions are unchanged. If only the ground truth

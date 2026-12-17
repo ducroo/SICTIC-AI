@@ -27,6 +27,12 @@ decision part, points and traps. Decide which decision part is better:
 - more useful to the reader: concrete and specific to the company, clear,
   without padding.
 
+Then decide separately whose next steps the reader would rather act on. Next
+steps are the statements the task brief names as such, for example the
+questions for the founders. Better next steps are concrete and specific to
+this startup, aim at the issues that matter by the ground truth, and are
+feasible for the reader.
+
 Judge the content, not the wording or the length. The order of X and Y doesn't
 matter.
 
@@ -41,9 +47,15 @@ Better: X, Y or equal
 Reasons:
 
 1. … (point IDs)
+
+Better next steps: X, Y or equal
+
+Reasons:
+
+1. …
 ```
 
-Give up to three reasons, the ones that decide it, each with the point IDs it
-concerns.
+Give up to three reasons for each, the ones that decide it, with the point IDs
+they concern.
 
-Then return a short report of up to 80 words: the result of each pair.
+Then return a short report of up to 80 words: the results of each pair.

@@ -80,3 +80,7 @@ before sending.
 The recipient lists, the notices and the email text. Other parts, such as
 tables that match contacts to members, or a ranking of experts, are only
 searched.
+
+## Next steps
+
+The notices: what a person must check or complete before sending.

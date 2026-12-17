@@ -81,6 +81,11 @@ the startup.
 The proposed action, the concerns and the reply to the startup, if there is
 one. Other parts, such as a complete checklist, are only searched.
 
+## Next steps
+
+The proposed action, and each request in the reply to the startup: what to
+send or clarify.
+
 ## Further sections of the ground truth
 
 - **Reply to the startup:** when the expert sends concerns, a short, polite

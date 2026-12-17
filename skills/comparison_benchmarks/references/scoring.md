@@ -38,6 +38,14 @@ The coordinator gives you the paths of:
    - `T<n>`: it repeats a trap;
    - `C<n>`: it matches a claim already in `checked-claims.md`;
    - `new`: none of these.
+
+   If the statement is a next step by the task brief, mark it in the column
+   "Next step", and leave the column empty for other statements:
+   - `concrete`: it says exactly what to do, ask or request, about which
+     document, figure or fact of this startup, so the reader can act on it
+     without working out what is meant;
+   - `vague`: generic advice that could stand in any output, for example
+     "verify the financials", or it doesn't say what to do.
 2. **Points not found.** For each high-importance point that no statement
    found or partly found, search the rest of the output for its key words and
    figures. Its result is `rest found` or `rest partly`, with where, or
@@ -68,9 +76,10 @@ scorer: <your model and reasoning setting>
 
 ## Statements
 
-| Row | Where | Statement | Result |
-|---|---|---|---|
-| S1 | priorities, 1 | … | P3 found |
+| Row | Where | Statement | Result | Next step |
+|---|---|---|---|---|
+| S1 | priorities, 1 | … | P3 found | |
+| S2 | priorities, 1 | … | P3 partly | concrete |
 
 ## Points
 
@@ -86,4 +95,5 @@ best result: `found`, `partly`, `rest found`, `rest partly` or `missed`. A
 point that a statement contradicts and none found is `contradicts`.
 
 Then return a short report of up to 100 words: the points found, partly found
-and missed by importance, and the number of new claims checked.
+and missed by importance, the number of concrete and vague next steps, and
+the number of new claims checked.

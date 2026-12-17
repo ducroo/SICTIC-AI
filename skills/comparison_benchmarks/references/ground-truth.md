@@ -9,8 +9,8 @@ and the output can decide.
 
 The coordinator gives you the paths of:
 
-- the task brief: work as the expert it describes, and follow its inputs,
-  points, importance, decision part and further sections;
+- the task brief and its commit: work as the expert it describes, and follow
+  its inputs, points, importance, decision part and further sections;
 - the startup's notes folder: `notes.md`, made by several readers from the
   converted text and, where needed, the originals; `inventory.txt` and
   `files.txt`;
@@ -60,6 +60,7 @@ Front matter:
 ```yaml
 ---
 task: <task>
+brief: <the commit of the task brief>
 startup: <slug>
 written_on: <date>
 changed_on:
