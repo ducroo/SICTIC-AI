@@ -30,12 +30,17 @@ The coordinator gives you the paths of:
 1. **Statements of the scored parts.** Go through the scored parts statement
    by statement: one bullet, table row or sentence that says one thing. Write
    one row for each, with where it is, a summary of up to 15 words and its
-   result:
+   result. When the scored parts say the same thing more than once, for
+   example a concern in a summary and again in a reply, it is one statement:
+   write one row with all the places. The result is one or more of:
    - `P<n> found` or `P<n> partly`, by the point's rules; one statement can
      match several points;
    - `P<n> contradicts`: it says the opposite of the point or gets its key fact
      wrong;
-   - `T<n>`: it repeats a trap;
+   - `T<n>`: it states the trap's wrong fact, or relies on it, for example
+     as a reason for the proposed action or in a request that assumes it,
+     such as asking to fix a contradiction that the trap says isn't there. A
+     request to clarify or confirm something is not a trap;
    - `C<n>`: it matches a claim already in `checked-claims.md`;
    - `new`: none of these.
 2. **Next steps.** For each point that a statement found or partly found and
@@ -48,7 +53,9 @@ The coordinator gives you the paths of:
      "verify the financials";
    - `missing`: the output raises the point but doesn't say what to do.
 
-   Other points get `–`.
+   Judge only the next step as written. Whether the output has the point's key
+   fact is already in `found` or `partly`: a next step of a partly found point
+   can be concrete. Other points get `–`.
 3. **Points not found.** For each high-importance point that no statement
    found or partly found, search the rest of the output for its key words and
    figures. Its result is `rest found` or `rest partly`, with where, or

@@ -426,8 +426,9 @@ instructions or the rules of the ground truth's points change.
 1. Choose two outputs of different versions.
 2. The strong model and the cheaper model each score both, and the cheaper
    model scores one of them a second time, each in a fresh sub-agent.
-3. Compare their results for the high- and medium-importance points, and
-   their marks of the next steps of these points.
+3. Compare their results for the high- and medium-importance points, their
+   marks of the next steps of these points, and the errors they find. Where
+   they find different errors, sharpen the traps or the rules.
 4. If the cheaper model agrees with the strong model and with itself on at
    least 9 in 10 of these points and of these next steps, it scores all other
    outputs. Otherwise, sharpen the rules of the points or of the next steps
@@ -482,8 +483,10 @@ For each output, from its score file. Points weigh 3 (high), 2 (medium) or 1
   measured separately from coverage: an output can find the right points and
   still not tell the reader what to do about them. Points the output missed
   count only in coverage. Without such points, write "–".
-- **Errors:** statements that contradict a point or repeat a trap, and claims
-  checked as wrong or unsupported.
+- **Errors:** the points the output contradicts, the traps it repeats and the
+  claims checked as wrong or unsupported, each counted once per output, so
+  that repeating an error, or splitting the text differently, doesn't change
+  the count.
 
 Write `result.md`:
 
