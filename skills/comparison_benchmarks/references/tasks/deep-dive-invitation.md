@@ -83,4 +83,7 @@ searched.
 
 ## Next steps
 
-The notices: what a person must check or complete before sending.
+Notices need a next step: what exactly a person must check or complete before
+sending, for example which address to confirm and where. Recipients,
+exclusions and content need none, because the recipient lists and the email
+are the result itself.

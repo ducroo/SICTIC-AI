@@ -89,9 +89,10 @@ checks and tables are only searched.
 
 ## Next steps
 
-The statements that tell the deal lead what to do: a question for the
-founders, a document to request, a check to make, or a condition for the
-investment, including what would resolve each priority.
+Concerns, open questions and gaps need a next step: what the deal lead should
+do about them, for example a question for the founders, a document to
+request, a check to make, or a condition for the investment. For a priority,
+it is what would resolve it. Strengths need none.
 
 ## Further sections of the ground truth
 

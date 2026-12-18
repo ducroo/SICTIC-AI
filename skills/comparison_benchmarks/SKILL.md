@@ -40,9 +40,9 @@ later benchmark only runs the versions and scores their outputs.
 - **Decision part:** the short part of an output that a reader uses for the
   decision, for example the priorities. The decision parts of both versions
   are compared side by side.
-- **Next step:** a statement in the scored parts that tells the reader to act,
-  for example a question for the founders. The task brief says which
-  statements are next steps.
+- **Next step:** what an output tells the reader to do about a point, for
+  example a question for the founders. The task brief says which types of
+  points need one.
 - **Strong model:** the strongest model the coding agent offers. **Cheaper
   model:** a cheaper model of the same coding agent, for example Sonnet in
   Claude Code when the strong model is Opus.
@@ -176,7 +176,8 @@ these sections:
 - **Decision part** and **scored parts:** described by their content, for
   example "the priorities", not by a file name or heading of one
   implementation; `plan.md` names where each version's output has them;
-- **Next steps:** which statements of the scored parts tell the reader to act;
+- **Next steps:** which types of points need a next step, and what a next step
+  is for this task;
 - further sections the ground truth should contain, for example the questions
   for the founders.
 
@@ -425,14 +426,12 @@ instructions or the rules of the ground truth's points change.
 1. Choose two outputs of different versions.
 2. The strong model and the cheaper model each score both, and the cheaper
    model scores one of them a second time, each in a fresh sub-agent.
-3. Compare their results for the high- and medium-importance points, and the
-   actionability they give each output.
+3. Compare their results for the high- and medium-importance points, and
+   their marks of the next steps of these points.
 4. If the cheaper model agrees with the strong model and with itself on at
-   least 9 in 10 of these points, and its actionability differs by at most
-   0.1 from the strong model's and from its own second score, it scores all
-   other outputs. Otherwise, sharpen the rules of
-   the points or of the next steps where they disagree, with the developer,
-   and check again. If they still disagree, the strong model scores, after a
+   least 9 in 10 of these points and of these next steps, it scores all other
+   outputs. Otherwise, sharpen the rules of the points or of the next steps
+   where they disagree, with the developer, and check again. If they still disagree, the strong model scores, after a
    new estimate.
 5. Write the result to `ground-truth/<task>/scorer-check.md`. The strong
    model's scores of the two outputs are their scores.
@@ -476,10 +475,13 @@ For each output, from its score file. Points weigh 3 (high), 2 (medium) or 1
 - **Focus:** the share of statements in the scored parts that match a high- or
   medium-importance point or a correct checked claim of high or medium
   importance. A longer output isn't better for being longer.
-- **Actionability:** the share of next steps in the scored parts that are
-  concrete, together with their number. It is measured separately from
-  coverage: an output can find the right points and still leave the reader
-  with vague next steps.
+- **Actionability:** of the points that need a next step and that the output
+  found or partly found in the scored parts, the weight of those with a
+  concrete next step, divided by the weight of all of them. Vague and missing
+  next steps count zero, so leaving next steps out doesn't raise it. It is
+  measured separately from coverage: an output can find the right points and
+  still not tell the reader what to do about them. Points the output missed
+  count only in coverage. Without such points, write "–".
 - **Errors:** statements that contradict a point or repeat a trap, and claims
   checked as wrong or unsupported.
 

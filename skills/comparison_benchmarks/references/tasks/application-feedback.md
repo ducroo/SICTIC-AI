@@ -83,8 +83,11 @@ one. Other parts, such as a complete checklist, are only searched.
 
 ## Next steps
 
-The proposed action, and each request in the reply to the startup: what to
-send or clarify.
+Every finding needs a next step: the request in the reply to the startup that
+says what to send or clarify, or the proposed action if it settles the
+finding, for example a rejection because of an eligibility concern. The
+proposed action is itself a next step: it is concrete when it names the step
+and its reason.
 
 ## Further sections of the ground truth
 

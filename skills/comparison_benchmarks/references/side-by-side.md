@@ -27,11 +27,12 @@ decision part, points and traps. Decide which decision part is better:
 - more useful to the reader: concrete and specific to the company, clear,
   without padding.
 
-Then decide separately whose next steps the reader would rather act on. Next
-steps are the statements the task brief names as such, for example the
-questions for the founders. Better next steps are concrete and specific to
-this startup, aim at the issues that matter by the ground truth, and are
-feasible for the reader.
+Then decide separately whose next steps the reader would rather act on. A next
+step is what the decision part tells the reader to do about an issue, for
+example a question for the founders; the task brief says which issues need
+one. Better next steps are concrete and specific to this startup, aim at the
+issues that matter by the ground truth, and are feasible for the reader. An
+issue that needs a next step and has none counts against the decision part.
 
 Judge the content, not the wording or the length. The order of X and Y doesn't
 matter.

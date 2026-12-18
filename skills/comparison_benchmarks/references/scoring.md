@@ -38,21 +38,24 @@ The coordinator gives you the paths of:
    - `T<n>`: it repeats a trap;
    - `C<n>`: it matches a claim already in `checked-claims.md`;
    - `new`: none of these.
-
-   If the statement is a next step by the task brief, mark it in the column
-   "Next step", and leave the column empty for other statements:
+2. **Next steps.** For each point that a statement found or partly found and
+   whose type needs a next step by the task brief, look in the scored parts
+   for what the output tells the reader to do about it, and mark it:
    - `concrete`: it says exactly what to do, ask or request, about which
      document, figure or fact of this startup, so the reader can act on it
      without working out what is meant;
    - `vague`: generic advice that could stand in any output, for example
-     "verify the financials", or it doesn't say what to do.
-2. **Points not found.** For each high-importance point that no statement
+     "verify the financials";
+   - `missing`: the output raises the point but doesn't say what to do.
+
+   Other points get `–`.
+3. **Points not found.** For each high-importance point that no statement
    found or partly found, search the rest of the output for its key words and
    figures. Its result is `rest found` or `rest partly`, with where, or
    `missed`. A medium- or low-importance point not found in the scored parts
    is `missed` without searching. Keep the search output short: print line
    numbers and the first 200 characters of each matching line.
-3. **New claims.** For each `new` statement that would have high or medium
+4. **New claims.** For each `new` statement that would have high or medium
    importance by the task brief, check it in the startup's files: search the
    converted text first, and open an original only when needed. Add it to
    `checked-claims.md` with the next ID, and replace `new` in your row by that
@@ -76,24 +79,25 @@ scorer: <your model and reasoning setting>
 
 ## Statements
 
-| Row | Where | Statement | Result | Next step |
-|---|---|---|---|---|
-| S1 | priorities, 1 | … | P3 found | |
-| S2 | priorities, 1 | … | P3 partly | concrete |
+| Row | Where | Statement | Result |
+|---|---|---|---|
+| S1 | priorities, 1 | … | P1 found |
 
 ## Points
 
-| Point | Importance | Result | Where |
-|---|---|---|---|
-| P1 | high | found | S1 |
-| P2 | medium | rest partly | chapter 3, table, row 4 |
-| P3 | low | missed | |
+| Point | Importance | Result | Where | Next step |
+|---|---|---|---|---|
+| P1 | high | found | S1 | concrete, S1 |
+| P2 | medium | rest partly | chapter 3, table, row 4 | – |
+| P3 | low | missed | | – |
 ```
 
 In the points table, each point of the ground truth has one row, with its
 best result: `found`, `partly`, `rest found`, `rest partly` or `missed`. A
-point that a statement contradicts and none found is `contradicts`.
+point that a statement contradicts and none found is `contradicts`. The
+column "Next step" has the mark from step 2 and, if there is one, the row of
+the next step.
 
 Then return a short report of up to 100 words: the points found, partly found
-and missed by importance, the number of concrete and vague next steps, and
-the number of new claims checked.
+and missed by importance, the next steps that are concrete, vague and
+missing, and the number of new claims checked.
