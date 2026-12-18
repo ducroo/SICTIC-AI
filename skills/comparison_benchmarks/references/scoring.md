@@ -66,7 +66,9 @@ The coordinator gives you the paths of:
    importance by the task brief, check it in the startup's files: search the
    converted text first, and open an original only when needed. Add it to
    `checked-claims.md` with the next ID, and replace `new` in your row by that
-   ID. A new low-importance statement stays `new`.
+   ID. A new low-importance statement stays `new`. A claim is a statement of
+   fact: a request to clarify or confirm something is not checked, unless it
+   assumes a fact; then write and check that fact as the claim.
 
 `checked-claims.md` has one table:
 
