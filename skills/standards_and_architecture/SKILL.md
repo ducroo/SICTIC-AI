@@ -561,7 +561,11 @@ through LiteLLM and the shared scheduler, counts its tokens against a run
 limit and is retried by the SDK on rate limits, timeouts and outages. Instead
 of `generate_*` correction loops, the agent's tools validate what it records,
 and the skill checks that the run is complete before saving. Disable SDK
-tracing. The DD agent in `dd_checks` is the first such workflow.
+tracing. Agents read a startup's documents through `DataRoom` in
+`lib.datasets.data_room`, optionally limited to one source folder, with the
+tools and the run with one follow-up from
+`lib.infrastructure.ai_text_generation.agent_tools`. The agents in `dd_checks`
+and `submission_ready` are such workflows.
 
 Use the generation APIs' schema validation and `Review` mechanism;
 reviewers are supported for both Markdown and JSON. Do not recreate

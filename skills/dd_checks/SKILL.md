@@ -87,7 +87,9 @@ through LiteLLM:
 
 The workflow instructions are `agent_instructions.md` and
 `agent_chapter_instructions.md`; the limits are under `agent` in
-`settings.json`. The tools only reach the startup's current parsed documents:
+`settings.json`. The tools only reach the startup's current parsed documents;
+the document tools are shared with
+[submission_ready](../submission_ready/SKILL.md) (`lib/datasets/data_room.py`):
 `list_documents` (with each document's first words), `read_document` (by
 page), `search_text` (text or regular expression, no Qdrant),
 `get_checklists`, `get_checklist`, `record_check`, `recorded_checks` and

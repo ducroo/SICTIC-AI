@@ -16,6 +16,28 @@ codes run at any stage, including an unknown stage. On success, return a flat
 for each startup. Canonical JSON audits remain internal; final Markdown artifacts
 are timestamped.
 
+## Engines
+
+`engine` in `config/submission_ready/settings.json` selects who screens an
+application:
+
+- `pipeline` (default): the checklist audit through batch audit, with
+  retrieval and one model call per check, and a separate model call for the
+  proposed action.
+- `agent`: an agent with the OpenAI Agents SDK reads the application,
+  assesses every check and proposes the action. Its tools reach only the
+  selected application's `dealum/YYYY-MM-DD/` folder, so the restriction to
+  the application is a source filter, not only an instruction. It is to
+  become the default once a comparison benchmark shows that it screens
+  better.
+
+Both engines use the same checklist, policy, schemas, allowed actions and
+business review, and save the same files: the audit as
+`batch_audit/submission_ready-<checklist>-<model>.json`, and the checklist
+report and the response of each run. So
+[application_feedback](../application_feedback/SKILL.md) works the same with
+both.
+
 ## Workflow and dependencies
 
 Automatic batches select only Application and Under review. Named requests
@@ -30,7 +52,7 @@ at both stages, it is followed by per-startup feedback drafting and reviewer del
 [application_feedback](../application_feedback/SKILL.md).
 
 Use `config/submission_ready/` for policy, questions, statuses and proposed actions.
-The prompt restricts evidence to the selected application's `dealum/YYYY-MM-DD/`
+In the pipeline, the prompt restricts evidence to the selected application's `dealum/YYYY-MM-DD/`
 folder, using its `createDate` through the importer's shared date helper. Other
 documents, including earlier applications, must not fill gaps or establish
 inconsistencies. The resolved folder participates in the audit's instruction
@@ -38,7 +60,7 @@ cache key. Retrieval itself searches
 the whole startup dataset. This is the accepted prompt-based restriction, not a
 source filter. Business attractiveness and jury assessment are outside the task.
 
-Run the checklist through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits),
+The pipeline runs the checklist through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits),
 render its table, and generate a schema-validated action allowed for the current
 stage. Missing or ambiguous evidence is Unclear; technical errors are failures.
 
@@ -66,9 +88,27 @@ concerns has at least one concern. Eight concerns is prompt guidance only;
 neither the schema nor the reviewer imposes a count limit.
 Rendering consumes the accepted result without repeating those checks.
 
+### Agent
+
+After synchronization, the agent's result is reused while the configuration,
+the stage, the application folder and the indexed dataset revision are
+unchanged; a stage change runs the agent again. Otherwise one agent runs with
+the configured model through LiteLLM, following `agent_instructions.md`, with
+the limits under `agent` in `settings.json`. Its tools are the shared document
+tools `list_documents`, `read_document` and `search_text` on the application's
+folder, and `get_checklist`, `record_check`, `recorded_checks` and
+`submit_proposed_action`. `record_check` validates each result against
+`audit_response_schema.json` and rejects unknown check numbers.
+`submit_proposed_action` needs every check recorded and validates the action
+against the stage's allowed actions and the business review of the pipeline.
+When the agent does not finish, it is asked once more; if checks or the action
+are still missing, the run raises and saves nothing.
+
 ## Side effects and failure behavior
 
-Import Dealum data, synchronize, call models and save artifacts. Do not send
+Import Dealum data, synchronize, call models and save artifacts. The agent
+sends the application's documents to the configured model provider; SDK
+tracing is disabled, and its model calls wait for the shared scheduler. Do not send
 messages or change Dealum stages; humans decide on the proposed action.
 [application_feedback](../application_feedback/SKILL.md) calls this skill
 for a startup and uses the returned response, so audit selection and freshness
@@ -97,6 +137,6 @@ The harness accepts multiple positional `startups` separated by spaces.
 
 ## References
 
-- [Implementation](submission_ready.py)
+- [Implementation](submission_ready.py), [agent](agent.py), [agent wiring](agent_runner.py)
 - [Policy and configuration](../../config/submission_ready/)
 - [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
