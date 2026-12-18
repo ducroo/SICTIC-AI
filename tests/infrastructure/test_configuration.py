@@ -1,4 +1,6 @@
 import json
+import os
+import time
 
 import pytest
 
@@ -45,10 +47,35 @@ def test_configuration_cache_uses_local_data_path(monkeypatch, tmp_path):
 
     config = load_repository_config("demo")
 
+    cache_file = _local_cache_paths()[1]
     assert config["prompt"] == "hello"
-    assert _local_cache_paths()[1] == local_data_root / "cache" / "config.json"
-    assert (local_data_root / "cache" / "config.json").is_file()
-    assert not (repo_root / "cache" / "config.json").exists()
+    assert cache_file.parent == local_data_root / "cache"
+    assert cache_file.is_file()
+    assert not (repo_root / "cache").exists()
+
+
+def test_configuration_cache_is_separate_for_each_checkout(monkeypatch, tmp_path):
+    """Two checkouts sharing one local data folder each load their own configuration."""
+    local_data_root = tmp_path / "local-data"
+    monkeypatch.setenv("LOCAL_DATA_PATH", str(local_data_root))
+    checkouts = {}
+    for engine in ("pipeline", "agent"):
+        repo_root = tmp_path / engine
+        config_dir = repo_root / "config" / "demo"
+        config_dir.mkdir(parents=True)
+        settings = config_dir / "settings.json"
+        settings.write_text(json.dumps({"engine": engine}), encoding="utf-8")
+        checkouts[engine] = repo_root
+    # The second checkout's files are older than the cache the first one writes.
+    one_day_ago = time.time() - 86_400
+    os.utime(checkouts["agent"] / "config" / "demo" / "settings.json", (one_day_ago, one_day_ago))
+
+    monkeypatch.setenv("REPO_PATH", str(checkouts["pipeline"]))
+    first = load_repository_config("demo", "settings", "engine")
+    monkeypatch.setenv("REPO_PATH", str(checkouts["agent"]))
+    second = load_repository_config("demo", "settings", "engine")
+
+    assert (first, second) == ("pipeline", "agent")
 
 
 def test_load_repository_config_parses_json_files(monkeypatch, tmp_path):

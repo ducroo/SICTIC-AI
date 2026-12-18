@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -80,9 +81,17 @@ def _local_data_root() -> Path:
 
 
 def _local_cache_paths() -> tuple[Path, Path]:
-    """Return the directory and file used for compiled configuration."""
+    """Return the directory and file used for compiled configuration.
+
+    Several checkouts, for example git worktrees, can share one local data
+    folder. Each gets its own file, named after its configuration folder, so
+    that none uses the configuration of another.
+    """
     cache_dir = _local_data_root() / "cache"
-    return cache_dir, cache_dir / "config.json"
+    source_id = hashlib.sha256(
+        str(_source_dir().resolve()).encode("utf-8")
+    ).hexdigest()[:12]
+    return cache_dir, cache_dir / f"config-{source_id}.json"
 
 
 def _configuration_error(message: str) -> InfrastructureError:

@@ -47,7 +47,8 @@ bulk refreshes.
 Read [AGENTS.md](AGENTS.md) for working procedures and the
 [standards skill](skills/standards_and_architecture/SKILL.md) for technical
 contracts. Each skill's `SKILL.md` describes its own workflow; prompts and
-assessment criteria live in `config/`.
+assessment criteria live in `config/`. To compare two versions of a skill's
+output, use the [comparison benchmarks](skills/comparison_benchmarks/SKILL.md).
 
 By establishing shared standards for
 early-stage investing, we aim to structurally strengthen the startup ecosystem
