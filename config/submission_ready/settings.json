@@ -1,5 +1,5 @@
 {
-  "engine": "pipeline",
+  "engine": "agent",
   "agent": {
     "max_turns": 80,
     "max_total_tokens": 3000000,

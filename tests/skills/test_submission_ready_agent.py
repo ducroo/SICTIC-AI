@@ -109,8 +109,8 @@ def record_all(review):
         assert review.record_check(number, json.dumps(valid_result())).startswith("Recorded")
 
 
-def test_the_pipeline_screens_until_the_benchmark_decides(mock_env):
-    assert submission_engine(load_repository_config("submission_ready")) == "pipeline"
+def test_the_agent_screens_by_default(mock_env):
+    assert submission_engine(load_repository_config("submission_ready")) == "agent"
     with pytest.raises(ValueError, match="must be one of agent, pipeline"):
         submission_engine({"settings": {"engine": "chat"}})
 

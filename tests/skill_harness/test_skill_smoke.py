@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from lib.datasets.paths import dataset_location_for_domain
+from lib.datasets.source import parsed_filepath
 from lib.insights import InsightFile
 from lib.people.model import Person
 from lib.storage import get_storage
@@ -277,6 +279,15 @@ async def test_submission_ready_writes_report_from_local_fixture(
     mocked_skill_boundaries,
 ):
     from skills.submission_ready.submission_ready import submission_ready
+
+    # The screening agent reads only the application's folder, named by its creation date.
+    location = dataset_location_for_domain("example-startup", "startups")
+    application_document = "dealum/2026-10-29/application.md"
+    get_storage().write_text(f"{location.raw_rel}/{application_document}", "# Application\n")
+    get_storage().write_text(
+        parsed_filepath(location.parsed_rel, application_document),
+        "# Application\n\nFixture application form.\n",
+    )
 
     result = await submission_ready("example-startup")
 

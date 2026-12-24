@@ -21,15 +21,18 @@ are timestamped.
 `engine` in `config/submission_ready/settings.json` selects who screens an
 application:
 
-- `pipeline` (default): the checklist audit through batch audit, with
-  retrieval and one model call per check, and a separate model call for the
-  proposed action.
-- `agent`: an agent with the OpenAI Agents SDK reads the application,
-  assesses every check and proposes the action. Its tools reach only the
-  selected application's `dealum/YYYY-MM-DD/` folder, so the restriction to
-  the application is a source filter, not only an instruction. It is to
-  become the default once a comparison benchmark shows that it screens
-  better.
+- `agent` (default): an agent with the OpenAI Agents SDK reads the
+  application, assesses every check and proposes the action. Its tools reach
+  only the selected application's `dealum/YYYY-MM-DD/` folder, so the
+  restriction to the application is a source filter, not only an
+  instruction. A benchmark on three startups found no clear difference in
+  quality from the pipeline, at about half the cost and with more consistent
+  results between runs; see the
+  [benchmark review](../../docs/reviews/submission-ready-agent-benchmark-2026-12-18.md).
+- `pipeline`: the checklist audit through batch audit, with retrieval and one
+  model call per check, and a separate model call for the proposed action.
+  It stays as a fallback until the agent has run in production for a few
+  weeks.
 
 Both engines use the same checklist, policy, schemas, allowed actions and
 business review, and save the same files: the audit as
