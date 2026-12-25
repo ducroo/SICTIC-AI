@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from lib.batch_audit import batch_audit
+from lib.batch_audit.agent_review import manual_audit_digests
+from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.rendering import (
     json_to_markdown_table,
     ranked_checks_to_markdown_table,
@@ -223,11 +225,21 @@ def dd_engine(dd_config: dict) -> str:
     return engine
 
 
-def agent_config_key(config: dict) -> str:
-    """Return the cache key of the DD agent's report, priorities and chapter audits."""
+def agent_config_key(config: dict, startup_slug: str) -> str:
+    """Return the cache key of the DD agent's report, priorities and chapter audits.
+
+    The startup's manual chapter audits are part of the key, so adding or
+    changing one runs the agent again.
+    """
+    manual_audits = manual_audit_digests(
+        startup_slug,
+        "dd_checks",
+        (parse_checklist(markdown) for markdown in config["dd_checks"]["checklists"].values()),
+    )
     return config_cache_key(
         config["dd_checks"],
         config["dd_priorities"]["llm_instructions"],
+        *([{"manual_audits": manual_audits}] if manual_audits else []),
     )
 
 

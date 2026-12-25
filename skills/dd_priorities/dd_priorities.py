@@ -36,7 +36,7 @@ def _agent_priorities(startup_slug: str, config: dict) -> InsightFile:
         dataset=startup_slug,
         skill="dd_priorities",
         model=llm_model(),
-        config_key=agent_config_key(config),
+        config_key=agent_config_key(config, startup_slug),
     ).find(selection="reusable")
     if priorities is None:
         raise ValueError(

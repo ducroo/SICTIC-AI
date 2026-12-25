@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from lib.batch_audit.agent_review import audit_insight
 from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.schema import validate_audit_document
 from lib.datasets.data_room import DataRoom
@@ -15,7 +16,7 @@ from lib.infrastructure.configuration import load_repository_config
 from lib.startups.dealum import DealumMatch
 from lib.storage import get_storage
 from skills.submission_ready import submission_ready as module
-from skills.submission_ready.agent import SubmissionReview, follow_up_message
+from skills.submission_ready.agent import SubmissionReview
 from skills.submission_ready.submission_ready import (
     _process_candidate,
     _review_proposed_action,
@@ -97,15 +98,15 @@ def review(mock_env):
         startup="Example",
         stage="Application",
         data_room=DataRoom.for_startup("example", SETTINGS, folder=FOLDER),
-        checklist=parse_checklist(config["checklist"]),
-        audit_schema=config["audit_response_schema"],
+        checklists=[parse_checklist(config["checklist"])],
+        response_schema=config["audit_response_schema"],
         action_schema=_specialize_proposed_action_schema(config["response_schema"], "Application"),
         review_action=_review_proposed_action,
     )
 
 
 def record_all(review):
-    for number in review.expected_checks():
+    for number in review.missing_checks():
         assert review.record_check(number, json.dumps(valid_result())).startswith("Recorded")
 
 
@@ -167,11 +168,42 @@ def test_proposed_action_needs_all_checks_an_allowed_action_and_a_concern(review
 
 def test_follow_up_names_what_is_missing(review):
     first = next(iter(review.expected_checks()))
-    assert first in follow_up_message(review)
+    assert first in review.follow_up_message()
     record_all(review)
-    assert "submit_proposed_action" in follow_up_message(review)
+    assert "submit_proposed_action" in review.follow_up_message()
     review.submit_proposed_action(json.dumps(action()))
-    assert follow_up_message(review) is None
+    assert review.follow_up_message() is None
+
+
+def test_changing_a_check_after_the_action_withdraws_the_action(review):
+    record_all(review)
+    review.submit_proposed_action(json.dumps(action()))
+    number = next(iter(review.expected_checks()))
+
+    message = review.record_check(number, json.dumps(valid_result("Unclear")))
+
+    assert "submit it again with submit_proposed_action" in message
+    assert review.action is None
+    assert "submit_proposed_action" in review.follow_up_message()
+
+
+def write_manual_audit():
+    """Save a complete manual audit of the submission checklist for the example startup."""
+    config = load_repository_config("submission_ready")
+    checklist = parse_checklist(config["checklist"])
+    author = SubmissionReview(
+        startup="Example", stage="Application",
+        data_room=DataRoom.for_startup("example", SETTINGS, folder=FOLDER),
+        checklists=[checklist], response_schema=config["audit_response_schema"],
+        action_schema={}, review_action=_review_proposed_action,
+    )
+    for number in author.expected_checks():
+        author.record_check(number, json.dumps({**valid_result(), "rationale": "Checked by hand."}))
+    [(_checklist, document)] = author.audit_documents("manual")
+    get_storage().write_text(
+        audit_insight("example", "submission_ready", checklist.title, "manual").path,
+        json.dumps(document),
+    )
 
 
 def test_agent_tools_are_limited_to_the_application_and_review(review):
@@ -273,3 +305,19 @@ async def test_unfinished_agent_run_raises_and_saves_nothing(fake_run, monkeypat
         await screen()
     assert not get_storage().exists("storage/startups/example/insights/submission_ready")
     assert not get_storage().exists("storage/startups/example/insights/batch_audit")
+
+
+@pytest.mark.asyncio
+async def test_a_new_manual_audit_runs_the_agent_again_and_takes_precedence(fake_run):
+    await screen()
+    write_manual_audit()
+
+    result = await screen(run_id="20261218T110000Z")
+
+    assert len(fake_run) == 2
+    assert fake_run[1].manual_checks == set(fake_run[1].expected_checks())
+    assert result.status == "generated checklist and proposed action"
+    assert "Checked by hand." in get_storage().read_text(result.checklist_path)
+    # The agent saved its own audit only in the first run; the manual audit stays beside it.
+    audits = get_storage().list("storage/startups/example/insights/batch_audit", suffix=".json")
+    assert sorted(name.rsplit("-", 1)[-1] for name in audits) == ["1b.json", "manual.json"]

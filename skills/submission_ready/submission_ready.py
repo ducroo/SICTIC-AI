@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, TypeVar
 
 from lib.batch_audit import batch_audit
+from lib.batch_audit.agent_review import manual_audit_digests
 from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.rendering import json_to_markdown_table
 from lib.batch_audit.schema import validate_audit_document
@@ -559,8 +560,11 @@ async def _agent_screening(
     """Screen the application with the agent, or reuse its result.
 
     The result is reused while the configuration, the stage, the application
-    folder and the startup's indexed documents are unchanged. A run saves the
-    audit, the checklist report and the response in the pipeline's formats.
+    folder, a manual audit and the startup's indexed documents are unchanged.
+    A manual audit of the checklist takes precedence over the agent's
+    assessment, as in the pipeline; the agent then only proposes the action.
+    A run saves the audit, the checklist report and the response in the
+    pipeline's formats.
 
     Args:
         match: The Dealum application.
@@ -571,9 +575,16 @@ async def _agent_screening(
         run_id: Timestamp folder of this run's checklist and response.
         check_config: The `submission_ready` configuration.
     """
+    checklist = parse_checklist(check_config["checklist"])
+    manual_audits = manual_audit_digests(startup_slug, SubmissionReview.AUDIT_SKILL, [checklist])
     config_key = config_cache_key(
         check_config,
-        {"engine": "agent", "stage": stage, "application_folder": application_folder},
+        {
+            "engine": "agent",
+            "stage": stage,
+            "application_folder": application_folder,
+            **({"manual_audits": manual_audits} if manual_audits else {}),
+        },
     )
     reusable_response = _reusable_run_insight(
         startup_slug,
@@ -606,34 +617,22 @@ async def _agent_screening(
         raise ValueError(
             f"{startup_slug} has no parsed documents in {application_folder}."
         )
-    checklist = parse_checklist(check_config["checklist"])
     review = SubmissionReview(
         startup=match.matched_name,
         stage=stage,
         data_room=data_room,
-        checklist=checklist,
-        audit_schema=check_config["audit_response_schema"],
+        checklists=[checklist],
+        response_schema=check_config["audit_response_schema"],
         action_schema=_specialize_proposed_action_schema(
             check_config["response_schema"],
             stage,
         ),
         review_action=_review_proposed_action,
     )
+    review.load_manual_audits()
     await run_screening(review, check_config)
 
-    model = llm_model()
-    audit_insight = InsightFile(
-        dataset=startup_slug,
-        skill="batch_audit",
-        model=model,
-        identifier=f"submission_ready-{checklist.title}",
-        subdir=True,
-        extension="json",
-        config_key=config_key,
-    )
-    audit_insight.save(
-        json.dumps(review.audit_document(model), ensure_ascii=False, indent=2) + "\n"
-    )
+    [audit_insight] = review.save_audits(llm_model(), config_key)
     checklist_insight = _insight_for_run(
         startup_slug,
         identifier="checklist",

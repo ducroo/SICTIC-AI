@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from lib.batch_audit.agent_review import audit_insight
 from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.rendering import json_to_markdown_table
 from lib.batch_audit.schema import validate_audit_document
@@ -17,7 +18,7 @@ from lib.insights import InsightFile
 from lib.storage import get_storage
 from skills.dd_checks import agent as module
 from skills.dd_checks import dd_checks as dd_checks_module
-from skills.dd_checks.agent import DdReview, follow_up_message
+from skills.dd_checks.agent import DdReview
 from skills.dd_checks.dd_checks import checklist_chapters_and_types, dd_checks, select_checklists
 from skills.dd_priorities.dd_priorities import dd_priorities
 
@@ -75,7 +76,7 @@ def review(mock_env, monkeypatch):
 
 def fill_all(review, product_type="software"):
     review.get_checklists(product_type)
-    for number in review.expected_checks():
+    for number in review.missing_checks():
         assert review.record_check(number, json.dumps(valid_result())).startswith("Recorded")
 
 
@@ -86,7 +87,7 @@ def test_checklists_match_the_dd_checks_selection_and_numbering(review):
     listing = review.get_checklists("Software")
 
     expected = [parse_checklist(markdown) for _chapter, markdown in select_checklists(config, chapters, "software")]
-    assert [checklist for _chapter, checklist in review.checklists] == expected
+    assert review.checklists == expected
     assert all(checklist.title in listing for checklist in expected)
     assert review.get_checklists("rocket science").startswith("Unknown product type")
 
@@ -117,7 +118,7 @@ def test_record_check_validates_number_json_and_schema(review):
 
 def test_get_checklist_lists_checks_and_marks_recorded_ones(review):
     review.get_checklists("general")
-    title = review.checklists[0][1].title
+    title = review.checklists[0].title
     number = next(iter(review.expected_checks()))
     review.record_check(number, json.dumps(valid_result()))
 
@@ -138,14 +139,14 @@ def test_priorities_need_all_checks_and_content(review):
 
 
 def test_follow_up_names_what_is_missing(review):
-    assert "get_checklists" in follow_up_message(review)
+    assert "get_checklists" in review.follow_up_message()
     review.get_checklists("general")
     missing = review.missing_checks()
-    assert missing[0] in follow_up_message(review)
+    assert missing[0] in review.follow_up_message()
     fill_all(review, "general")
-    assert "submit_priorities" in follow_up_message(review)
+    assert "submit_priorities" in review.follow_up_message()
     review.submit_priorities("## 1. Priority")
-    assert follow_up_message(review) is None
+    assert review.follow_up_message() is None
 
 
 def test_audit_documents_pass_validation_and_render(review):
@@ -369,3 +370,24 @@ async def test_agent_run_retries_a_failed_model_call(failure):
 
     assert result.final_output == "done"
     assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_new_manual_chapter_audit_runs_the_agent_again_and_takes_precedence(fake_run):
+    await dd_checks("alpha-bio")
+    checklist = fake_run[0].checklists[0]
+    # A deal lead corrects the agent's audit of the first checklist and saves it as manual.
+    document = json.loads(audit_insight("alpha-bio", "dd_checks", checklist.title, MODEL).content())
+    for chapter in document["chapters"]:
+        for check in chapter["checks"]:
+            check["result"]["rationale"] = "Checked by hand."
+    get_storage().write_text(
+        audit_insight("alpha-bio", "dd_checks", checklist.title, "manual").path, json.dumps(document),
+    )
+
+    [report] = await dd_checks("alpha-bio")
+
+    assert len(fake_run) == 2
+    assert list(fake_run[1].manual_audits) == [checklist.title]
+    assert "Checked by hand." in report.content()
+    assert "; recorded by a manual audit" in fake_run[1].get_checklists("software")

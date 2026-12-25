@@ -94,8 +94,8 @@ Rendering consumes the accepted result without repeating those checks.
 ### Agent
 
 After synchronization, the agent's result is reused while the configuration,
-the stage, the application folder and the indexed dataset revision are
-unchanged; a stage change runs the agent again. Otherwise one agent runs with
+the stage, the application folder, a manual audit and the indexed dataset
+revision are unchanged; a stage change runs the agent again. Otherwise one agent runs with
 the configured model through LiteLLM, following `agent_instructions.md`, with
 the limits under `agent` in `settings.json`. Its tools are the shared document
 tools `list_documents`, `read_document` and `search_text` on the application's
@@ -104,8 +104,18 @@ folder, and `get_checklist`, `record_check`, `recorded_checks` and
 `audit_response_schema.json` and rejects unknown check numbers.
 `submit_proposed_action` needs every check recorded and validates the action
 against the stage's allowed actions and the business review of the pipeline.
-When the agent does not finish, it is asked once more; if checks or the action
-are still missing, the run raises and saves nothing.
+When a check changes after the action was submitted, the action is withdrawn
+and the agent has to submit it again. When the agent does not finish, it is
+asked once more; if checks or the action are still missing, the run raises
+and saves nothing.
+
+A manual audit, `batch_audit/submission_ready-<checklist>-manual.json`, takes
+precedence as in the pipeline: its results are recorded before the run, the
+agent cannot change them and only proposes the action, and the report uses the
+manual audit. It counts only when it is complete and has the checklist's check
+numbers. Adding or changing it runs the agent again. The review state and the
+checklist tools are the shared agent form of batch audit, see
+[the standards](../standards_and_architecture/SKILL.md#checklist-audits).
 
 ## Side effects and failure behavior
 
