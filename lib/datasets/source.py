@@ -49,6 +49,7 @@ IGNORED_EXTENSIONS = (
 )
 IGNORED_FILENAMES = {
     ".DS_Store",
+    "Icon\r",  # Finder custom folder icon
     "__active_dataset__.md",
     "__archived_dataset__.md",
     "application.raw.json",

@@ -70,9 +70,11 @@ def update_dataset_states(
                 continue
             if lookup_error:
                 raise ValueError(lookup_error)
-            lookup = name
+            archived = location is not None and is_archived_dataset(name)
             try:
-                match = reconcile_dealum_startup(lookup, adapter=adapter, applications=applications)
+                match = reconcile_dealum_startup(
+                    name, adapter=adapter, applications=applications, archived=archived,
+                )
             except DealumApplicationNotFoundError:
                 if location is None:
                     raise ValueError(f"Missing dossier '{name}' has no matching Dealum application")
@@ -85,7 +87,7 @@ def update_dataset_states(
                     raise ValueError(
                         f"Missing dossier '{name}' cannot be created for stage '{stage}'"
                     )
-                if location is not None and is_archived_dataset(name):
+                if archived:
                     archive_dataset(name)
                 elif stage in ALWAYS_ACTIVE_STAGES:
                     if location is None:
@@ -110,7 +112,7 @@ def update_dataset_states(
                         session.source_imports_disabled.add(name)
                         session.checked.add(name)
                     continue
-                imports.append(lookup)
+                imports.append(name)
             session = current_session()
             if session is not None:
                 session.checked.add(name)
