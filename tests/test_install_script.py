@@ -1,6 +1,9 @@
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 
 def test_install_script_copies_skills_and_sets_env(tmp_path):
@@ -111,7 +114,8 @@ def test_install_script_copies_skills_and_sets_env(tmp_path):
     assert "CLOUD_STORAGE_PATH=" in env_file
 
 
-def test_install_script_supports_repository_only_mode(tmp_path):
+@pytest.mark.parametrize("mode", ["skip", "healthy", "missing"])
+def test_install_script_supports_repository_only_mode(tmp_path, mode):
     repo_root = Path(__file__).resolve().parents[1]
     source = tmp_path / "source"
     fake_site_packages = tmp_path / "site-packages"
@@ -139,6 +143,10 @@ def test_install_script_supports_repository_only_mode(tmp_path):
     fake_python = fake_bin / "python-fake"
     fake_python.write_text(
         "#!/bin/sh\n"
+        'if [ "$1" = "-I" ]; then\n'
+        '  if [ "$MODE" = missing ]; then exec "$REAL_PYTHON" -S "$@"; fi\n'
+        '  exec "$REAL_PYTHON" "$@"\n'
+        'fi\n'
         "if [ \"$1\" = \"-m\" ] && [ \"$2\" = \"pip\" ]; then exit 0; fi\n"
         "if [ \"$1\" = \"-c\" ]; then printf '%s\\n' \"$FAKE_SITE_PACKAGES\"; exit 0; fi\n"
         "exit 0\n",
@@ -155,6 +163,8 @@ def test_install_script_supports_repository_only_mode(tmp_path):
     fake_conda.chmod(0o755)
 
     env = os.environ.copy()
+    env["MODE"] = mode
+    env["REAL_PYTHON"] = sys.executable
     env["PATH"] = f"{fake_bin}{os.pathsep}{env['PATH']}"
     env["FAKE_PYTHON"] = str(fake_python)
     env["FAKE_SITE_PACKAGES"] = str(fake_site_packages)
@@ -164,7 +174,7 @@ def test_install_script_supports_repository_only_mode(tmp_path):
             str(repo_root / "install.sh"),
             "--source",
             str(source),
-            "--skip-env",
+            *(["--skip-env"] if mode == "skip" else []),
             "--non-interactive",
         ],
         check=False,
@@ -173,7 +183,16 @@ def test_install_script_supports_repository_only_mode(tmp_path):
         env=env,
     )
 
+    if mode == "missing":
+        assert result.returncode != 0
+        assert "No module named 'openai'" in result.stderr
+        assert "./install.sh --rebuild-env" in result.stderr
+        assert "Done." not in result.stdout
+        assert not (source / ".env").exists()
+        return
+
     assert result.returncode == 0, result.stderr
+    assert ("Checking Python imports" in result.stdout) == (mode == "healthy")
     assert "repository-only" in result.stdout
     env_file = (source / ".env").read_text(encoding="utf-8")
     assert "INSTALLED_SKILLS_PATH=\n" in env_file
