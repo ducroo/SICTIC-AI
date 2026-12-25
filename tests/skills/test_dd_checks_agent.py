@@ -4,9 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from lib.batch_audit.agent_review import audit_insight
 from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.rendering import json_to_markdown_table
 from lib.batch_audit.schema import validate_audit_document
+from lib.datasets.data_room import DataRoom
 from lib.datasets.manifest import IngestionManifest
 from lib.datasets.paths import dataset_location_for_domain
 from lib.datasets.source import parsed_filepath
@@ -16,7 +18,7 @@ from lib.insights import InsightFile
 from lib.storage import get_storage
 from skills.dd_checks import agent as module
 from skills.dd_checks import dd_checks as dd_checks_module
-from skills.dd_checks.agent import DataRoom, DdReview, follow_up_message
+from skills.dd_checks.agent import DdReview
 from skills.dd_checks.dd_checks import checklist_chapters_and_types, dd_checks, select_checklists
 from skills.dd_priorities.dd_priorities import dd_priorities
 
@@ -74,138 +76,8 @@ def review(mock_env, monkeypatch):
 
 def fill_all(review, product_type="software"):
     review.get_checklists(product_type)
-    for number in review.expected_checks():
+    for number in review.missing_checks():
         assert review.record_check(number, json.dumps(valid_result())).startswith("Recorded")
-
-
-def test_documents_are_the_startups_current_sources_with_pages(review):
-    listing = review.data_room.list_documents()
-
-    assert "- data-room/deck.pdf (pages 1-3," in listing
-    assert "- data-room/notes.md (no page numbers," in listing
-    assert "secret" not in listing
-
-
-def test_documents_are_listed_with_their_first_words_without_markup(review):
-    make_startup("gamma-ag", {
-        "data-room/contrat.pdf": (
-            "<!-- sictic-page:1 -->\n<!-- image -->\n## Contrat de services\n\n"
-            "| Parties | Rôle |\n| --- | --- |\n| Gamma SA | Client |\n"
-        ),
-        "data-room/empty.pdf": "<!-- sictic-page:1 -->\n<!-- image -->\n",
-    })
-    data_room = DataRoom.for_startup("gamma-ag", SETTINGS)
-
-    listing = data_room.list_documents()
-
-    contract, empty = listing.splitlines()
-    # The first 30 characters, without the image comment, heading and table markup.
-    assert contract.startswith("- data-room/contrat.pdf (pages 1-1, ")
-    assert contract.endswith(" characters): Contrat de services Parties Rô…")
-    # A document without text shows no first words.
-    assert empty.startswith("- data-room/empty.pdf (pages 1-1, ")
-    assert empty.endswith(" characters)")
-
-
-def test_read_document_returns_the_requested_pages(review):
-    text = review.data_room.read_document("data-room/deck.pdf", 2, 3)
-
-    assert "## data-room/deck.pdf, page 2\n\nThe cap table lists two founders." in text
-    assert "page 3" in text
-    assert "diagnostic test" not in text
-    assert review.data_room.documents_read == {"data-room/deck.pdf"}
-
-
-@pytest.mark.parametrize("document", [
-    "data-room/secret.pdf",
-    "../beta-labs/datasets/data-room/secret.pdf",
-    "storage/startups/beta-labs/datasets/data-room/secret.pdf",
-    "data-room/deck.pdf.md",
-])
-def test_read_document_rejects_anything_outside_the_startups_sources(review, document):
-    assert review.data_room.read_document(document, None, None).startswith("Unknown document")
-    assert review.data_room.documents_read == set()
-
-
-def test_read_document_stops_at_the_reading_limit(review):
-    review.data_room.max_read_characters = 80
-
-    text = review.data_room.read_document("data-room/deck.pdf", None, None)
-
-    assert "page 1" in text
-    assert "Call read_document with first_page=2 to continue." in text
-
-
-@pytest.mark.parametrize(("text", "parts"), [
-    ("short", ["short"]),
-    # At line breaks where possible, else at spaces.
-    ("aaaa bbbb\ncccc dddd", ["aaaa", "bbbb", "cccc", "dddd"]),
-    # A line without spaces is cut at the limit.
-    ("abcdefghij", ["abcdefgh", "ij"]),
-])
-def test_long_text_is_split_into_parts_within_the_limit(text, parts):
-    assert module.split_into_parts(text, 8) == parts
-
-
-# Twelve table rows of 16 characters each: four fit into 80 characters.
-ROWS = [f"| Row {number:02} | {number * 10:03} |" for number in range(1, 13)]
-
-
-def test_a_long_document_without_page_numbers_is_read_in_parts(review):
-    make_startup("gamma-ag", {"data-room/plan.xlsx": "\n".join(ROWS)})
-    data_room = DataRoom.for_startup("gamma-ag", {**SETTINGS, "max_read_characters": 80})
-
-    reads = [data_room.read_document("data-room/plan.xlsx", None, None, part) for part in (None, 2, 3)]
-
-    assert reads[0].startswith("## data-room/plan.xlsx, page n/a, part 1 of 3\n\n| Row 01 | 010 |")
-    assert reads[0].endswith(
-        "[Stopped before page n/a, part 2 of 3 to stay within the reading limit. "
-        "Call read_document with part=2 to continue.]"
-    )
-    assert "Call read_document with part=3 to continue." in reads[1]
-    assert "Stopped" not in reads[2]
-    # Every row is read once and whole.
-    assert [line for text in reads for line in text.splitlines() if line.startswith("| Row")] == ROWS
-
-
-def test_a_long_page_is_read_in_parts_and_keeps_its_page_number(review):
-    make_startup("gamma-ag", {"data-room/report.pdf": (
-        "<!-- sictic-page:1 -->\nSummary.\n<!-- sictic-page:2 -->\n"
-        + "\n".join(ROWS) + "\n<!-- sictic-page:3 -->\nEnd.\n"
-    )})
-    data_room = DataRoom.for_startup("gamma-ag", {**SETTINGS, "max_read_characters": 80})
-
-    first = data_room.read_document("data-room/report.pdf", 2, None, None)
-    last = data_room.read_document("data-room/report.pdf", 2, None, 3)
-
-    assert first.startswith("## data-room/report.pdf, page 2, part 1 of 3\n\n| Row 01 |")
-    assert "Call read_document with first_page=2 and part=2 to continue." in first
-    assert last.startswith("## data-room/report.pdf, page 2, part 3 of 3\n\n| Row 09 |")
-    assert "Call read_document with first_page=3 to continue." in last
-    assert data_room.read_document("data-room/report.pdf", 2, None, 4) == (
-        "data-room/report.pdf, page 2 has 3 parts, so there is no part 4."
-    )
-    assert data_room.read_document("data-room/report.pdf", 1, None, 2) == (
-        "data-room/report.pdf, page 1 has 1 part, so there is no part 2."
-    )
-
-
-def test_search_text_names_the_part_of_a_long_page(review):
-    make_startup("gamma-ag", {"data-room/plan.xlsx": "\n".join(ROWS)})
-    data_room = DataRoom.for_startup("gamma-ag", {**SETTINGS, "max_read_characters": 80})
-
-    assert data_room.search_text("Row 11").startswith("- data-room/plan.xlsx, page n/a, part 3 of 3: …")
-
-
-def test_search_text_returns_document_page_and_excerpt(review):
-    assert "- data-room/deck.pdf, page 2: …The cap table lists two founders.…" in (
-        review.data_room.search_text("cap table")
-    )
-    # An invalid regular expression is searched as plain text.
-    assert review.data_room.search_text("CHF 120k (").startswith("No matches")
-    assert "page 3" in review.data_room.search_text("CHF 120k")
-    review.data_room.max_search_results = 1
-    assert "More matches exist" in review.data_room.search_text("a")
 
 
 def test_checklists_match_the_dd_checks_selection_and_numbering(review):
@@ -215,7 +87,7 @@ def test_checklists_match_the_dd_checks_selection_and_numbering(review):
     listing = review.get_checklists("Software")
 
     expected = [parse_checklist(markdown) for _chapter, markdown in select_checklists(config, chapters, "software")]
-    assert [checklist for _chapter, checklist in review.checklists] == expected
+    assert review.checklists == expected
     assert all(checklist.title in listing for checklist in expected)
     assert review.get_checklists("rocket science").startswith("Unknown product type")
 
@@ -246,7 +118,7 @@ def test_record_check_validates_number_json_and_schema(review):
 
 def test_get_checklist_lists_checks_and_marks_recorded_ones(review):
     review.get_checklists("general")
-    title = review.checklists[0][1].title
+    title = review.checklists[0].title
     number = next(iter(review.expected_checks()))
     review.record_check(number, json.dumps(valid_result()))
 
@@ -267,14 +139,14 @@ def test_priorities_need_all_checks_and_content(review):
 
 
 def test_follow_up_names_what_is_missing(review):
-    assert "get_checklists" in follow_up_message(review)
+    assert "get_checklists" in review.follow_up_message()
     review.get_checklists("general")
     missing = review.missing_checks()
-    assert missing[0] in follow_up_message(review)
+    assert missing[0] in review.follow_up_message()
     fill_all(review, "general")
-    assert "submit_priorities" in follow_up_message(review)
+    assert "submit_priorities" in review.follow_up_message()
     review.submit_priorities("## 1. Priority")
-    assert follow_up_message(review) is None
+    assert review.follow_up_message() is None
 
 
 def test_audit_documents_pass_validation_and_render(review):
@@ -498,3 +370,24 @@ async def test_agent_run_retries_a_failed_model_call(failure):
 
     assert result.final_output == "done"
     assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_new_manual_chapter_audit_runs_the_agent_again_and_takes_precedence(fake_run):
+    await dd_checks("alpha-bio")
+    checklist = fake_run[0].checklists[0]
+    # A deal lead corrects the agent's audit of the first checklist and saves it as manual.
+    document = json.loads(audit_insight("alpha-bio", "dd_checks", checklist.title, MODEL).content())
+    for chapter in document["chapters"]:
+        for check in chapter["checks"]:
+            check["result"]["rationale"] = "Checked by hand."
+    get_storage().write_text(
+        audit_insight("alpha-bio", "dd_checks", checklist.title, "manual").path, json.dumps(document),
+    )
+
+    [report] = await dd_checks("alpha-bio")
+
+    assert len(fake_run) == 2
+    assert list(fake_run[1].manual_audits) == [checklist.title]
+    assert "Checked by hand." in report.content()
+    assert "; recorded by a manual audit" in fake_run[1].get_checklists("software")

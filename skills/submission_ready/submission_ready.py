@@ -8,9 +8,11 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, TypeVar
 
 from lib.batch_audit import batch_audit
+from lib.batch_audit.agent_review import manual_audit_digests
 from lib.batch_audit.checklist import parse_checklist
 from lib.batch_audit.rendering import json_to_markdown_table
 from lib.batch_audit.schema import validate_audit_document
+from lib.datasets.data_room import DataRoom
 from lib.datasets.ingestion import sync_datasets
 from lib.datasets.paths import (
     dataset_location_for_domain,
@@ -39,6 +41,7 @@ from lib.startups.dealum import (
 from lib.storage import get_storage
 from lib.startups.dealum.session import list_applications
 from lib.startups.dealum.matching import application_create_day
+from skills.submission_ready.agent import SubmissionReview, run_screening
 
 logger = get_logger(__name__)
 
@@ -47,6 +50,8 @@ IN_SCOPE_STAGES = {
     "under review": "Under review",
 }
 MAX_ATTEMPTS = 3
+# Who screens an application, set by `engine` in settings.json.
+SUBMISSION_ENGINES = ("agent", "pipeline")
 SEND_CONCERNS_ACTION = "Send concerns to startup"
 # Line prefix of the proposed action in the rendered response report.
 PROPOSED_ACTION_PREFIX = "- Proposed action: "
@@ -113,6 +118,28 @@ async def _retry(
 
 def _table_cell(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def submission_engine(check_config: dict[str, Any]) -> str:
+    """Return who screens an application, from `settings.json`: "agent" or "pipeline"."""
+    engine = check_config["settings"]["engine"]
+    if engine not in SUBMISSION_ENGINES:
+        raise ValueError(
+            "submission_ready.settings.engine must be one of "
+            f"{', '.join(SUBMISSION_ENGINES)}, not {engine!r}."
+        )
+    return engine
+
+
+def _checklist_report(startup: str, audit_insight: InsightFile) -> str:
+    """Return the checklist report: its title, scope and the table of the audit."""
+    return (
+        f"# Completeness and Eligibility Check for {startup}\n\n"
+        "Scope: Dealum submission completeness and SICTIC initial "
+        "eligibility. This is not a pitch-readiness or "
+        "investment-quality assessment.\n\n"
+        f"{json_to_markdown_table(audit_insight)}\n"
+    )
 
 
 def _insight_for_run(
@@ -433,6 +460,15 @@ async def _process_candidate(
         force_refresh=force_refresh,
     )
     application_folder = f"dealum/{application_create_day(match.application)}/"
+    if submission_engine(check_config) == "agent":
+        return await _agent_screening(
+            match,
+            stage,
+            startup_slug=startup_slug,
+            application_folder=application_folder,
+            run_id=run_id,
+            check_config=check_config,
+        )
     llm_instructions = (
         f"{check_config['policy']}\n\n"
         f"{check_config['llm_instructions']}"
@@ -447,15 +483,7 @@ async def _process_candidate(
     audit = validate_audit_document(
         json.loads(audit_insight.content()), require_complete=True,
     )
-    table = json_to_markdown_table(audit_insight)
-    checklist_report = (
-        "# Completeness and Eligibility Check for "
-        f"{match.matched_name}\n\n"
-        "Scope: Dealum submission completeness and SICTIC initial "
-        "eligibility. This is not a pitch-readiness or "
-        "investment-quality assessment.\n\n"
-        f"{table}\n"
-    )
+    checklist_report = _checklist_report(match.matched_name, audit_insight)
     checklist_config_key = config_cache_key(
         check_config,
         load_repository_config("structured_output"),
@@ -510,6 +538,115 @@ async def _process_candidate(
         config_key=response_config_key,
     )
     response_insight.save(response_report)
+    return SubmissionReadyResult(
+        startup=match.matched_name,
+        stage=stage,
+        status="generated checklist and proposed action",
+        checklist_path=checklist_insight.path,
+        response_path=response_insight.path,
+        insights=(checklist_insight, response_insight),
+    )
+
+
+async def _agent_screening(
+    match: DealumMatch,
+    stage: str,
+    *,
+    startup_slug: str,
+    application_folder: str,
+    run_id: str,
+    check_config: dict[str, Any],
+) -> SubmissionReadyResult:
+    """Screen the application with the agent, or reuse its result.
+
+    The result is reused while the configuration, the stage, the application
+    folder, a manual audit and the startup's indexed documents are unchanged.
+    A manual audit of the checklist takes precedence over the agent's
+    assessment, as in the pipeline; the agent then only proposes the action.
+    A run saves the audit, the checklist report and the response in the
+    pipeline's formats.
+
+    Args:
+        match: The Dealum application.
+        stage: Its current stage, for example "Application".
+        startup_slug: Canonical slug of the prepared and synchronized dataset.
+        application_folder: The application's source folder, for example
+            "dealum/2026-10-29/".
+        run_id: Timestamp folder of this run's checklist and response.
+        check_config: The `submission_ready` configuration.
+    """
+    checklist = parse_checklist(check_config["checklist"])
+    manual_audits = manual_audit_digests(startup_slug, SubmissionReview.AUDIT_SKILL, [checklist])
+    config_key = config_cache_key(
+        check_config,
+        {
+            "engine": "agent",
+            "stage": stage,
+            "application_folder": application_folder,
+            **({"manual_audits": manual_audits} if manual_audits else {}),
+        },
+    )
+    reusable_response = _reusable_run_insight(
+        startup_slug,
+        identifier="response",
+        config_key=config_key,
+    )
+    if reusable_response is not None:
+        reusable_checklist = _insight_for_run(
+            startup_slug,
+            identifier="checklist",
+            run_id=reusable_response.run_id,
+            config_key=config_key,
+        )
+        if reusable_checklist.exists():
+            return SubmissionReadyResult(
+                startup=match.matched_name,
+                stage=stage,
+                status="unchanged; reused existing analysis",
+                checklist_path=reusable_checklist.path,
+                response_path=reusable_response.path,
+                insights=(reusable_checklist, reusable_response),
+            )
+
+    data_room = DataRoom.for_startup(
+        startup_slug,
+        check_config["settings"]["agent"],
+        folder=application_folder,
+    )
+    if not data_room.parsed_paths:
+        raise ValueError(
+            f"{startup_slug} has no parsed documents in {application_folder}."
+        )
+    review = SubmissionReview(
+        startup=match.matched_name,
+        stage=stage,
+        data_room=data_room,
+        checklists=[checklist],
+        response_schema=check_config["audit_response_schema"],
+        action_schema=_specialize_proposed_action_schema(
+            check_config["response_schema"],
+            stage,
+        ),
+        review_action=_review_proposed_action,
+    )
+    review.load_manual_audits()
+    await run_screening(review, check_config)
+
+    [audit_insight] = review.save_audits(llm_model(), config_key)
+    checklist_insight = _insight_for_run(
+        startup_slug,
+        identifier="checklist",
+        run_id=run_id,
+        config_key=config_key,
+    )
+    checklist_insight.save(_checklist_report(match.matched_name, audit_insight))
+    response_insight = _insight_for_run(
+        startup_slug,
+        identifier="response",
+        run_id=run_id,
+        config_key=config_key,
+    )
+    response_insight.save(_render_proposed_action(stage, review.action))
     return SubmissionReadyResult(
         startup=match.matched_name,
         stage=stage,

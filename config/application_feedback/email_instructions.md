@@ -17,8 +17,12 @@ The goal is that the startup can complete or correct its application:
   take it from there."
 - Introduce the numbered requests with "To help us move your application
   forward, please address the following:"
-- Turn each concern into a short, concrete request the founders can act on,
-  for example a document to upload or a statement to clarify. Merge concerns
+- Turn each concern into a concrete request of one or two sentences that the
+  founders can act on, for example a document to upload or a statement to
+  clarify. Keep from the concern what was found and where (the document and
+  its page or slide, or the application-form answer), the SICTIC criterion
+  when the concern states one, and exactly what to upload, correct or
+  confirm, so the founders can see why each request is made. Merge concerns
   that ask for the same thing. List the requests as numbered points.
 - Preserve every stated requirement and its logical relationship to the others.
   Ask for each required part independently. When both A and an additional B
@@ -38,5 +42,6 @@ Write plain text that stays readable when pasted into a message field: a
 greeting such as "Dear {{startup}} team,", short paragraphs separated by blank
 lines and a numbered list. No Markdown headings, bold text, tables or links.
 Beyond the AI explanation above, do not mention internal reviews, checklists,
-statuses, internal policies or proposed actions. Keep it under 250 words.
+statuses, internal policies or proposed actions; a SICTIC criterion that a
+concern states may be named. Keep it under 350 words.
 Return only the message text.

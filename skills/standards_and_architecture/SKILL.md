@@ -384,6 +384,30 @@ Audit reuse is per checklist; technical-error artifacts are ineligible.
 The engine does not synchronize on a cache hit. Callers that require current
 index state synchronize before lookup and document their additional dependencies.
 
+### Checklist audits by an agent
+
+`lib.batch_audit.agent_review` is the agent form of batch audit: an agent
+reads the documents and records each check through tools, instead of one
+model call per check. A skill subclasses `ChecklistReview` with its audit
+skill name and, if it has one, its final step (for example a proposed
+action), and builds its agent from the shared `document_tools` and
+`checklist_tools` (`get_checklist`, `record_check`, `recorded_checks`) and its
+own final tool; `run_agent` and `run_checklist_review` run it and check that
+it finished. `ChecklistReview`:
+
+- validates each result against the skill's audit result schema and rejects
+  unknown check numbers;
+- records the results of a complete, valid manual audit
+  (`batch_audit/<skill>-<checklist>-manual.json`) with the checklist's check
+  numbers before the run; the agent cannot change them. Callers add
+  `manual_audit_digests` to their cache key, so a new or changed manual audit
+  runs the agent again;
+- withdraws a submitted final step when a check changes after it;
+- saves the agent's audits in the batch_audit format and identity, and
+  returns the manual audit for a checklist that has one.
+
+The agents of `dd_checks` and `submission_ready` use it.
+
 ## Ranking workflows
 
 Use the existing `skills.ranking` engine to compare stored profiles directly.
@@ -561,7 +585,13 @@ through LiteLLM and the shared scheduler, counts its tokens against a run
 limit and is retried by the SDK on rate limits, timeouts and outages. Instead
 of `generate_*` correction loops, the agent's tools validate what it records,
 and the skill checks that the run is complete before saving. Disable SDK
-tracing. The DD agent in `dd_checks` is the first such workflow.
+tracing. Agents read a startup's documents through `DataRoom` in
+`lib.datasets.data_room`, optionally limited to one source folder, with the
+tools and the run with one follow-up (`run_agent`) from
+`lib.infrastructure.ai_text_generation.agent_tools`. Checklist audits by an
+agent use the shared state and tools described under
+[Checklist audits by an agent](#checklist-audits-by-an-agent). The agents in
+`dd_checks` and `submission_ready` are such workflows.
 
 Use the generation APIs' schema validation and `Review` mechanism;
 reviewers are supported for both Markdown and JSON. Do not recreate

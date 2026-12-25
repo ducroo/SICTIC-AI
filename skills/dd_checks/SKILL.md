@@ -73,7 +73,8 @@ requests nor consumes that profile.
 
 After synchronization, a manual report is returned as it is. A generated report
 is reused while it and the priorities match the configuration (`dd_checks` and
-the priorities format of `dd_priorities`) and the indexed dataset revision.
+the priorities format of `dd_priorities`), the manual chapter audits and the
+indexed dataset revision.
 Otherwise the OpenAI Agents SDK runs two agents with the configured model
 through LiteLLM:
 
@@ -87,7 +88,9 @@ through LiteLLM:
 
 The workflow instructions are `agent_instructions.md` and
 `agent_chapter_instructions.md`; the limits are under `agent` in
-`settings.json`. The tools only reach the startup's current parsed documents:
+`settings.json`. The tools only reach the startup's current parsed documents;
+the document tools are shared with
+[submission_ready](../submission_ready/SKILL.md) (`lib/datasets/data_room.py`):
 `list_documents` (with each document's first words), `read_document` (by
 page), `search_text` (text or regular expression, no Qdrant),
 `get_checklists`, `get_checklist`, `record_check`, `recorded_checks` and
@@ -99,7 +102,18 @@ longer than this is split into parts at line breaks; `read_document` and
 `search_text` name the part, for example "page 2, part 1 of 3". Nothing is cut
 off. `record_check` validates each result against the audit result schema and
 rejects unknown check numbers; checklist selection and numbering are those of
-the pipeline.
+the pipeline. When a check changes after the priorities were submitted, the
+priorities are withdrawn and the agent has to submit them again.
+
+A manual chapter audit, `batch_audit/dd_checks-<checklist>-manual.json`, takes
+precedence over the agent's assessment of that checklist, as in the pipeline:
+its results are recorded when the product type selects the checklist, the
+agent cannot change them, and the report uses the manual audit. It counts only
+when it is complete and has the checklist's check numbers. The startup's manual
+chapter audits are part of the cache key, so adding or changing one runs the
+agent again. The review state and the checklist tools are the shared agent form
+of batch audit, see
+[the standards](../standards_and_architecture/SKILL.md#checklist-audits).
 
 ### Pipeline
 

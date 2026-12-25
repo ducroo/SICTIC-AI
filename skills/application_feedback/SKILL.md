@@ -25,7 +25,9 @@ startup without a response, for example one not found in Dealum, gets nothing.
 
 Read the proposed action with `submission_ready.proposed_action`. Only `Send
 concerns to startup` gets a draft. The model receives only the stated concerns,
-following `config/application_feedback/email_instructions.md`. The greeting
+following `config/application_feedback/email_instructions.md`, and keeps in
+each request where the issue is, the SICTIC criterion behind it and what to
+do, so the founders can see why it is asked. The greeting
 uses the stored Dealum startup name. SCREENER_SIGNATURE supplies the signature,
 with `[Screener name]` as the fallback. The formatting reviewer does not
 establish factual fidelity; the screener checks the content. Unchanged inputs

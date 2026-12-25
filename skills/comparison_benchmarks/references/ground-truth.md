@@ -51,7 +51,9 @@ The coordinator gives you the paths of:
      general words.
 6. List the traps: wrong or outdated statements an output could easily make,
    for example a figure from an older document or a claim that another
-   document contradicts, each with the correct fact.
+   document contradicts, each with the correct fact. Write each trap as a
+   wrong statement, not as a question or request: asking to clarify something
+   is not an error, unless the request assumes a wrong fact.
 
 ## Structure of `ground-truth.md`
 

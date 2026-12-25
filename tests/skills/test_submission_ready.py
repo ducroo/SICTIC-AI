@@ -110,6 +110,7 @@ class FakeAuditInsight:
 
 def _check_config():
     return {
+        "settings": {"engine": "pipeline"},
         "audit_response_schema": AUDIT_SCHEMA,
         "policy": "policy",
         "checklist": (

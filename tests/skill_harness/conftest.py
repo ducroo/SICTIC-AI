@@ -199,6 +199,33 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
         SimpleNamespace(run_review=fake_dd_agent_run),
     )
 
+    async def fake_screening_agent_run(review, _config):
+        """Record every check and the stage's first action, like a finished screening agent run."""
+        from lib.infrastructure.ai_text_generation.agent_model import TokenUsage
+
+        review.get_checklist()
+        for number in review.expected_checks():
+            review.record_check(number, json.dumps({
+                "status": "Pass",
+                "rationale": "Fixture evidence",
+                "source_documents": ["fixture.md"],
+                "proposed_next_steps_and_questions": [],
+            }))
+        review.submit_proposed_action(json.dumps({
+            "proposed_action": review.action_schema["properties"]["proposed_action"]["enum"][0],
+            "rationale": "Complete.",
+            "eligibility_concerns": [],
+            "missing_or_inconsistent_information": [],
+        }))
+        return TokenUsage(), False
+
+    # The screening agent imports its SDK wiring only for a run; replace the model run.
+    monkeypatch.setitem(
+        sys.modules,
+        "skills.submission_ready.agent_runner",
+        SimpleNamespace(run_review=fake_screening_agent_run),
+    )
+
     async def fake_dataset_chat(*_args, **_kwargs):
         return '{"status": "Found", "summary": "Fixture answer", "concerns": "None"}'
 
