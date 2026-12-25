@@ -29,6 +29,7 @@ def build_converter(*, force_full_page_ocr: bool = False):
     )
     from docling.datamodel.pipeline_options import (
         OcrMacOptions,
+        OcrMode,
         PdfPipelineOptions,
         PictureDescriptionApiOptions,
         RapidOcrOptions,
@@ -49,10 +50,11 @@ def build_converter(*, force_full_page_ocr: bool = False):
         or ""
     )
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    ocr_mode = OcrMode.FULL_PAGE if force_full_page_ocr else OcrMode.DEFAULT
     ocr_options = (
-        OcrMacOptions(force_full_page_ocr=force_full_page_ocr)
+        OcrMacOptions(mode=ocr_mode)
         if platform.system() == "Darwin"
-        else RapidOcrOptions(force_full_page_ocr=force_full_page_ocr)
+        else RapidOcrOptions(mode=ocr_mode)
     )
     pipeline_options = PdfPipelineOptions(
         do_ocr=True,

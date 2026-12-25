@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 
+from docling.datamodel.pipeline_options import OcrMode
 from docling.models.factories import get_ocr_factory
 from docling.pipeline.standard_pdf_pipeline import StandardPdfPipeline
 
@@ -68,7 +69,7 @@ class SelectiveOcrModel:
                 page.parsed_page = original.model_copy(deep=True)
                 # Keep precise native text (especially numbers and URLs). Reuse
                 # Docling's normal overlap filter to add only uncovered OCR cells.
-                self.standard.post_process_cells(recognized, page)
+                self.standard.post_process_cells(recognized, page, conv_res)
             except Exception as error:
                 page.parsed_page = original
                 logger.warning(
@@ -85,7 +86,7 @@ class SelectiveOcrPipeline(StandardPdfPipeline):
     def _make_ocr_model(self, art_path):
         standard = super()._make_ocr_model(art_path)
         options = self.pipeline_options
-        if not options.do_ocr or options.ocr_options.force_full_page_ocr:
+        if not options.do_ocr or options.ocr_options.mode == OcrMode.FULL_PAGE:
             return standard
 
         def full_page_factory():
@@ -93,7 +94,7 @@ class SelectiveOcrPipeline(StandardPdfPipeline):
                 allow_external_plugins=options.allow_external_plugins,
             ).create_instance(
                 options=options.ocr_options.model_copy(
-                    update={"force_full_page_ocr": True},
+                    update={"mode": OcrMode.FULL_PAGE},
                 ),
                 enabled=True,
                 artifacts_path=art_path,
