@@ -75,6 +75,10 @@ At other or unknown stages, the schema permits only `Assessment only`: report
 findings without recommending a stage transition or outreach.
 The skill does not propose an additional rejection action. Consolidate duplicate
 concerns and do not block progression solely for missing optional routing details.
+The concerns become the feedback to the startup, so each one names what was
+found and where (the document and its page or slide, or the application-form
+answer in plain words), the SICTIC criterion behind it, and what to upload,
+correct or confirm.
 
 Audit reuse follows indexed revisions and configuration. A stage-only change can
 reuse the audit and create a new response; unrelated indexed changes can invalidate
