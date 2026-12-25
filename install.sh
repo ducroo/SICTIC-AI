@@ -268,6 +268,21 @@ if [ "$SKIP_ENV" -eq 0 ]; then
         exit 1
     fi
 
+    # Conda pruning can leave pip metadata behind after removing package files.
+    echo "[1/3] Checking Python imports in $ENV_NAME..."
+    if ! LITELLM_LOCAL_MODEL_COST_MAP=True "$ENV_PY" -I -c '
+import openai
+import opentelemetry.trace
+import jiter
+import boto3
+import botocore
+import agents
+import litellm
+'; then
+        echo "install.sh: Python imports failed in '$ENV_NAME'. Run ./install.sh --rebuild-env" >&2
+        exit 1
+    fi
+
     NER_MODEL=$("$ENV_PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["ner"]["model"])' "$REPO_ROOT/config/persons_in_dataset/discovery.json")
     echo "[1/3] Installing compatible spaCy model: $NER_MODEL"
     "$ENV_PY" -m spacy download "$NER_MODEL"

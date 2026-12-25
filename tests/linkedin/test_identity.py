@@ -28,6 +28,10 @@ def test_payload_identifier_wins_over_requested_url_without_transliteration():
     ("https://www.linkedin.com/in/jane/", "jane"),
     ({"url": "https://linkedin.com/company/jane/"}, ""),
     ({"url": "https://linkedin.com.evil.example/in/jane/"}, ""),
+    ({"query": "https://www.linkedin.com/in/jane/"}, "jane"),
+    ({"query": "https://linkedin.com/company/jane/"}, ""),
+    ({"url": "https://linkedin.com/in/jane", "query": "https://linkedin.com/in/other"}, ""),
+    ({"url": "https://linkedin.com/in/jane", "query": "https://www.linkedin.com/in/jane/"}, "jane"),
     ({"publicIdentifier": "jane"}, ""),
 ])
 def test_original_query_accepts_personal_linkedin_urls_only(query, expected):

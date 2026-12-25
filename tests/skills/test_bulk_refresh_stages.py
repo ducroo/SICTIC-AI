@@ -41,10 +41,23 @@ def dealum(mocker):
     return applications
 
 
+def test_unmatched_archive_logs_debug_but_active_dossier_warns(mock_env, dealum, mocker):
+    dossier("retired")
+    archive_dataset("retired")
+    dossier("current", timestamp=RECENT)
+    log = mocker.patch("lib.startups.dealum.matching.logger")
+    _, stages, errors = update_dataset_states(("retired", "current"), discover=False, excluded=set())
+    assert not errors
+    assert stages == {"retired": None, "current": None}
+    assert log.debug.call_args.args[1] == "retired"
+    assert log.warning.call_count == 1
+    assert log.warning.call_args.args[1] == "current"
+
+
 def test_inactivity_uses_latest_source_and_ignores_housekeeping(mock_env):
     location = dossier("old")
     storage = get_storage()
-    for file in ("dealum/manifest.json", "dealum/application.raw.json", ".DS_Store", ".stage/file.md"):
+    for file in ("dealum/manifest.json", "dealum/application.raw.json", ".DS_Store", "dealum/Icon\r", ".stage/file.md"):
         storage.write_text(f"{location.raw_rel}/{file}", "new housekeeping")
         storage.set_mtime(f"{location.raw_rel}/{file}", NOW)
     storage.write_text(f"{location.parsed_rel}/document.md", "fresh parsing")

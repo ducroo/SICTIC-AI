@@ -5,6 +5,8 @@ class FakeStorage:
     def list_with_mtime(self, rel, *, recursive=False):
         return [
             (".DS_Store", 0.5),
+            ("dealum/documents/Icon\r", 0.6),
+            ("Icon", 0.7),
             ("application.md", 1.0),
             ("dealum/documents/deck.pdf", 2.0),
             ("dealum/documents/.DS_Store", 2.5),
@@ -23,6 +25,7 @@ def test_list_source_files_ignores_assets_and_metadata():
 
     names = [name for name, _ in files]
     assert names == [
+        "Icon",
         "application.md",
         "dealum/documents/deck.pdf",
         "linkedin/founder.json",

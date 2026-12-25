@@ -123,7 +123,7 @@ def test_selective_ocr_preserves_order_and_restores_original_on_failure(monkeypa
                 raise RuntimeError('OCR unavailable')
             yield page
 
-    def merge(cells, page):
+    def merge(cells, page, conv_res):
         page.parsed_page.textline_cells = cells
 
     standard.post_process_cells = merge
@@ -182,7 +182,7 @@ def test_shared_model_keeps_page_selection_document_local(monkeypatch):
 
     def standard(_conv, batch):
         yield from batch
-    standard.post_process_cells = lambda cells, page: None
+    standard.post_process_cells = lambda cells, page, conv_res: None
     model = SelectiveOcrModel(standard, full_factory)
     for filename in ['outline.pdf', 'plain.pdf', 'outline.pdf']:
         list(model(SimpleNamespace(input=SimpleNamespace(file=Path(filename))), [Page(1)]))
@@ -190,9 +190,26 @@ def test_shared_model_keeps_page_selection_document_local(monkeypatch):
     assert initialized == [True]
 
 
+def test_selective_ocr_uses_full_page_mode_without_changing_standard_options(mocker):
+    from docling.datamodel.pipeline_options import OcrMacOptions, OcrMode, PdfPipelineOptions
+    from lib.infrastructure.document_conversion.docling_stack import selective_ocr
+
+    pipeline = object.__new__(selective_ocr.SelectiveOcrPipeline)
+    options = PdfPipelineOptions(ocr_options=OcrMacOptions())
+    pipeline.pipeline_options = options
+    mocker.patch.object(selective_ocr.StandardPdfPipeline, '_make_ocr_model')
+    factory = mocker.patch.object(selective_ocr, 'get_ocr_factory').return_value
+    model = pipeline._make_ocr_model(None)
+    factory.create_instance.assert_not_called()
+    model._full_page_model()
+    assert factory.create_instance.call_args.kwargs['options'].mode == OcrMode.FULL_PAGE
+    assert options.ocr_options.mode == OcrMode.DEFAULT
+
+
 def test_full_page_ocr_adds_outlines_without_replacing_native_text(monkeypatch):
     import lib.infrastructure.document_conversion.docling_stack.selective_ocr as module
     from docling.models.stages.ocr.ocr_mac_model import OcrMacModel
+    from docling.datamodel.document import ConfidenceReport
     from docling.datamodel.pipeline_options import OcrMacOptions
     from docling.datamodel.accelerator_options import AcceleratorOptions
     from docling_core.types.doc import BoundingBox
@@ -218,9 +235,8 @@ def test_full_page_ocr_adds_outlines_without_replacing_native_text(monkeypatch):
             ]
             yield page
 
-    result = list(SelectiveOcrModel(standard, lambda: full)(
-        SimpleNamespace(input=SimpleNamespace(file=Path('mixed.pdf'))), [page],
-    ))
+    conv = SimpleNamespace(input=SimpleNamespace(file=Path('mixed.pdf')), confidence=ConfidenceReport())
+    result = list(SelectiveOcrModel(standard, lambda: full)(conv, [page]))
     assert result == [page]
     assert [c.text for c in page.cells] == ['https://example.test/pilot0', 'Founder & CEO']
     assert page.parsed_page.word_cells == ['original words']

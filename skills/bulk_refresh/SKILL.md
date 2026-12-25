@@ -39,6 +39,8 @@ explicit dataset scope, Application, using the shared Dealum matcher and
 `ensure_startup_dossier`; historical pitched/rejected applications are not imported
 just because no local dossier exists. Existing archived dossiers in scope are
 still assigned their current stage, but are not downloaded or automatically reactivated.
+When Dealum has no matching application, bulk refresh logs a debug message
+for archived dossiers and a warning for other dossiers.
 
 | Dealum stage | Refresh state |
 |---|---|
@@ -50,7 +52,8 @@ still assigned their current stage, but are not downloaded or automatically reac
 The inactivity interval is three calendar months, configured in
 `config/bulk_refresh/lifecycle.json`. Use the latest file edit in `datasets/`,
 including the active marker and non-ingestible source files. Exclude hidden files,
-raw Dealum API JSON, manifests and the archived marker. Insights and parsed data
+Finder folder icons (`Icon\r`), raw Dealum API JSON, manifests and the archived
+marker. Insights and parsed data
 are outside this source directory. A pitched stage observation never resets the
 active marker. Unchanged Dealum source files retain their timestamps on import.
 

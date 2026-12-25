@@ -23,22 +23,17 @@ dependencies:
   - rich
   - striprtf
   - spacy
-  - typer<0.25
+  - typer
   - xlrd
 
   # Dataset chunking
   - langchain-text-splitters
 
   # Document conversion
-  - docling=2.96.1
+  - docling=2.159.2
   - markdown-it-py
   - beautifulsoup4
   - filetype
-
-  # Temporary compatibility constraints required by Docling 2.96.1.
-  # Remove these after a newer Docling release has been tested.
-  - transformers<5.9
-  - tokenizers<0.23.1
 
   # Vector database client. Leave unpinned to use the newest compatible
   # conda-forge release. This does not install the Qdrant server.

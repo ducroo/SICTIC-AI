@@ -72,9 +72,10 @@ def reconcile_dealum_startup(
     *,
     adapter: DealumAdapter | None = None,
     applications: list[dict[str, Any]] | None = None,
+    archived: bool = False,
 ) -> DealumMatch:
     adapter = adapter or DealumAdapter()
-    candidates, method = _matching_applications(startup, adapter, applications)
+    candidates, method = _matching_applications(startup, adapter, applications, archived=archived)
     return _dealum_match(startup.strip(), candidates, method, adapter.dealroom_id)
 
 
@@ -96,6 +97,8 @@ def _matching_applications(
     startup: str,
     adapter: DealumAdapter,
     applications: list[dict[str, Any]] | None,
+    *,
+    archived: bool = False,
 ) -> tuple[list[dict[str, Any]], str]:
     requested = startup.strip()
     if not requested:
@@ -161,7 +164,8 @@ def _matching_applications(
     if alias_matches:
         return alias_matches, "startup_alias"
 
-    logger.warning(
+    log_missing = logger.debug if archived else logger.warning
+    log_missing(
         "[dealum-reconcile] No exact match: requested=%r normalized=%r "
         "applications_checked=%d",
         requested,
