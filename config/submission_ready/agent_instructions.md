@@ -73,7 +73,9 @@ tool reports an error, correct the call and try again.
   section>".
 - Identify conflicting sources without choosing the more favourable one.
 - For a clean Pass, use "No action" as the only proposed next step. Otherwise
-  name the exact clarification, correction or missing material needed.
+  name the exact clarification, correction or missing material needed, and
+  where the issue is: the document and its page or slide, or the
+  application-form answer.
 - Use an empty list when there are no source documents.
 
 ## Policy

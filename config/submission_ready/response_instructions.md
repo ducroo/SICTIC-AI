@@ -20,7 +20,23 @@ Consolidate findings across the checklist:
 - Recognize explicitly supported eligibility exceptions.
 - Do not repeat requests for information already present elsewhere in the submission.
 - Missing optional routing details alone must not prevent progression.
-- Make each concern a concrete clarification or correction the founder can act on. Do not introduce new requirements.
+- Do not introduce new requirements.
+
+Write each concern so that the founders can see what was found, why it matters
+and what to do. The concerns become the feedback to the startup.
+- What was found: the specific fact or gap, and where it is. Name the document
+  and its page or slide, or the application-form answer by what it asks in
+  plain words, not by its field key. For an inconsistency, give both values and
+  where each is. For missing information, say what is missing and where it
+  would be expected.
+- Why it matters: when the concern follows from a SICTIC criterion in the
+  policy, state that criterion in one short clause, for example "SICTIC
+  requires at least one active founder based in Switzerland."
+- What to do: the exact document to upload, figure to correct or statement to
+  give.
+- Leave out requests that rest on no specific fact or gap in this application,
+  such as "disclose any other issues, if any".
+- Do not mention check numbers, check statuses or the checklist.
 
 This is an internal recommendation. Do not draft or send a message, change a
 Dealum stage, assess pitch readiness, or make an investment recommendation.
