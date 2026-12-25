@@ -188,8 +188,9 @@ lock. Reload state after waiting. Registration without an explicit status
 preserves an existing run or failure atomically. Manual imports share this
 coordination lock. Continue using the resolver APIs from skills.
 
-When a result includes `originalQuery.url`, use that echoed personal LinkedIn URL
-to associate it with the submitted request. The returned `publicIdentifier` still
+When a result includes `originalQuery.url` or legacy `originalQuery.query`, use the
+echoed personal LinkedIn URL to identify the request. If both fields appear,
+they must identify the same handle. The returned `publicIdentifier` still
 owns the cache filename. Complete the original request only after its profile has
 been stored in all registered datasets. Without `originalQuery`, retain exact-ID
 association; never infer redirects from names, suffixes or result ordering.

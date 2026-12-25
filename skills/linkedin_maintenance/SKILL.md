@@ -22,8 +22,8 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
   use its slug, while the payload retains the original normalized ID. Filename
   collisions and existing noncanonical filenames require separate migration;
   imports do not rename or consolidate existing cache files implicitly.
-  For Apify exports with `originalQuery.url`, reconcile that original request
-  while saving under the returned `publicIdentifier`. A verified handle change is
+  For Apify exports with `originalQuery.url` or legacy `originalQuery.query`,
+  reconcile the original request while saving under the returned `publicIdentifier`. A verified handle change is
   recorded in the local scrape journal and alias lookup after storage succeeds.
   Existing profile versions and manual roster files are preserved.
 - `diagnose`: report registry entries and missing/cached datasets without fetching

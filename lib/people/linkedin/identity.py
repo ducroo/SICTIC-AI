@@ -48,7 +48,16 @@ def profile_requested_id(payload: dict) -> str | None:
     if "originalQuery" not in payload:
         return None
     query = payload["originalQuery"]
-    url = query.get("url") if isinstance(query, dict) else query
+    if isinstance(query, dict):
+        # Older Apify exports used query instead of url. Reject conflicting evidence.
+        if "url" in query and "query" in query:
+            if _personal_url_id(query["url"]) != _personal_url_id(query["query"]):
+                return ""
+        query = query.get("url", query.get("query"))
+    return _personal_url_id(query)
+
+
+def _personal_url_id(url: object) -> str:
     if not isinstance(url, str):
         return ""
     try:
