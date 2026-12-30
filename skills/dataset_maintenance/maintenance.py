@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from lib.infrastructure.dealum import DealumAdapter
 from lib.infrastructure.qdrant import QdrantAdapter, QdrantAdmin
 from lib.datasets.manifest import IngestionManifest
 from lib.infrastructure.logging import get_logger
@@ -10,7 +11,11 @@ from lib.model_config import embedding_model
 from lib.slugify import slugify
 from lib.storage import get_storage
 from lib.datasets.paths import dataset_parsed_path, list_all_dataset_names
-from lib.datasets.state import activate_dataset, archive_dataset
+from lib.datasets.state import activate_dataset, archive_dataset, is_archived_dataset
+from lib.startups.dealum import DealumApplicationNotFoundError, reconcile_dealum_startup
+from lib.startups.dealum.manifest import read_manifest
+from lib.startups.dealum.session import list_applications
+from lib.startups.dealum.stages import canonical_stage
 
 logger = get_logger(__name__)
 
@@ -236,3 +241,53 @@ def archive_dataset_marker(dataset: str) -> str:
         raise ValueError("Must provide --dataset/-d.")
     archive_dataset(dataset)
     return slugify(dataset)
+
+
+@dataclass(frozen=True)
+class StageArchiveResult:
+    checked: int
+    already_archived: int
+    by_reason: dict[str, list[str]]
+    possible_renames: list[str]
+
+
+def archive_by_stage(*, apply: bool = False) -> StageArchiveResult:
+    """Classify all startup dossiers before optionally changing any markers."""
+    adapter = DealumAdapter()
+    if not adapter.is_configured():
+        raise ValueError("Dealum is not configured.")
+    applications = list_applications(adapter)
+    if not applications or any(not str(app.get("name") or "").strip() for app in applications):
+        raise ValueError("Dealum returned an empty or incomplete application list.")
+    live_ids = {str(app["id"]) for app in applications if app.get("id") not in (None, "")}
+    groups: dict[str, list[str]] = {
+        "Absent from Dealum": [],
+        "Not selected to pitch": [],
+        "Rejected by Jury": [],
+        "Rejected for other reason": [],
+    }
+    possible_renames = []
+    names = list_all_dataset_names(domains=("startups",))
+    archived = 0
+    for name in names:
+        if is_archived_dataset(name):
+            archived += 1
+            continue
+        try:
+            match = reconcile_dealum_startup(name, adapter=adapter, applications=applications)
+        except DealumApplicationNotFoundError:
+            # A startup may have changed its name without a configured alias.
+            if str(read_manifest(name).get("dealum_id")) in live_ids:
+                possible_renames.append(name)
+                continue
+            groups["Absent from Dealum"].append(name)
+        else:
+            stage = canonical_stage(match.step)
+            if stage in groups:
+                groups[stage].append(name)
+
+    if apply:
+        for datasets in groups.values():
+            for name in datasets:
+                archive_dataset_marker(name)
+    return StageArchiveResult(len(names) - archived, archived, groups, possible_renames)

@@ -18,6 +18,7 @@ Operate on dataset indexes and storage through the existing shared abstractions.
 | `delete --embeddings M` | Immediately delete the entire shared model collection and reset affected dataset manifests. |
 | `rebuild-index --datasets D` | Reset that tenant for the configured embedding model, preserving parsing checkpoints; then synchronize by default. `--no-sync` stops after reset. |
 | `activate` / `archive` | Set/remove refresh eligibility markers; do not delete the dataset. |
+| `archive-by-stage` | Preview startup dossiers absent from Dealum, rejected or not selected to pitch. Pass `--apply` to archive them immediately. |
 | `create` | Create the standard startup dossier and activate it. |
 | `dataset-from-insight` | Reconcile selected insights into a generated dataset; can remove obsolete target files. Writes by default; `--dry-run` previews. Does not index. |
 | `migrate` | Inventory registered migrations and save a JSON plan. `--apply --plan PATH` revalidates and applies that saved plan with file backups and a progress journal. See [migration workflow](references/migrations.md). |
@@ -33,9 +34,26 @@ earlier operations completed; no cross-operation rollback is promised.
 Legacy insight-manifest reconstruction contains old ranking/profile recipes;
 it does not establish equivalence with every current skill cache key.
 
+## Occasional archiving by Dealum stage
+
+`archive-by-stage` checks active and unmarked startup dossiers against one
+Dealum application list using the shared matching, alias and latest-application
+rules. It groups candidates by absence, `Not selected to pitch`, `Rejected by Jury`
+and `Rejected for other reason`. A name miss with a live stored Dealum ID is
+reported separately for review. Already archived, community and generated
+datasets are excluded.
+
+Each invocation checks current data. Lookup errors, an empty application list,
+ambiguous matches or unknown matched stages stop classification before any
+marker changes. Only `--apply` writes archive markers. This operation ignores
+inactivity and leaves `bulk_refresh` rules unchanged. Use `activate` to reverse
+an archive. No dossier content is deleted.
+
 ## Usage
 
 ```bash
+conda run -n sictic-env python -m skills.dataset_maintenance archive-by-stage
+conda run -n sictic-env python -m skills.dataset_maintenance archive-by-stage --apply
 conda run -n sictic-env python -m skills.dataset_maintenance diagnose
 conda run -n sictic-env python -m skills.dataset_maintenance prune
 conda run -n sictic-env python -m skills.dataset_maintenance rebuild-index --datasets example-startup --no-sync

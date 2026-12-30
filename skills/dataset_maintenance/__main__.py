@@ -13,6 +13,7 @@ from lib.insights import dataset_from_insight
 from lib.infrastructure.logging import get_logger
 from skills.dataset_maintenance.maintenance import (
     activate_dataset_marker,
+    archive_by_stage,
     archive_dataset_marker,
     delete_dataset_index,
     diagnose_qdrant_collections,
@@ -187,6 +188,23 @@ def archive_command(
     )
     for slug in slugs:
         typer.echo(f"Archived: {slug}")
+
+
+@app.command("archive-by-stage")
+def archive_by_stage_command(
+    apply: bool = typer.Option(False, "--apply", help="Archive the matching startup dossiers."),
+) -> None:
+    """Preview startups absent from Dealum, rejected or not selected to pitch."""
+    result = run_command(lambda: archive_by_stage(apply=apply), logger=logger)
+    total = sum(map(len, result.by_reason.values()))
+    typer.echo(f"Checked {result.checked} startup dossiers, skipped {result.already_archived} already archived.")
+    for reason, names in result.by_reason.items():
+        typer.echo(f"{reason} ({len(names)})")
+        for name in names:
+            typer.echo(f"  {name}")
+    for name in result.possible_renames:
+        typer.echo(f"Skipped possible rename (stored Dealum ID still present): {name}")
+    typer.echo(f"Archived {total}." if apply else f"Would archive {total}. Preview only, no changes made.")
 
 
 @app.command("create")

@@ -44,6 +44,17 @@ class FakeSession:
         return self.responses[url]
 
 
+def test_crawl_saves_html_with_isolated_css_escapes(mock_env):
+    session = FakeSession({"https://example.com/": FakeResponse(
+        '<!DOCTYPE html><style>.icon{content:"\x1b901"}</style><h1>Team</h1>'
+    )})
+    result = startup_website_import("Example", "https://example.com", session=session, respect_robots=False)
+    assert result.pages_saved == 1
+    page = get_storage().read_text(f"{result.website_path}/index.md")
+    assert "Team" in page
+    assert "\x1b" not in page
+
+
 def test_crawl_preserves_pages_with_unusable_filename_components(mock_env):
     paths = ["/%20", "/---", "/con/about"]
     session = FakeSession({

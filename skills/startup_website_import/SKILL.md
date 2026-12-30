@@ -73,6 +73,9 @@ unidentified binary content are logged and skipped. Format detection does not
 guarantee that a document is uncorrupted; full validation remains with conversion.
 Text uses UTF-8, BOM-marked UTF-16 or an explicitly declared HTTP/HTML charset;
 saved text is normalized to UTF-8. Undecodable content is skipped.
+Only recognizable HTML tolerates isolated control characters, such as stray
+escapes in CSS. NULs, adjacent controls and more than one control per 1,024
+characters (with a minimum allowance of two) still cause rejection.
 Markdown/CSV names or headers only disambiguate verified text, never binary files.
 
 Fetch each requested URL once. Resolve page links relative to the final URL after
