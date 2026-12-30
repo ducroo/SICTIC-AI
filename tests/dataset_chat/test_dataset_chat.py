@@ -183,9 +183,11 @@ async def test_dataset_chat_refuses_empty_context(mocker):
 
 
 @pytest.mark.asyncio
-async def test_dataset_chat_budgets_context_without_front_truncation(mocker, monkeypatch):
+@pytest.mark.parametrize(("model", "locally_bounded"), [("ollama/test", True), ("openai/test", False)])
+async def test_dataset_chat_budgets_context_for_ollama_only(mocker, monkeypatch, model, locally_bounded):
     from lib.datasets.models import Chunk
 
+    monkeypatch.setenv("LLM_MODEL", model)
     monkeypatch.setenv("OLLAMA_CONTEXT_LENGTH_MAX", "2048")
     chunks = [
         Chunk(
@@ -219,9 +221,9 @@ async def test_dataset_chat_budgets_context_without_front_truncation(mocker, mon
     assert prompt.startswith("Use ONLY the context below")
     assert "Query: Profile Avientus" in prompt
     assert "Context from avientus:" in prompt
-    assert len(prompt) < 2048 * 3
+    assert (len(prompt) < 2048 * 3) is locally_bounded
     assert "doc-0.md" in prompt
-    assert "doc-9.md" not in prompt
+    assert ("doc-9.md" in prompt) is not locally_bounded
 
 
 @pytest.mark.asyncio

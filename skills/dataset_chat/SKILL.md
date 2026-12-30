@@ -20,10 +20,11 @@ review. Both accept a `cacheable_prompt_prefix`.
 ## Workflow and dependencies
 
 Search through `lib.datasets.search.dataset_search(..., raise_on_error=True)`,
-render chunks with source/page metadata, limit supplied context to the character
-budget, and call `generate_markdown` or `generate_json`.
-An oversized first chunk can be truncated. Context budgeting currently uses
-`OLLAMA_CONTEXT_LENGTH_MAX`, including for other configured providers.
+render chunks with source/page metadata, and call `generate_markdown` or
+`generate_json`. With Ollama, cap retrieved evidence using a character budget
+derived from `OLLAMA_CONTEXT_LENGTH_MAX`. An oversized first chunk can be
+truncated. The shared prefix is preserved. Other providers use all retrieved
+chunks up to the retrieval limit.
 
 Use the shared [installation guide](../../docs/installation-and-operations.md)
 for setup. Parsing is in-process Docling; storage is local and generation/embedding

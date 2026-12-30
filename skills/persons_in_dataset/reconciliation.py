@@ -1,4 +1,4 @@
-"""Bounded evidence preparation and roster synthesis."""
+"""Evidence preparation and roster synthesis."""
 
 from __future__ import annotations
 
@@ -105,16 +105,17 @@ def _evidence_excerpt(person: Person, chunk: Chunk, limit: int) -> str:
     return chunk.model_copy(update={"text": excerpt}).to_md()
 
 
+def _has_linkedin_identity(person: Person) -> bool:
+    return bool(person.linkedin_id or profile_linkedin_id(person.linkedin_profile))
+
+
 def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
                      startup_context: str, company_names: list[str], config: dict) -> tuple[str, list[Person]]:
     """Fill one prompt with all LinkedIn identities, then weighted candidates."""
     required_profiles = {profile_linkedin_id(p.linkedin_profile) for p in people} - {""}
     ranked = [person for person, _ in rank_people_by_document_weight(people)]
 
-    def mandatory(person: Person) -> bool:
-        return bool(person.linkedin_id or profile_linkedin_id(person.linkedin_profile))
-
-    people = [p for p in ranked if mandatory(p)] + [p for p in ranked if not mandatory(p)]
+    people = [p for p in ranked if _has_linkedin_identity(p)] + [p for p in ranked if not _has_linkedin_identity(p)]
     records = []
     omitted = 0
     for person in people:
@@ -139,13 +140,27 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
         + "\n\nSupplementary team evidence:\n" + "\n\n".join(chunk.to_md() for chunk in team_chunks)
         + "\n\nCandidate evidence records:\n"
     )
+    model = llm_model()
+    if model.startswith("ollama/"):
+        records = _pack_ollama_records(people, records, prefix=prefix,
+                                       model=model, schema=config["response_schema"])
+    selected = people[:len(records)]
+    included_profiles = {json.loads(record).get("publicIdentifier") for record in records}
+    missing_profiles = required_profiles - included_profiles
+    if missing_profiles:
+        raise ValueError("LinkedIn profiles missing from person-discovery context: " + ", ".join(sorted(missing_profiles)))
+    logger.info("Verified %d LinkedIn profiles in roster context", len(required_profiles))
+    return prefix + "\n".join(records), selected
+
+
+def _pack_ollama_records(people: list[Person], records: list[str], *,
+                         prefix: str, model: str, schema: dict) -> list[str]:
+    """Retain the ranked candidate prefix that fits the local model budget."""
     context_limit = int(get_env_var("OLLAMA_CONTEXT_LENGTH_MAX"))
     if context_limit <= 0:
         raise ValueError("OLLAMA_CONTEXT_LENGTH_MAX must be positive")
-    # One existing cap; reserve a quarter for output/reasoning and correction overhead.
+    # Reserve a quarter for output, reasoning, and correction overhead.
     input_budget = context_limit * 3 // 4
-    model = llm_model()
-    schema = config["response_schema"]
     schema_block = schema_prompt_block(schema) + "\n\n"
     format_tokens = token_counter(model=model, text=json.dumps(json_schema_response_format(schema)))
 
@@ -160,7 +175,7 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
     for person, record in zip(people, records):
         cost = token_counter(model=model, text=record + "\n")
         if used + cost > input_budget:
-            if mandatory(person):
+            if _has_linkedin_identity(person):
                 raise ValueError("LinkedIn candidates exceed the person-discovery token budget; deal-lead review required")
             # Keep a prefix of the ranking, never prefer a lower-ranked small record.
             break
@@ -170,29 +185,24 @@ def _prepare_prompt(people: list[Person], team_chunks: list[Chunk], *,
     prompt = prefix + "\n".join(selected_records)
     # Token boundaries can differ when separately counted records are joined.
     used = count_prompt(prompt)
-    while used > input_budget and selected and not mandatory(selected[-1]):
+    while used > input_budget and selected and not _has_linkedin_identity(selected[-1]):
         selected.pop()
         selected_records.pop()
         prompt = prefix + "\n".join(selected_records)
         used = count_prompt(prompt)
     if used > input_budget:
         raise ValueError("LinkedIn candidates exceed the person-discovery token budget; deal-lead review required")
-    included_profiles = {json.loads(record).get("publicIdentifier") for record in selected_records}
-    missing_profiles = required_profiles - included_profiles
-    if missing_profiles:
-        raise ValueError("LinkedIn profiles missing from person-discovery context: " + ", ".join(sorted(missing_profiles)))
-    logger.info("Verified %d LinkedIn profiles in roster context", len(required_profiles))
     logger.info("Single-call roster selection: %d/%d candidates included (%d LinkedIn); %d omitted; estimated input %d/%d tokens (context cap %d)",
-                len(selected), len(people), sum(mandatory(p) for p in selected),
+                len(selected), len(people), sum(_has_linkedin_identity(p) for p in selected),
                 len(people) - len(selected), used, input_budget, context_limit)
-    return prompt, selected
+    return selected_records
 
 
 async def reconcile_people(people: list[Person], team_chunks: list[Chunk], *,
                            startup_context: str, company_names: list[str], config: dict,
                            cached_profiles: list[Person] | None = None,
                            resolve_linkedin_id: Callable[[str], str] | None = None) -> list[Person]:
-    """Reconcile one token-bounded prompt using the shared generator."""
+    """Reconcile candidates in one prompt using the shared generator."""
     people = list(people)
     represented = {profile_linkedin_id(person.linkedin_profile) for person in people} - {""}
     restored = 0

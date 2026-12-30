@@ -17,6 +17,7 @@ from lib.infrastructure.configuration import (
 )
 from lib.infrastructure.logging import get_logger
 from lib.insights import INSUFFICIENT_CONTEXT
+from lib.model_config import llm_model
 
 
 logger = get_logger(__name__)
@@ -140,7 +141,9 @@ async def _prepare_generation(
     stable_prefix = "\n\n".join(stable_parts) + "\n\n"
     dynamic_header = f"{prompt}\n\nContext from {dataset_name}:\n"
     header = stable_prefix + dynamic_header
-    context_budget = max(1_000, _context_budget_chars() - len(header))
+    context_budget = None
+    if llm_model().startswith("ollama/"):
+        context_budget = max(1_000, _context_budget_chars() - len(header))
 
     selected: list[str] = []
     used_characters = 0
@@ -148,9 +151,9 @@ async def _prepare_generation(
         chunk_markdown = chunk.to_md()
         separator = "\n\n---\n\n" if selected else ""
         next_size = len(separator) + len(chunk_markdown)
-        if selected and used_characters + next_size > context_budget:
-            break
-        if not selected and next_size > context_budget:
+        if context_budget is not None and used_characters + next_size > context_budget:
+            if selected:
+                break
             chunk_markdown = chunk_markdown[:context_budget].rstrip()
             next_size = len(chunk_markdown)
         selected.append(chunk_markdown)

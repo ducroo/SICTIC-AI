@@ -50,9 +50,12 @@ def immediate_scheduler(mocker):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("prompt", "expected_context"), [("short prompt", 4096), ("x" * 13_000, 8192)])
 async def test_generate_markdown_uses_dynamic_ollama_context(
     monkeypatch,
     mocker,
+    prompt,
+    expected_context,
 ):
     monkeypatch.setenv("LLM_MODEL", "ollama/example")
     monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434")
@@ -67,13 +70,13 @@ async def test_generate_markdown_uses_dynamic_ollama_context(
     prefix = "Shared instructions\n\n"
 
     result = await generate_markdown(
-        "short prompt",
+        prompt,
         cacheable_prompt_prefix=prefix,
     )
 
     assert result == "# Result"
     request = completion.await_args.args[0]
-    assert request["num_ctx"] == 4096
+    assert request["num_ctx"] == expected_context
     assert request["timeout"] == 1200.0
     scheduled = generation.scheduler.run.await_args
     profile = generation._inspect_text_request(
