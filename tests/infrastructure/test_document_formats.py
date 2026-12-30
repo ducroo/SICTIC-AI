@@ -79,3 +79,21 @@ def test_html_encoding_can_come_from_http_or_page_metadata(header):
 
 def test_unknown_charset_is_skipped():
     assert detect_document_extension(b"\xff", content_type="text/plain; charset=invalid") is None
+
+
+def test_html_allows_isolated_controls_in_css():
+    content = b'<!DOCTYPE html><style>.a{content:"\x1b901"}.b{content:"\x1b900"}</style>\n<h1>Team</h1>'
+    assert detect_document_extension(content) == ".html"
+    assert decode_document_text(content) == content.decode().replace("\x1b", "")
+
+
+@pytest.mark.parametrize("content", [
+    b"ordinary\x1btext",
+    b"<html>\x00binary</html>",
+    b"<html>\x01\x02binary</html>",
+    b"<html>" + b"a\x01" * 20 + b"</html>",
+])
+def test_html_header_does_not_exempt_binary_content(content):
+    assert detect_document_extension(content, content_type="text/html") is None
+    with pytest.raises(ValueError, match="binary control"):
+        decode_document_text(content, content_type="text/html")

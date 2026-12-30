@@ -26,8 +26,16 @@ DOCUMENT_EXTENSIONS = frozenset({
 })
 
 
+_HTML_START = re.compile(
+    r"\s*(?:<!--.*?-->\s*)*(?:<\?xml.*?\?>\s*)?"
+    r"(?:<!doctype\s+html\b|<(?:html|head|body|title|meta|link|script|style|h[1-6]|p|div|table|a|ul|ol|section)\b[^>]*>)",
+    re.I | re.S,
+)
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0e-\x1f]")
+
+
 def decode_document_text(content: bytes, *, content_type: str = "") -> str:
-    """Decode text without silently discarding bytes or accepting binary data."""
+    """Decode text strictly, tolerating isolated control characters in HTML only."""
     encoding = "utf-16" if content.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
     try:
         text = content.decode(encoding)
@@ -47,9 +55,21 @@ def decode_document_text(content: bytes, *, content_type: str = "") -> str:
             text = content.decode(charset)
         except LookupError as error:
             raise ValueError("Unknown document character encoding") from error
-    if any(ord(char) < 32 and char not in "\t\r\n\f" for char in text):
-        raise ValueError("Document contains binary control characters")
-    return text
+    if not _CONTROL.search(text):
+        return text
+
+    # Some HTML includes stray escapes in CSS icon definitions. Only clean
+    # structurally recognized HTML, never a response identified by headers alone.
+    if _HTML_START.match(text) and "\x00" not in text:
+        limit = max(2, len(text) // 1024)
+        previous = -1
+        for count, match in enumerate(_CONTROL.finditer(text), 1):
+            if count > limit or match.start() == previous:
+                break
+            previous = match.end()
+        else:
+            return _CONTROL.sub("", text)
+    raise ValueError("Document contains binary control characters")
 
 
 def detect_document_extension(
@@ -85,11 +105,7 @@ def detect_document_extension(
             return ".json"
     except ValueError:
         pass
-    if re.match(
-        r"\s*(?:<!--.*?-->\s*)*(?:<\?xml.*?\?>\s*)?"
-        r"(?:<!doctype\s+html\b|<(?:html|head|body|title|meta|link|script|style|h[1-6]|p|div|table|a|ul|ol|section)\b[^>]*>)",
-        text, re.I | re.S,
-    ):
+    if _HTML_START.match(text):
         return ".html"
     # Unknown XML is not a plain-text document supported by our converters.
     if text.lstrip().startswith("<"):
