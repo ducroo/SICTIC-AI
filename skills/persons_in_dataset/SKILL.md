@@ -89,13 +89,14 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    of roster freshness, so prior generated rosters refresh normally; manual
    precedence is preserved.
    Build one reconciliation prompt. Include all LinkedIn-ID candidates first,
-   then remaining candidates in descending summed document weight until full.
-   Use `OLLAMA_CONTEXT_LENGTH_MAX` as the context cap, reserving 25% for output,
+   then remaining candidates in descending summed document weight.
+   For Ollama, use `OLLAMA_CONTEXT_LENGTH_MAX` as the context cap, reserving 25% for output,
    reasoning and retry overhead. LiteLLM's local model-aware token counter estimates
    input size including the shared JSON instructions/schema and response format;
    tokenizer fallbacks may be approximate for models it does not recognize.
    Log included/omitted candidates and estimated tokens. If startup/team context
    or LinkedIn candidates cannot fit, fail before generation for deal-lead review.
+   With other providers, include all candidates without applying the Ollama budget.
    Reconcile the selected evidence using shared JSON generation and schema validation.
    The LLM returns one `persons` list containing relevant people from candidate
    records and the supplied context/passages, each with names, emails and
@@ -136,8 +137,8 @@ A missing model fails clearly; it never triggers an automatic LLM fallback.
 Discovery makes one logical reconciliation request, with one short source-linked
 excerpt per candidate and bounded relevant LinkedIn descriptions. All employment
 entries are retained. Supplementary retrieval is limited separately. There is no
-batching, character cap or fixed person-count cap; lower-ranked non-LinkedIn
-candidates are omitted when the token budget fills. Shared generation correction
+batching, character cap or fixed person-count cap. For Ollama, omit lower-ranked
+candidates without LinkedIn IDs when the token budget fills. Shared generation correction
 and transient retries may add provider attempts. Startup-profile generation and
 document ingestion have their own costs. Full-source extraction and identity
 matching still occur before selection and can be expensive on very large websites.

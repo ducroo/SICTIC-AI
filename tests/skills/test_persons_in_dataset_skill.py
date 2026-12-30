@@ -366,11 +366,14 @@ async def test_one_company_search_regardless_of_candidate_count(discovery, monke
 
 
 @pytest.mark.asyncio
-async def test_context_cap_change_invalidates_generated_roster(discovery, monkeypatch):
+@pytest.mark.parametrize(("model", "expected_calls"), [("ollama/test", 2), ("openai/test", 1)])
+async def test_only_local_roster_cache_depends_on_ollama_cap(discovery, monkeypatch, model, expected_calls):
+    monkeypatch.setenv("LLM_MODEL", model)
+    monkeypatch.setenv("RANKED_LLMS", model)
     await discovery.persons_in_dataset("acme")
     monkeypatch.setenv("OLLAMA_CONTEXT_LENGTH_MAX", "16384")
     await discovery.persons_in_dataset("acme")
-    assert discovery.reconcile_people.await_count == 2
+    assert discovery.reconcile_people.await_count == expected_calls
 
 
 @pytest.mark.asyncio

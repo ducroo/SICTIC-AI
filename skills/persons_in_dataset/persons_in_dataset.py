@@ -41,9 +41,11 @@ def _roster_insight(dataset: str, config: dict) -> InsightFile:
             packages[package] = version(package)
         except PackageNotFoundError:
             packages[package] = None
-    return InsightFile(dataset, "persons_in_dataset", llm_model(), config_key=config_cache_key(
+    model = llm_model()
+    context_limit = int(get_env_var("OLLAMA_CONTEXT_LENGTH_MAX")) if model.startswith("ollama/") else None
+    return InsightFile(dataset, "persons_in_dataset", model, config_key=config_cache_key(
         "people-discovery-v5", config, sorted(sources), packages, startup_aliases(),
-        int(get_env_var("OLLAMA_CONTEXT_LENGTH_MAX")),
+        context_limit,
     ))
 
 

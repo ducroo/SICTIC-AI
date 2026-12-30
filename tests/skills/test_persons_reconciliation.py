@@ -52,6 +52,24 @@ async def test_one_call_uses_compact_history_and_keeps_person_evidence(reconcili
 
 
 @pytest.mark.asyncio
+async def test_cloud_roster_keeps_all_candidates_with_a_tiny_ollama_cap(reconciliation, monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "openai/test")
+    monkeypatch.setenv("OLLAMA_CONTEXT_LENGTH_MAX", "1")
+    people = [
+        Person(full_name="Jane Doe", linkedin_profile={"publicIdentifier": "jane-id"}),
+        Person(full_name="John Smith"),
+    ]
+    await reconciliation.reconcile_people(
+        people, [], startup_context="Acme", company_names=["acme"],
+        config=load_repository_config("persons_in_dataset", "discovery"),
+    )
+    reconciliation.generate_json.assert_awaited_once()
+    prompt = reconciliation.generate_json.await_args.args[0]
+    assert '"publicIdentifier": "jane-id"' in prompt
+    assert '"full_name": "John Smith"' in prompt
+
+
+@pytest.mark.asyncio
 async def test_linkedin_overflow_fails_before_any_llm_call(reconciliation, monkeypatch):
     monkeypatch.setenv("OLLAMA_CONTEXT_LENGTH_MAX", "100")
     monkeypatch.setattr(reconciliation, "token_counter", lambda **kwargs: 100 if "mandatory-person" in kwargs.get("text", "") else 1)
