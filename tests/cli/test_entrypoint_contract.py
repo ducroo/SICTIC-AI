@@ -91,12 +91,12 @@ def test_person_profile_cli_accepts_comma_separated_people(monkeypatch):
     module = importlib.import_module("skills.person_profile.__main__")
     captured = {}
 
-    async def fake_person_profile(*, dataset_name, names):
+    async def fake_person_profile(dataset_name, *, names):
         captured["dataset_name"] = dataset_name
         captured["names"] = names
         return []
 
-    monkeypatch.setattr(module, "person_profile", fake_person_profile)
+    monkeypatch.setattr(importlib.import_module("skills.person_profile.person_profile"), "person_profile", fake_person_profile)
 
     result = CliRunner().invoke(
         module.app,
@@ -167,11 +167,7 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
         captured["max_startups"] = max_startups
         return []
 
-    monkeypatch.setattr(
-        module,
-        "suggested_startups",
-        fake_suggested_startups,
-    )
+    monkeypatch.setattr(importlib.import_module("skills.suggested_startups.suggested_startups"), "suggested_startups", fake_suggested_startups)
 
     result = CliRunner().invoke(
         module.app,
@@ -201,11 +197,7 @@ def test_deep_dive_invitation_cli_accepts_plural_contact_options(monkeypatch):
         captured["investors"] = investors
         return []
 
-    monkeypatch.setattr(
-        module,
-        "deep_dive_invitation",
-        fake_deep_dive_invitation,
-    )
+    monkeypatch.setattr(importlib.import_module("skills.deep_dive_invitation.deep_dive_invitation"), "deep_dive_invitation", fake_deep_dive_invitation)
 
     result = CliRunner().invoke(
         module.app,

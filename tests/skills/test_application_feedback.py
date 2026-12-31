@@ -245,7 +245,7 @@ def test_proposed_action_reads_the_rendered_response():
 def test_bulk_refresh_drafts_after_the_review_at_stage_application():
     spec = SKILL_REGISTRY["application_feedback"]
 
-    assert spec.func is application_feedback
+    assert spec.load() is application_feedback
     assert spec.depends_on == ("submission_ready",)
     assert spec.mandatory_stages == frozenset({"Application", "Under Review"})
     assert spec.mandatory_stages == SKILL_REGISTRY["submission_ready"].mandatory_stages

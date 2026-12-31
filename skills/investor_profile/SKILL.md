@@ -50,10 +50,10 @@ not a supported exception to that rule.
 conda run -n sictic-env python -m skills.harness -- /investor_profile --dataset "<DATASET>"
 ```
 
-The direct CLI also accepts `--persons "<NAME_1>, <NAME_2>"`; omission selects all
+The harness and the direct CLI also accept `--persons "<NAME_1>, <NAME_2>"`; omission selects all
 eligible roster members. Both CLIs default to `sictic-members`.
-`--source-dataset` remains an alias for `--dataset`; the direct CLI retains
-`--person` as an alias for `--persons`.
+`--source-dataset` remains an alias for `--dataset`, and
+`--person` for `--persons`.
 
 ## References
 

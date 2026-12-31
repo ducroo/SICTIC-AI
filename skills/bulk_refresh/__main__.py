@@ -4,9 +4,10 @@ from typing import Optional
 from lib.cli import run_command
 from lib.infrastructure.logging import get_logger
 from skills.bulk_refresh.bulk_refresh import bulk_refresh
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(help="Update dataset states and incrementally refresh stage-mandatory or selected skills.")
+app = typer.Typer(help=SKILL_REGISTRY["bulk_refresh"].description)
 
 @app.command()
 def main(

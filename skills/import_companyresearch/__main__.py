@@ -1,16 +1,14 @@
 """CLI for a single import or a sweep of all outstanding requests."""
 
-from dataclasses import asdict
-import json
-
 import typer
 
 from lib.cli import run_command
 from lib.infrastructure.logging import get_logger
-from . import import_companyresearch
+from .import_companyresearch import import_companyresearch, render_results
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(help="Import CompanyResearch once, or collect pending reports without waiting.")
+app = typer.Typer(help=SKILL_REGISTRY["import_companyresearch"].description)
 
 
 @app.command()
@@ -21,7 +19,7 @@ def main(
 ):
     results = run_command(lambda: import_companyresearch(startup, uid=uid, company_name=company_name),
                           logger=logger, error_prefix="CompanyResearch import failed")
-    typer.echo(json.dumps([asdict(result) for result in results], ensure_ascii=False, indent=2))
+    typer.echo(render_results(results))
     if any(result.status in ("error", "failed", "cancelled", "expired") for result in results):
         raise typer.Exit(code=1)
 

@@ -6,10 +6,11 @@ from lib.infrastructure.logging import get_logger
 from lib.datasets.ingestion import sync_datasets
 from skills.dataset_chat.dataset_chat import dataset_chat
 from lib.datasets.search import dataset_search
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 
-app = typer.Typer(help="High-precision Dataset Chat and RAG Engine.")
+app = typer.Typer(help=SKILL_REGISTRY["dataset_chat"].description)
 
 @app.command("search")
 def search_cmd(

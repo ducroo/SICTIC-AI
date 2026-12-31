@@ -12,11 +12,10 @@ from skills.captable_build.captable_build import (
     extract,
     table,
 )
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(
-    help="Build structured cap-table/CLA facts for one startup dataset."
-)
+app = typer.Typer(help=SKILL_REGISTRY["captable_build"].description)
 
 
 @app.command("classify")

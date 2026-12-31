@@ -78,10 +78,10 @@ HARNESS_SMOKE_COMMANDS = {
         "/deep_dive_invitation --startup example-startup "
         "--founders Jane <jane@example.com>"
     ),
-    "/advocates": "/advocates fixture-event --description Fixture event",
+    "/advocates": '/advocates fixture-event --description "Fixture event"',
     "/suggested_startups": (
         "/suggested_startups --startups example-startup "
-        "--investors Jane Doe --max-startups 1"
+        '--investors "Jane Doe" --max-startups 1'
     ),
     "/dd_checks": "/dd_checks example-startup",
     "/dd_priorities": "/dd_priorities example-startup",

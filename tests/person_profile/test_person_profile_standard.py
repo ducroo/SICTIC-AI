@@ -256,11 +256,11 @@ async def test_registry_profiles_are_reused_by_team_workflow(local_profiles, mon
     monkeypatch.setattr(team, "_run_audits", AsyncMock(return_value=[]))
     monkeypatch.setattr(team, "generate_markdown", AsyncMock(return_value="Team synthesis"))
 
-    original = await SKILL_REGISTRY["person_profile"].func("acme")
+    original = await SKILL_REGISTRY["person_profile"].load()("acme")
     contents = {insight.path: insight.content() for insight in original}
     assert profiles.generate_markdown.await_count == 2
     await team.team_profile_revised("acme")
-    await SKILL_REGISTRY["person_profile"].func("acme")
+    await SKILL_REGISTRY["person_profile"].load()("acme")
     await team.team_profile_revised("acme")
 
     assert profiles.generate_markdown.await_count == 2

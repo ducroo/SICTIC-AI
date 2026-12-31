@@ -20,11 +20,12 @@ from skills.linkedin_maintenance.maintenance import (
     build_migration_plan,
     apply_migration_plan,
 )
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 app = typer.Typer(
     add_completion=False,
-    help="Manual LinkedIn profile scraping and registry maintenance.",
+    help=SKILL_REGISTRY["linkedin_maintenance"].description,
 )
 
 

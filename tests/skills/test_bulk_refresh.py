@@ -11,7 +11,8 @@ from skills.skill_registry import SkillSpec, expand_skill_dependencies
 
 def test_registry_uses_canonical_python_skill_names():
     for name, spec in bulk_refresh_module.SKILL_REGISTRY.items():
-        assert name == spec.load().__name__
+        if spec.func is not None:
+            assert name == spec.load().__name__
         assert "-" not in name
         assert all(dependency in bulk_refresh_module.SKILL_REGISTRY for dependency in spec.depends_on)
 

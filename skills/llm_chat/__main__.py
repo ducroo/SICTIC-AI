@@ -5,12 +5,13 @@ from rich.markdown import Markdown
 from lib.cli import run_command
 from lib.infrastructure.ai_text_generation import generate_markdown
 from lib.infrastructure.logging import get_logger
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 
 
 console = Console()
-app = typer.Typer(help="CLI tool to interact with LLMs using LiteLLM.")
+app = typer.Typer(help=SKILL_REGISTRY["llm_chat"].description)
 
 @app.command()
 def main(

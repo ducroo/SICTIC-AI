@@ -7,9 +7,10 @@ from lib.infrastructure.logging import get_logger
 from skills.startup_website_import.startup_website_import import (
     startup_website_import,
 )
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(help="Import a startup public website into dataset storage.")
+app = typer.Typer(help=SKILL_REGISTRY["startup_website_import"].description)
 
 
 @app.command()

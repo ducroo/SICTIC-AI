@@ -322,4 +322,5 @@ async def test_harness_core_command_smoke(command_name, mocked_skill_boundaries,
     result = await dispatch_command(command)
 
     assert result
+    assert "Usage: /" not in result, "The harness refused the example's input."
     assert "Traceback" not in result

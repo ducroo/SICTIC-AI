@@ -555,7 +555,7 @@ def test_direct_cli_preserves_contract(workflow, monkeypatch, provider):
     cli = importlib.import_module('skills.startup_sector.__main__')
     fake = SimpleNamespace(content=lambda: '{"providers": {}}', path='classification.json')
     run = AsyncMock(return_value=[fake])
-    monkeypatch.setattr(cli, 'startup_sector', run)
+    monkeypatch.setattr(module, 'startup_sector', run)
     result = CliRunner().invoke(cli.app, ['--startup', 'Example Co'] + (['--provider', provider] if provider else []))
     assert result.exit_code == 0, result.output
     assert '"providers"' in result.output
@@ -567,9 +567,8 @@ def test_direct_cli_preserves_contract(workflow, monkeypatch, provider):
 @pytest.mark.parametrize('provider', [None, 'dealroom'])
 async def test_harness_calls_public_skill(workflow, monkeypatch, provider):
     from skills.harness.harness import dispatch_command
-    package = importlib.import_module('skills.startup_sector')
     run = AsyncMock(return_value=[])
-    monkeypatch.setattr(package, 'startup_sector', run)
+    monkeypatch.setattr(module, 'startup_sector', run)
     assert await dispatch_command('/startup_sector "Example Co"' + (f' --provider {provider}' if provider else '')) == ''
     run.assert_awaited_once_with('Example Co', provider=provider or 'dealum')
 
