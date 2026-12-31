@@ -236,13 +236,15 @@ def test_criteria_file_is_read_and_excludes_criteria(tmp_path, monkeypatch):
     assert criteria.await_args.args[1] == "Actual job advert"
     criteria.reset_mock()
 
+    (tmp_path / "latin.txt").write_bytes("Müller".encode("latin-1"))
     for options, message in (
         (["--criteria", "text", "--criteria-file", str(job)], "Use either --criteria or --criteria-file"),
         (["--criteria-file", str(tmp_path / "missing.md")], "is not a file"),
+        (["--criteria-file", str(tmp_path / "latin.txt")], "is not UTF-8 text"),
     ):
         result = CliRunner().invoke(module.app, ["--dataset", DATASET, *options])
-        assert result.exit_code == 1
-        assert message in result.output
+        assert result.exit_code == 2
+        assert message in " ".join(result.output.replace("│", " ").split())
     criteria.assert_not_awaited()
 
 

@@ -39,6 +39,7 @@ from lib.datasets.source import parsed_filepath
 from lib.infrastructure.ai_text_generation import Review, generate_json, generate_markdown
 from lib.infrastructure.ai_text_generation.json import copy_schema, validate_json_schema
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile
 from lib.insights.held import save_when_finished
@@ -831,7 +832,7 @@ async def cla_review(
     precedence.
     """
     if ticket is not None and ticket <= 0:
-        raise ValueError("--ticket must be a positive amount.")
+        raise InputError("--ticket must be a positive amount.")
     repository = load_repository_config()
     config = repository[SKILL_NAME]
     captable_config = repository["captable_build"]
