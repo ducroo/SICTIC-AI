@@ -63,7 +63,7 @@ formats its single-startup result. No Dealum stage is changed.
 
 ```bash
 conda run -n sictic-env python -m skills.harness '/dealum_import "<EXACT_NAME_OR_CODE>"'
-conda run -n sictic-env python -m skills.dealum_import "Avientus, daav"
+conda run -n sictic-env python -m skills.dealum_import "Example, Other Example"
 ```
 
 The direct CLI's positional `STARTUPS` argument accepts a comma-separated list.

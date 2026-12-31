@@ -35,7 +35,8 @@ Independent changes retained in the working tree:
    Its reviewer checks numbering and signature, not whether every concern is
    represented or unsupported claims were added. Human review remains necessary.
    Historical-application contradictions were an upstream screening problem;
-   restricting the selected application's evidence improved the RideBase run.
+   restricting the selected application's evidence improved one real
+   application's run.
 4. **Cache boundaries.** Changing draft wording instructions should refresh the
    draft, not invalidate the internal assessment. Preserve filenames, manual
    precedence and shared InsightFile reuse.
