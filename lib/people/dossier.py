@@ -137,7 +137,8 @@ def _identity_filter(dataset_name: str, name: str, person: Person | None):
         # separate owners and therefore cannot produce unique name matches.
         target = person or Person(full_name=name)
         index = len(roster)
-        roster = [*roster, Person(full_name=name)]
+        # Without a full name, name is an ID or email address, which is matched separately.
+        roster = [*roster, Person(full_name=name if target.full_name else "")]
     names = tuple(candidate.full_name for candidate in roster)
     config = load_repository_config("people", "dossier")
     min_letters = config["minimum_combination_letters"]

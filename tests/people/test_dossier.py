@@ -393,6 +393,15 @@ def test_person_outside_the_roster_also_matches_on_the_requested_name(mocker):
     assert not _matches_phrase(pattern, "She is a board member")
 
 
+def test_email_address_of_a_person_without_a_name_is_not_a_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    person = Person(email_addresses=["anna@example-startup.com"])
+    _, pattern, _, _ = _identity_filter("aisot", person.display_name, person)
+    assert not _matches_phrase(pattern, "www.example-startup.com")
+
+
 def test_person_outside_the_roster_without_linkedin_still_matches_on_parts_of_the_name(mocker):
     from lib.people.dossier import _identity_filter, _matches_phrase
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
