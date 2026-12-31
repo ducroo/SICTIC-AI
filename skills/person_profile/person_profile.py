@@ -7,6 +7,7 @@ from lib.model_config import llm_model
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
 from lib.infrastructure.ai_text_generation import generate_markdown
 from lib.insights import InsightFile, InsightResult
+from lib.insights.refresh import keep_better_version
 from lib.people.linkedin import LinkedInResolver
 from lib.people.linkedin.errors import is_acquisition_unavailable
 from lib.infrastructure.errors import InfrastructureError
@@ -306,7 +307,12 @@ async def _generate_single_profile(
         profile_output = await generate_markdown(prompt)
     
     if linkedin_incomplete:
-        profile_output = conf["incomplete_notice"].strip() + "\n\n" + profile_output
+        notice = conf["incomplete_notice"].strip()
+        if force_refresh:
+            keep_better_version(
+                insight, "the LinkedIn profile could not be retrieved", is_better=lambda stored: notice not in stored,
+            )
+        profile_output = notice + "\n\n" + profile_output
     profile_output = _ensure_profile_metadata_header(person, profile_output)
 
     # Save and update object

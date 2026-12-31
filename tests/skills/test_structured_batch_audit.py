@@ -537,3 +537,49 @@ async def test_new_audit_does_not_revalidate_before_saving(mock_env, monkeypatch
     )
     assert insight.exists()
     validate.assert_not_called()
+
+
+def _answers(monkeypatch, *failing):
+    """Answer each check; the checks whose name is in `failing` time out."""
+    async def answer(*, prompt, **_kwargs):
+        if any(name in prompt for name in failing):
+            raise TimeoutError("model timed out")
+        return {"status": "Fine", "importance": 5, "rationale": "Evidence found.",
+                "source_documents": [], "proposed_next_steps_and_questions": []}
+    monkeypatch.setattr("lib.batch_audit.engine.dataset_chat_json", answer)
+
+
+def _audit(**options):
+    return batch_audit("example-startup", CHECKLIST, response_schema=DD_SCHEMA, llm_instructions="Assess.", **options)
+
+
+REGISTRATION, LEGAL_FORM = "commercial registry", "legal form established"
+
+
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_keeps_the_complete_audit(mock_env, monkeypatch):
+    _indexed_dataset()
+    _answers(monkeypatch)
+    before = (await _audit()).content()
+
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match="Legal form: model timed out.*was kept"):
+        await _audit(force_refresh=True)
+    kept = await _audit()
+    assert kept.content() == before, "The stored audit is unchanged and still reusable."
+
+
+@pytest.mark.asyncio
+async def test_forced_refresh_saves_an_audit_with_as_much_or_more(mock_env, monkeypatch):
+    _indexed_dataset()
+    _answers(monkeypatch, REGISTRATION, LEGAL_FORM)
+    first = await _audit(force_refresh=True)
+    assert first.content().count("model timed out") == 2, "Without an earlier audit, the incomplete one is saved."
+    _answers(monkeypatch, LEGAL_FORM)
+    assert (await _audit(force_refresh=True)).content().count("model timed out") == 1
+    _answers(monkeypatch, REGISTRATION, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match="was kept"):
+        await _audit(force_refresh=True)
+    assert first.content().count("model timed out") == 1
+    _answers(monkeypatch)
+    assert "model timed out" not in (await _audit(force_refresh=True)).content()
