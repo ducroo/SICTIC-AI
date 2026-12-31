@@ -9,9 +9,8 @@ One startup, one screening decision, one email with the task for the screener.
 
 ## Inputs and outputs
 
-`application_feedback(startup, *, email="send")` returns `list[InsightFile]`:
-the draft reply to the startup in `application_feedback-<startup>-<model>.md`
-when the review proposes sending concerns, otherwise `[]`. The existing
+Returns the draft reply to the startup in `application_feedback-<startup>-<model>.md`
+when the review proposes sending concerns, otherwise nothing. The existing
 filename, manual precedence and draft cache are preserved. The screener
 proofreads the draft and sends it to the applicant themselves.
 
@@ -77,7 +76,8 @@ conda run -n sictic-env python -m skills.application_feedback --startup "Example
 
 The nightly schedule only needs bulk_refresh. Replace SCREENER_EMAILS with
 APPLICATION_FEEDBACK_RECIPIENTS on the runtime host before enabling delivery.
-This skill has no harness command.
+This skill has no harness command; `python -m skills.application_feedback --help`
+explains the options.
 
 ## References
 

@@ -7,11 +7,9 @@ description: Classify a startup independently with Dealum, Dealroom, PitchBook a
 
 ## Inputs and outputs
 
-`startup_sector(startup, provider="dealum")` returns one JSON `InsightFile` in a list,
-saved at `insights/startup_sector/<provider>-<model>.json`. Each call handles only
-one provider: `dealum` (default), `dealroom`, `pitchbook` or `startupticker`. The CLI
-accepts `--provider`; request other providers with separate calls.
-`startup_sector_as_dict(startup, provider="dealum")` calls the same workflow and reads the validated
+Returns one JSON file, saved at `insights/startup_sector/<provider>-<model>.json`. Each call handles only
+one provider: `dealum` (default), `dealroom`, `pitchbook` or `startupticker`. Request other providers with separate calls.
+`startup_sector_as_dict` calls the same workflow and reads the validated
 artifact; it does not run a separate classifier. Use this adapter when consuming
 classifications: it resolves display names and derived fields for manual overrides.
 The primary workflow still returns the original InsightFile, whose raw contents

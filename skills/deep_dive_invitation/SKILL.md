@@ -9,9 +9,8 @@ Prepare recipient reconciliation and an invitation for human review.
 
 ## Inputs and outputs
 
-The async `deep_dive_invitation(startup, founders=None, investors=None)` takes
-lists of canonical `Person` objects and returns one `InsightFile` in a list,
-named `deep_dive_invitation-<startup>-<model>.md`. `parse_people_csv` adapts
+Returns one draft, named `deep_dive_invitation-<startup>-<model>.md`. The Python API takes the
+founders and investors as `Person` objects; `parse_people_csv` adapts
 comma-separated names, emails or `Name <email>` entries.
 
 For pasted Dealum Funding-tab text, extract contacts from Internal and External
@@ -100,8 +99,7 @@ Preserve the configured recipient precedence and manual output selection.
 conda run -n sictic-env python -m skills.harness '/deep_dive_invitation --startup "<EXACT_NAME_OR_CODE>" --founders "Jane Founder <jane@example.com>" --investors "Nina Member <nina@example.com>"'
 ```
 
-The direct CLI uses the same plural `--founders` and `--investors` options;
-both are optional.
+`/help` lists the options, and `python -m skills.deep_dive_invitation --help` explains them.
 
 ## References
 

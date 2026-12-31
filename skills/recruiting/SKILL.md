@@ -7,12 +7,11 @@ description: Assess applicants from resumes and LinkedIn against shared job crit
 
 ## Inputs and outputs
 
-The async API `recruiting(dossier, criteria=None, criteria_file=None)` accepts an
-existing dossier and optional job advert/criteria, as text or as a file path. Prefer a community dossier for
+Accepts an existing dossier and optional job advert/criteria, as text or as a file path. Prefer a community dossier for
 recruitment, such as `2026-mediamatiker`, with resumes under its `datasets/`.
 No new storage domain is introduced.
 
-Return a flat `list[InsightFile]`: selected criteria, canonical JSON audits,
+Returns the selected criteria, canonical JSON audits,
 individual Markdown assessments and the overview. Person profiles are generated
 and saved by the standard person_profile workflow.
 

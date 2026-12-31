@@ -9,8 +9,7 @@ Describe what the startup does and the structural questions requiring review.
 
 ## Inputs and outputs
 
-The async `startup_profile(startup)` returns one
-`InsightFile` in a list, named `startup_profile-<startup>-<model>.md`.
+Returns one report, named `startup_profile-<startup>-<model>.md`.
 The fifth bullet, **Classification**, is appended directly from the Dealum result
 in `insights/startup_sector/dealum-<model>.json`, using resolved display names. Its sub-bullets
 are **Primary-industry**, **Secondary-industries**, **Primary-technology** and
@@ -70,7 +69,6 @@ conda run -n sictic-env python -m skills.harness '/startup_profile "<STARTUP>"'
 The direct CLI accepts comma-separated `--startups` names. It continues
 after individual startup failures, prints successful
 reports, then exits with code 1 if any failed. The harness handles one startup.
-`--startup` remains a direct CLI alias for `--startups`.
 
 ## References
 

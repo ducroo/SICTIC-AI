@@ -9,16 +9,14 @@ Identify the term sheet, extract its terms, judge them for a lender and show wha
 
 ## Inputs and outputs
 
-The async `cla_review(startup, *, document=None, ticket=None, force_refresh=False)`
-returns one Markdown report in `list[InsightFile]`, named
-`cla_review-<startup>-<document>-<model>.md`, one per reviewed document. JSON
+Returns one Markdown report, named `cla_review-<startup>-<document>-<model>.md`, one per reviewed document. JSON
 intermediates (`identification`, `extraction`, `assessment`, `conversion`,
 `loan-context`, `reference`) live under `insights/cla_review/`; the audits
 live under `insights/batch_audit/` because `batch_audit` owns them. Every
 document-specific intermediate carries the document identity in its
 identifier (a readable slug of the full path plus a short digest, so
 `legal/a-ts.pdf` and `legal/a/ts.pdf` never share a path); the automatic
-identification is the one dataset-level artifact, its output being the
+identification is the one dossier-level artifact, its output being the
 document.
 `document` names the data-room path of the term sheet exactly (a bare
 basename is accepted and picks one file when several folders hold that
@@ -41,12 +39,11 @@ built. The lender-perspective checklists are seeded drafts marked
 slices are defined in
 [docs/cla-review-design.md](../../docs/cla-review-design.md#7-slices).
 
-The automatic identification is one dataset-level artifact
+The automatic identification is one dossier-level artifact
 (`identification-automatic`); an explicit `document` gets its own
 (`<document>-identification`), so the two never reuse each other. The
 extraction is keyed on the document and the extraction configuration only,
-so both selection modes share it. The report is
-`cla_review-<startup>-<document>-<model>.md` directly under `insights/`.
+so both selection modes share it. The report is directly under `insights/`.
 
 ## Workflow and dependencies
 
@@ -143,8 +140,6 @@ conda run -n sictic-env python -m skills.harness '/cla_review "<STARTUP>"'
 conda run -n sictic-env python -m skills.harness -- /cla_review "<STARTUP>" --document "legal/cla-term-sheet.pdf" --ticket 25000
 conda run -n sictic-env python -m skills.cla_review --startup "<STARTUP>" --document "legal/cla-term-sheet.pdf" --ticket 25000 --force-refresh
 ```
-
-The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility aliases.
 
 ## References
 

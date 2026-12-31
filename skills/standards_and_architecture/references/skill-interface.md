@@ -89,6 +89,8 @@ calls its `execute_command`, which raises `HarnessError`
 (`HarnessUsageError` for invalid input); `dispatch_command` returns
 failures as text for interactive use. One-shot commands exit with code 1 on failure.
 Document supported commands in the skill's Usage section.
+`/help` and `--help` show the inputs, defaults and older spellings, so `SKILL.md`
+gives an example command and only what they do not say.
 Harness registration does not imply bulk_refresh registration.
 
 ## Bulk-refresh registry

@@ -9,7 +9,7 @@ Read one dossier's pitch deck and report how it sits against the published SICTI
 
 ## Inputs and outputs
 
-The async `pitch_deck_review(dossier)` accepts any existing dossier that contains the deck, including an uploaded ephemeral dossier. It returns one Markdown report in `list[InsightFile]`. The canonical JSON audit stays internal.
+Accepts any existing dossier that contains the deck, including an uploaded ephemeral dossier. Returns one Markdown report. The canonical JSON audit stays internal.
 
 There is no startup-name requirement and no Dealum import. A missing dossier raises `FileNotFoundError` before any model call.
 
@@ -37,8 +37,6 @@ This is a document check. It is not a jury decision.
 conda run -n sictic-env python -m skills.harness '/pitch_deck_review "<DOSSIER>"'
 conda run -n sictic-env python -m skills.pitch_deck_review --dossier "<DOSSIER>"
 ```
-
-The harness command takes one dossier name. The direct CLI uses `--dossier`.
 
 ## References
 

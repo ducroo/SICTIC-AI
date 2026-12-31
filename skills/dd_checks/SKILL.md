@@ -9,8 +9,7 @@ Assess the configured due-diligence chapters and combine their findings.
 
 ## Inputs and outputs
 
-The async `dd_checks(startup)` returns one final Markdown report in
-`list[InsightFile]`, named `dd_checks-<startup>-<model>.md`.
+Returns one final Markdown report, named `dd_checks-<startup>-<model>.md`.
 Canonical chapter JSON audits remain internal.
 
 The report states the product type, then lists the most important findings
@@ -66,8 +65,7 @@ Checklists, classification, product-type texts and statuses belong to
 enum and importance range; `audit_instructions.md` defines the evidence policy
 and the importance scale.
 
-The registry declares `startup_profile` as a prerequisite. Direct DD neither
-requests nor consumes that profile.
+Direct DD neither requests nor consumes the `startup_profile` that bulk refresh runs first.
 
 ### Agent
 
@@ -168,7 +166,7 @@ partial final report is not returned.
 conda run -n sictic-env python -m skills.harness '/dd_checks "<STARTUP>"'
 ```
 
-The direct CLI uses `--startup`. The OpenAI Agents SDK (`openai-agents`) is in
+The OpenAI Agents SDK (`openai-agents`) is in
 `environment.yml`; update an existing environment with
 `conda env update -f environment.yml`.
 
