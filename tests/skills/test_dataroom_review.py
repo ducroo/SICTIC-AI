@@ -29,7 +29,7 @@ async def test_dataroom_review_uses_assess_dd_dataset(mock_env, monkeypatch):
         "skills.dataroom_review.dataroom_review.find_dataset_location",
         lambda _name: location,
     )
-    insight = InsightFile("dataroom-demo", "dataroom_review", "manual")
+    insight = InsightFile("dataroom-demo", "dataroom_review", "ollama/test_model:1b")
     insight.save(
         "# Data-room review\n\n**Product type:** general\n\n**Model:** x\n\n## Chapter\nDone\n"
     )
@@ -61,7 +61,7 @@ async def test_dataroom_review_lists_unreadable_documents(mock_env, monkeypatch)
         "skills.dataroom_review.dataroom_review.find_dataset_location",
         lambda _name: location,
     )
-    insight = InsightFile("dataroom-demo", "dataroom_review", "manual")
+    insight = InsightFile("dataroom-demo", "dataroom_review", "ollama/test_model:1b")
     insight.save("# Data-room review\n\n**Product type:** general\n\n## Chapter\nDone\n")
     assess = AsyncMock(return_value=[insight])
     monkeypatch.setattr(
@@ -87,3 +87,18 @@ async def test_dataroom_review_lists_unreadable_documents(mock_env, monkeypatch)
     assert text.index("Documents that could not be processed") < text.index(
         "**Product type:**"
     )
+
+
+@pytest.mark.asyncio
+async def test_dataroom_review_never_changes_a_manual_report(mock_env, monkeypatch):
+    from skills.dataroom_review import dataroom_review as package
+
+    location = dataset_location_for_domain("dataroom-demo", "generated")
+    get_storage().mkdir(location.raw_rel)
+    monkeypatch.setattr("skills.dataroom_review.dataroom_review.find_dataset_location", lambda _name: location)
+    manual = InsightFile("dataroom-demo", "dataroom_review", "manual")
+    manual.save("# My review\n\n**Model:** by hand\n")
+    monkeypatch.setattr("skills.dataroom_review.dataroom_review.assess_dd_dataset", AsyncMock(return_value=[manual]))
+
+    assert await package.dataroom_review("dataroom-demo", force_refresh=True) == [manual]
+    assert manual.content() == "# My review\n\n**Model:** by hand\n"

@@ -636,7 +636,7 @@ async def test_default_application_screening_reuses_bulk_import(mock_env, dealum
         adapter = screening.DealumAdapter()
         applications = screening.list_applications(adapter)
         match = screening.reconcile_dealum_startup(dataset, adapter=adapter, applications=applications)
-        await screening._prepare_dataset(match, applications=applications, adapter=adapter, force_refresh=True)
+        await screening._prepare_dataset(match, applications=applications, adapter=adapter, refresh_dealum=True)
         return []
 
     async def classify(dataset):

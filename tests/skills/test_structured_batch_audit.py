@@ -537,3 +537,52 @@ async def test_new_audit_does_not_revalidate_before_saving(mock_env, monkeypatch
     )
     assert insight.exists()
     validate.assert_not_called()
+
+
+def _answers(monkeypatch, *failing):
+    """Answer each check; the checks whose name is in `failing` time out."""
+    async def answer(*, prompt, **_kwargs):
+        if any(name in prompt for name in failing):
+            raise TimeoutError("model timed out")
+        return {"status": "Fine", "importance": 5, "rationale": "Evidence found.",
+                "source_documents": [], "proposed_next_steps_and_questions": []}
+    monkeypatch.setattr("lib.batch_audit.engine.dataset_chat_json", answer)
+
+
+def _audit(**options):
+    return batch_audit("example-startup", CHECKLIST, response_schema=DD_SCHEMA, llm_instructions="Assess.", **options)
+
+
+LEGAL_FORM = "legal form established"
+
+
+PREFERRED, ACTIVE = "ollama/preferred:1b", "ollama/active:1b"
+
+
+@pytest.mark.parametrize("incomplete", [PREFERRED, ACTIVE])
+@pytest.mark.parametrize("refreshing", [PREFERRED, ACTIVE])
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_changes_no_audit_of_any_model(mock_env, monkeypatch, incomplete, refreshing):
+    monkeypatch.setenv("RANKED_LLMS", f"{PREFERRED},{ACTIVE}")
+    _indexed_dataset()
+    _answers(monkeypatch)
+    stored = {}
+    for model in (PREFERRED, ACTIVE):
+        monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda model=model: model)
+        audit = await _audit(force_refresh=True)
+        if model == incomplete:
+            document = json.loads(audit.content())
+            document["chapters"][0]["checks"][0].update(result=None, error="earlier timeout")
+            audit.save(json.dumps(document))
+        stored[audit.path] = audit.content()
+    assert len(stored) == 2
+
+    monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda: refreshing)
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match="1 of 2 checks failed.*Legal form: model timed out"):
+        await _audit(force_refresh=True)
+    assert {path: get_storage().read_text(path) for path in stored} == stored
+
+    _answers(monkeypatch)
+    finished = await _audit(force_refresh=True)
+    assert finished.model == refreshing and "timeout" not in finished.content(), "A finished run wins."

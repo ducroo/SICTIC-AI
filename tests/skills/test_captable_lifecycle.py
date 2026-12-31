@@ -1,11 +1,11 @@
 """Artifact and dependency contracts for the captable lifecycle."""
 import json
 from importlib import import_module
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from lib.captable.insights import build_insight, read_build_insight
+from lib.captable.insights import build_insight, read_build_insight, select_consolidated
 from lib.datasets.paths import dataset_location
 from lib.insights import InsightFile
 from lib.storage import get_storage
@@ -69,7 +69,7 @@ async def test_manual_stage_preserved_on_fresh_build(mock_env, monkeypatch, iden
     manual.save(content)
     if identifier == "loan-extraction":
         monkeypatch.setattr(build, "extract_cla", AsyncMock(side_effect=AssertionError("manual must win")))
-    await build.captable_build("manual-stage", fresh=True)
+    await build.captable_build("manual-stage", force_refresh=True)
     assert manual.content() == content
     assert build_insight("manual-stage", identifier).find(selection="reusable").model == "manual"
     if identifier == "classification":
@@ -90,7 +90,7 @@ async def test_failed_forced_build_preserves_previous_success(mock_env, monkeypa
     extraction = import_module("lib.captable.table_extraction")
     monkeypatch.setattr(extraction, "extract_captable", AsyncMock(side_effect=RuntimeError("outage")))
     with pytest.raises(ValueError, match="Table extraction incomplete"):
-        await build.captable_build("retry-co", fresh=True)
+        await build.captable_build("retry-co", force_refresh=True)
     assert previous.content() == original
     assert table.content() == original_table
 
@@ -104,3 +104,63 @@ async def test_manual_classification_cannot_silently_lose_missing_source(mock_en
     with pytest.raises(ValueError, match="absent.pdf"):
         await build.captable_build("missing-co")
     assert not build_insight("missing-co", "consolidated").exists()
+
+
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_keeps_the_snapshot_usable(mock_env, monkeypatch):
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
+    build, calls = _patched_build(monkeypatch)
+    _install_dataset("keep-co", "Founder 900,000")
+    [previous] = await build.captable_build("keep-co")
+    stages = {name: build_insight("keep-co", name).content() for name in ("classification", "table-extraction")}
+
+    classify = build.classify_documents
+
+    async def classify_differently(dataset):
+        result = await classify(dataset)
+        result["documents"][0]["rationale"] = "another wording"
+        return result
+
+    monkeypatch.setattr(build, "classify_documents", classify_differently)
+    extraction = import_module("lib.captable.table_extraction")
+    working = extraction.extract_captable
+    monkeypatch.setattr(extraction, "extract_captable", AsyncMock(side_effect=TimeoutError("model timed out")))
+    with pytest.raises(ValueError, match="Table extraction incomplete.*earlier cap-table data is unchanged"):
+        await build.captable_build("keep-co", force_refresh=True)
+    assert {name: build_insight("keep-co", name).content() for name in stages} == stages
+    assert select_consolidated("keep-co").content() == previous.content()
+
+    monkeypatch.setattr(extraction, "extract_captable", working)
+    calls.update(classify=0, captable=0)
+    await build.captable_build("keep-co")
+    assert calls == {"classify": 0, "captable": 0}, "A later normal run still reuses every stage."
+
+
+def _files(dataset):
+    storage, root = get_storage(), dataset_location(dataset).insights_rel
+    return {path: storage.read_text(f"{root}/{path}") for path, _ in storage.list_with_mtime(root, recursive=True)}
+
+
+@pytest.mark.parametrize("failing", ["classification", "extraction", "consolidation"])
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_changes_no_file_of_any_model(mock_env, monkeypatch, failing):
+    preferred, active = "ollama/preferred:1b", "ollama/active:1b"
+    monkeypatch.setenv("RANKED_LLMS", f"{preferred},{active}")
+    build, _ = _patched_build(monkeypatch)
+    _install_dataset("models-co", "Founder 900,000")
+    for model in (active, preferred, active):
+        monkeypatch.setattr("lib.captable.insights.llm_model", lambda model=model: model)
+        await build.captable_build("models-co", force_refresh=True)
+    before = _files("models-co")
+    assert sum("classification" in path for path in before) == 2
+
+    timeout = TimeoutError("model timed out")
+    if failing == "classification":
+        monkeypatch.setattr(build, "classify_documents", AsyncMock(side_effect=timeout))
+    elif failing == "extraction":
+        monkeypatch.setattr("lib.captable.table_extraction.extract_captable", AsyncMock(side_effect=timeout))
+    else:
+        monkeypatch.setattr(build, "_consolidate", Mock(side_effect=timeout))
+    with pytest.raises((TimeoutError, ValueError)):
+        await build.captable_build("models-co", force_refresh=True)
+    assert _files("models-co") == before

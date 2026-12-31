@@ -287,6 +287,8 @@ async def chapter_by_chapter(
     industry_type: str,
     dd_config: dict,
     batch_instructions: str,
+    *,
+    force_refresh: bool = False,
 ) -> list[ChapterAudit]:
     selected_checklists = select_checklists(dd_config, sorted_chapters, industry_type)
 
@@ -301,6 +303,7 @@ async def chapter_by_chapter(
                 skill_name="dd_checks",
                 llm_instructions=batch_instructions,
                 response_schema=dd_config["audit_response_schema"],
+                force_refresh=force_refresh,
             )
             validate_audit_document(
                 json.loads(audit_insight.content()), require_complete=True,
@@ -347,6 +350,7 @@ async def assess_dd_dataset(
     skill_name: str = "dd_checks",
     report_title: str | None = None,
     report_preamble: str | None = None,
+    force_refresh: bool = False,
 ) -> InsightResult:
     """Run industry-aware DD chapter audits on an already prepared dataset.
 
@@ -368,7 +372,7 @@ async def assess_dd_dataset(
         model=llm_model(),
         config_key=effective_config_key,
     )
-    if reusable := insight.find(selection="reusable"):
+    if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
         return [reusable]
 
     sorted_chapters, allowed_industry_types = checklist_chapters_and_types(dd_config)
@@ -384,6 +388,7 @@ async def assess_dd_dataset(
         industry_type,
         dd_config,
         audit_instructions_with_context(dd_config, industry_type),
+        force_refresh=force_refresh,
     )
     top_findings = top_findings_section(
         [chapter.audit for chapter in chapter_audits],
@@ -404,7 +409,7 @@ async def assess_dd_dataset(
     return [insight]
 
 
-async def dd_checks(startup: str) -> InsightResult:
+async def dd_checks(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """
     Performs a comprehensive M&A-style due diligence review of a startup's data room using predefined, product-type-aware checklists. It automatically identifies the startup's product type, selects the appropriate checklists, searches the data room, and generates a single, complete Markdown report file in the background.
 
@@ -421,10 +426,11 @@ async def dd_checks(startup: str) -> InsightResult:
         # Imported here, because the agent module uses this module's helpers.
         from skills.dd_checks.agent import agent_dd_checks
 
-        return await agent_dd_checks(status.dataset_slug, startup, config)
+        return await agent_dd_checks(status.dataset_slug, startup, config, force_refresh=force_refresh)
 
     return await assess_dd_dataset(
         status.dataset_slug,
         display_name=startup,
         skill_name="dd_checks",
+        force_refresh=force_refresh,
     )

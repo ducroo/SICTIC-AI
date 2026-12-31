@@ -104,12 +104,15 @@ async def batch_audit(
     llm_instructions: str,
     evidence: str = "",
     retrieve: bool = True,
+    force_refresh: bool = False,
 ) -> InsightFile:
     """Run a structured Markdown checklist and save its canonical JSON Insight.
 
     Every check assesses the supplied context even when search finds no chunks.
     A lack of evidence is an assessment outcome, not a reason to skip the check.
     Search failures still produce technical errors rather than missing evidence.
+    With force_refresh, only a manual audit is reused. If a check then
+    fails, it raises and saves nothing.
     """
     validate_response_schema(response_schema)
     if not isinstance(llm_instructions, str) or not llm_instructions.strip():
@@ -145,7 +148,7 @@ async def batch_audit(
         extension="json",
         config_key=effective_config_key,
     )
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable is not None:
         try:
             validate_audit_document(
@@ -189,6 +192,12 @@ async def batch_audit(
         results.update(
             (number, task.result())
             for number, task in tasks.items()
+        )
+
+    failures = [f"{check.name}: {results[check.number]['error']}" for check in checks if results[check.number]["error"]]
+    if force_refresh and failures:
+        raise RuntimeError(
+            f"{len(failures)} of {len(checks)} checks failed, so the audit was not saved: " + "; ".join(failures)
         )
 
     audit = {

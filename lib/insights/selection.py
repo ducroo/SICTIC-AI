@@ -10,7 +10,7 @@ from lib.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
 
-InsightSelection = Literal["any", "reusable"]
+InsightSelection = Literal["any", "reusable", "manual"]
 
 
 def _stored_config_hash(entry: dict) -> str | None:
@@ -31,14 +31,23 @@ def find(insight, *, selection: InsightSelection):
         return _find_any(insight)
     if selection == "reusable":
         return _find_reusable(insight)
+    if selection == "manual":
+        return _find_manual(insight)
     raise ValueError(f"Unsupported insight selection: {selection!r}")
+
+
+def _find_manual(insight):
+    """Return the manual version, which also wins over a forced regeneration."""
+    manual = insight._candidate("manual")
+    if not manual.exists():
+        return None
+    logger.info("[%s/%s] Reusing manual version: %s", insight.dataset, insight.skill, manual.path)
+    return manual
 
 
 def _find_reusable(insight):
     context = f"{insight.dataset}/{insight.skill}"
-    manual = insight._candidate("manual")
-    if manual.exists():
-        logger.info("[%s] Reusing manual version: %s", context, manual.path)
+    if manual := _find_manual(insight):
         return manual
 
     manifest = insight._load_manifest()

@@ -401,6 +401,8 @@ async def deep_dive_invitation(
     startup: str,
     founders: list[Person] | None = None,
     investors: list[Person] | None = None,
+    *,
+    force_refresh: bool = False,
 ) -> InsightResult:
     """Create and save a review-only deep-dive invitation Markdown draft."""
     supplied_founders = founders or []
@@ -429,7 +431,7 @@ async def deep_dive_invitation(
         config_key=cache_key,
     )
     if find_dataset_location(startup_slug) is not None:
-        if reusable := insight.find(selection="reusable"):
+        if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
             return [reusable]
 
     dealum = await dealum_import(startup)
@@ -438,7 +440,7 @@ async def deep_dive_invitation(
     if dealum.dataset_slug != startup_slug:
         insight.dataset = dealum.dataset_slug
         insight.source_datasets = [dealum.dataset_slug, "sictic-members"]
-        if reusable := insight.find(selection="reusable"):
+        if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
             return [reusable]
     startup_slug = dealum.dataset_slug
     startup_profiles = await startup_profile(startup_slug)

@@ -85,6 +85,11 @@ reuse the audit and create a new response; unrelated indexed changes can invalid
 it. Timestamped output reuse uses exact-model `is_reusable()`, with stage and
 audit content in its key, rather than manual-first output selection.
 
+Naming a startup imports its application again but still reuses the analysis of
+unchanged documents. `--force-refresh` repeats the audit and the response, with
+either engine, and saves them in a new run folder. Without startup names it does
+so for every application in scope. A manual audit still wins.
+
 The skill supplies `audit_response_schema.json` to the engine. Assessment fields
 and status values are schema-defined; results are nested under `result` in the
 version-2 audit artifact, with technical errors recorded separately.

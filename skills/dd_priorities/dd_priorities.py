@@ -30,14 +30,19 @@ def _find_dd_checks_report(startup_slug: str) -> InsightFile:
     return report
 
 
-def _agent_priorities(startup_slug: str, config: dict) -> InsightFile:
+def _agent_priorities(startup_slug: str, config: dict, *, force_refresh: bool) -> InsightFile:
     """Return the priorities the DD agent saved with its report, or a manual version."""
     priorities = InsightFile(
         dataset=startup_slug,
         skill="dd_priorities",
         model=llm_model(),
         config_key=agent_config_key(config, startup_slug),
-    ).find(selection="reusable")
+    ).find(selection="manual" if force_refresh else "reusable")
+    if priorities is None and force_refresh:
+        raise ValueError(
+            "The DD agent writes the priorities together with the checks. Run "
+            f"dd_checks with --force-refresh for '{startup_slug}' to regenerate both."
+        )
     if priorities is None:
         raise ValueError(
             f"No current DD priorities for '{startup_slug}'. Run /dd_checks "
@@ -65,7 +70,7 @@ def _dd_findings(startup_slug: str, source_report: str) -> str:
     return findings
 
 
-async def dd_priorities(startup: str) -> InsightResult:
+async def dd_priorities(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """Return up to five priorities from the DD checks.
 
     The DD agent saves them together with its report. For a manual report, or
@@ -81,7 +86,7 @@ async def dd_priorities(startup: str) -> InsightResult:
         )
     config = load_repository_config()
     if dd_engine(config["dd_checks"]) == "agent" and source_insight.model != "manual":
-        return [_agent_priorities(startup_slug, config)]
+        return [_agent_priorities(startup_slug, config, force_refresh=force_refresh)]
     findings = _dd_findings(startup_slug, source_report)
 
     instructions = config["dd_priorities"]["llm_instructions"].replace(
@@ -95,7 +100,7 @@ async def dd_priorities(startup: str) -> InsightResult:
         model=llm_model(),
         config_key=config_key,
     )
-    reusable = output_insight.find(selection="reusable")
+    reusable = output_insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         logger.info(
             "[%s] Using cached DD priorities from %s",

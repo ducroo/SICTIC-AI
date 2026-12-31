@@ -301,7 +301,7 @@ async def test_batch_invocation_uses_six_hour_processing_mode(
     force_modes = []
 
     async def fake_process(match, stage, **kwargs):
-        force_modes.append(kwargs["force_refresh"])
+        force_modes.append(kwargs["refresh_dealum"])
         return SubmissionReadyResult(
             startup=match.matched_name,
             stage=stage,
@@ -336,7 +336,7 @@ async def test_explicit_invocation_forces_fresh_import(monkeypatch, stage):
     force_modes = []
 
     async def fake_process(match, stage, **kwargs):
-        force_modes.append(kwargs["force_refresh"])
+        force_modes.append(kwargs["refresh_dealum"])
         return SubmissionReadyResult(
             startup=match.matched_name,
             stage=stage,
@@ -415,7 +415,7 @@ async def test_process_candidate_writes_timestamped_pair(
         "Application",
         applications=[],
         adapter=FakeAdapter([]),
-        force_refresh=True,
+        refresh_dealum=True,
         run_id="20260730T221500Z",
         check_config=check_config,
     )
@@ -487,7 +487,7 @@ async def test_stage_change_uses_current_batch_audit_for_new_response(
         "Under review",
         applications=[],
         adapter=FakeAdapter([]),
-        force_refresh=False,
+        refresh_dealum=False,
         run_id="20260730T221501Z",
         check_config=_check_config(),
     )
@@ -549,7 +549,7 @@ async def test_unchanged_stage_reuses_both_artifacts_without_llm(
         "Application",
         applications=[],
         adapter=FakeAdapter([]),
-        force_refresh=False,
+        refresh_dealum=False,
         run_id="20260730T221502Z",
         check_config=_check_config(),
     )
@@ -591,7 +591,7 @@ async def test_process_candidate_rejects_batch_audit_technical_errors(
             "Application",
             applications=[],
             adapter=FakeAdapter([]),
-            force_refresh=False,
+            refresh_dealum=False,
             run_id="20260730T221503Z",
             check_config=_check_config(),
         )

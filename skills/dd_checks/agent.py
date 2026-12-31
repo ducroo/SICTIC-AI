@@ -117,6 +117,8 @@ async def agent_dd_checks(
     startup_slug: str,
     startup: str,
     config: dict[str, Any],
+    *,
+    force_refresh: bool = False,
 ) -> list[InsightFile]:
     """Return the agent's DD report; run the agent unless the report and priorities are reusable.
 
@@ -131,13 +133,14 @@ async def agent_dd_checks(
         startup: Startup name as given by the caller, used when the Dealum
             manifest has no name.
         config: The complete repository configuration.
+        force_refresh: Run the agent although its report is reusable.
     """
     dd_config = config["dd_checks"]
     model = llm_model()
     config_key = agent_config_key(config, startup_slug)
     report = InsightFile(startup_slug, "dd_checks", model, config_key=config_key)
     priorities = InsightFile(startup_slug, "dd_priorities", model, config_key=config_key)
-    reusable = report.find(selection="reusable")
+    reusable = report.find(selection="manual" if force_refresh else "reusable")
     if reusable is not None and (
         reusable.model == "manual" or priorities.find(selection="reusable") is not None
     ):

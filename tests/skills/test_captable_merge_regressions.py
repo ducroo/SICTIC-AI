@@ -265,7 +265,7 @@ async def test_manual_build_report_precedes_even_forced_generation(mock_env, mon
     manual.save(json.dumps(_consolidated_artifact("manual-co")))
     build = AsyncMock(side_effect=AssertionError("manual must win first"))
     monkeypatch.setattr(module, "_classification", build)
-    [result] = await module.captable_build("manual-co", fresh=True)
+    [result] = await module.captable_build("manual-co", force_refresh=True)
     assert result.path == manual.path
     build.assert_not_awaited()
 

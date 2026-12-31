@@ -91,7 +91,7 @@ def test_person_profile_cli_accepts_comma_separated_people(monkeypatch):
     module = importlib.import_module("skills.person_profile.__main__")
     captured = {}
 
-    async def fake_person_profile(dataset_name, *, names):
+    async def fake_person_profile(dataset_name, *, names, force_refresh):
         captured["dataset_name"] = dataset_name
         captured["names"] = names
         return []
@@ -191,7 +191,7 @@ def test_deep_dive_invitation_cli_accepts_plural_contact_options(monkeypatch):
     module = importlib.import_module("skills.deep_dive_invitation.__main__")
     captured = {}
 
-    async def fake_deep_dive_invitation(startup, founders, investors):
+    async def fake_deep_dive_invitation(startup, founders, investors, *, force_refresh):
         captured["startup"] = startup
         captured["founders"] = founders
         captured["investors"] = investors
@@ -228,7 +228,7 @@ def test_startup_profile_cli_accepts_comma_separated_startups(monkeypatch):
     module = importlib.import_module("skills.startup_profile.__main__")
     captured = []
 
-    async def fake_startup_profile(startup):
+    async def fake_startup_profile(startup, *, force_refresh):
         captured.append(startup)
         return []
 
@@ -247,7 +247,7 @@ def test_startup_profile_cli_continues_after_startup_failure(monkeypatch):
     module = importlib.import_module("skills.startup_profile.__main__")
     captured = []
 
-    async def fake_startup_profile(startup):
+    async def fake_startup_profile(startup, *, force_refresh):
         captured.append(startup)
         if startup == "Scanvio":
             raise RuntimeError("dataset sync timed out")

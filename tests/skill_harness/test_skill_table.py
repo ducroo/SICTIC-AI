@@ -19,6 +19,8 @@ from skills.skill_spec import SkillSpec
 SKILLS_ROOT = Path(__file__).resolve().parents[2] / "skills"
 # Workflow parameters that only Python callers use.
 PYTHON_ONLY = {
+    "captable_build": {"fresh"},
+    "cla_review": {"fresh"},
     "import_companyresearch": {"storage", "adapter"},
     "person_profile": {"include_dataset_context"},
     "suggested_startups": {"dataset_name"},
@@ -130,7 +132,7 @@ async def test_harness_passes_every_option(workflow, name, people, options, incl
     mock = workflow(name)
     await execute_command([f"/{name}", "Example One", *options])
     mock.assert_awaited_once_with("Example One", **{
-        f"target_{people}": include, f"exclude_{people}": exclude, "top_k": top_k,
+        f"target_{people}": include, f"exclude_{people}": exclude, "top_k": top_k, "force_refresh": False,
     })
 
 
@@ -166,7 +168,7 @@ def test_cli_keeps_its_options(workflow, name, people, flags):
     assert result.exit_code == 0, result.output
     mock.assert_awaited_once_with("Example One", **{
         f"target_{people}": ["Jane Doe", "John Doe"],
-        f"exclude_{people}": ["a@example.com"], "top_k": 3,
+        f"exclude_{people}": ["a@example.com"], "top_k": 3, "force_refresh": False,
     })
 
 

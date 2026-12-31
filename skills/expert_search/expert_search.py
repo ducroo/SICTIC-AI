@@ -13,7 +13,7 @@ from skills.ranking.ranking_persons import ranking_persons
 
 logger = get_logger(__name__)
 
-async def expert_search(startup_name: str, target_experts: Optional[List[str]] = None, exclude_experts: Optional[List[str]] = None, top_k: int = 16) -> InsightResult:
+async def expert_search(startup_name: str, target_experts: Optional[List[str]] = None, exclude_experts: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
     """
     Rank stored investor profiles for a startup's due-diligence expertise needs.
     """
@@ -64,7 +64,7 @@ async def expert_search(startup_name: str, target_experts: Optional[List[str]] =
     insight.config_key = config_cache_key(
         insight.config_key, {"startup_profile": profile_content}
     )
-    if reusable := insight.find(selection="reusable"):
+    if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
         return [reusable]
 
     objective = objective_template.replace("{{startup_profile}}", profile_content)
