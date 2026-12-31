@@ -37,13 +37,16 @@ def _review_criteria(output: str) -> Review[str]:
     return Review(output)
 
 
-async def _job_criteria(dataset: str, supplied: str | None, config: dict) -> InsightFile:
+async def _job_criteria(dataset: str, supplied: str | None, config: dict, *, force_refresh: bool) -> InsightFile:
     insight = InsightFile(
         dataset, "job_criteria", llm_model(),
         config_key=config_cache_key(config["criteria_instructions"], supplied),
     )
     # With no new source material, existing criteria are an intentional input.
-    selected = insight.find(selection="reusable" if supplied is not None else "any")
+    if supplied is None:
+        selected = insight.find(selection="any")
+    else:
+        selected = insight.find(selection="manual" if force_refresh else "reusable")
     if selected:
         return selected
     if supplied is None or not supplied.strip():
@@ -144,7 +147,7 @@ class ApplicantAssessment:
 
 async def _assess_person(
     dataset: str, person: Person, criteria_text: str,
-    checks: list[ChecklistCheck], config: dict,
+    checks: list[ChecklistCheck], config: dict, *, force_refresh: bool,
 ) -> ApplicantAssessment:
     evidence = await _evidence(dataset, person, config)
     audit = await batch_audit(
@@ -152,7 +155,7 @@ async def _assess_person(
         skill_name="recruiting",
         response_schema=config["audit_response_schema"],
         llm_instructions=config["audit_instructions"],
-        evidence=evidence, retrieve=False,
+        evidence=evidence, retrieve=False, force_refresh=force_refresh,
     )
     data = json.loads(audit.content())
     validate_audit_document(data, require_complete=True)
@@ -163,7 +166,7 @@ async def _assess_person(
         dataset, "recruiting", llm_model(), identifier=person.identifier,
         subdir=True, config_key=config_cache_key(audit.content(), config),
     )
-    selected = report.find(selection="reusable")
+    selected = report.find(selection="manual" if force_refresh else "reusable")
     if selected:
         report = selected
     else:
@@ -177,7 +180,7 @@ async def _assess_person(
 
 async def _build_overview(
     dataset: str, criteria_text: str, checks: list[ChecklistCheck],
-    assessed: list[ApplicantAssessment], config: dict,
+    assessed: list[ApplicantAssessment], config: dict, *, force_refresh: bool,
 ) -> InsightFile:
     payload = [
         {"identifier": item.person.identifier, "name": item.person.display_name,
@@ -189,7 +192,7 @@ async def _build_overview(
         dataset, "recruiting", llm_model(),
         config_key=config_cache_key(config, criteria_text, payload),
     )
-    if selected := overview.find(selection="reusable"):
+    if selected := overview.find(selection="manual" if force_refresh else "reusable"):
         return selected
     # Keep freshness dependencies unchanged; omit duplicate generated prose only
     # from the model input. Manual reports remain explicit synthesis evidence.
@@ -234,11 +237,11 @@ async def _build_overview(
     return overview
 
 
-async def recruiting(dataset_name: str, criteria: str | None = None) -> InsightResult:
+async def recruiting(dataset_name: str, criteria: str | None = None, *, force_refresh: bool = False) -> InsightResult:
     """Return criteria, individual assessments and overview; never send outreach."""
     dataset = slugify(dataset_name)
     config = load_repository_config("recruiting")
-    criteria_insight = await _job_criteria(dataset, criteria, config)
+    criteria_insight = await _job_criteria(dataset, criteria, config, force_refresh=force_refresh)
     criteria_text = criteria_insight.content()
     checks = [
         check for chapter in parse_checklist(_checklist(criteria_text, "applicant")).chapters
@@ -258,7 +261,7 @@ async def recruiting(dataset_name: str, criteria: str | None = None) -> InsightR
     failures = []
     for person in applicants:
         try:
-            item = await _assess_person(dataset, person, criteria_text, checks, config)
+            item = await _assess_person(dataset, person, criteria_text, checks, config, force_refresh=force_refresh)
             assessed.append(item)
             results.extend([item.audit, item.report])
         except Exception as error:
@@ -266,5 +269,5 @@ async def recruiting(dataset_name: str, criteria: str | None = None) -> InsightR
             failures.append(f"{person.display_name}: {error}")
     if failures:
         raise RuntimeError("Recruiting incomplete; successful assessments saved. " + "; ".join(failures))
-    overview = await _build_overview(dataset, criteria_text, checks, assessed, config)
+    overview = await _build_overview(dataset, criteria_text, checks, assessed, config, force_refresh=force_refresh)
     return [*results, overview]

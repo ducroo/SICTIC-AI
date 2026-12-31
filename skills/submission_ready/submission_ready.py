@@ -403,9 +403,9 @@ async def _prepare_dataset(
     *,
     applications: list[dict[str, Any]],
     adapter: DealumAdapter,
-    force_refresh: bool,
+    refresh_dealum: bool,
 ) -> str:
-    if force_refresh:
+    if refresh_dealum:
         result = await _retry(
             f"[{match.matched_name}] Dealum import",
             lambda: import_startup_from_dealum(
@@ -448,15 +448,16 @@ async def _process_candidate(
     *,
     applications: list[dict[str, Any]],
     adapter: DealumAdapter,
-    force_refresh: bool,
+    refresh_dealum: bool,
     run_id: str,
     check_config: dict[str, Any],
+    force_refresh: bool = False,
 ) -> SubmissionReadyResult:
     startup_slug = await _prepare_dataset(
         match,
         applications=applications,
         adapter=adapter,
-        force_refresh=force_refresh,
+        refresh_dealum=refresh_dealum,
     )
     application_folder = f"dealum/{application_create_day(match.application)}/"
     if submission_engine(check_config) == "agent":
@@ -467,6 +468,7 @@ async def _process_candidate(
             application_folder=application_folder,
             run_id=run_id,
             check_config=check_config,
+            force_refresh=force_refresh,
         )
     llm_instructions = (
         f"{check_config['policy']}\n\n"
@@ -478,6 +480,7 @@ async def _process_candidate(
         skill_name="submission_ready",
         llm_instructions=llm_instructions,
         response_schema=check_config["audit_response_schema"],
+        force_refresh=force_refresh,
     )
     audit = validate_audit_document(
         json.loads(audit_insight.content()), require_complete=True,
@@ -493,7 +496,7 @@ async def _process_candidate(
         },
     )
     response_config_key = _response_config_key(check_config, stage, audit_insight, audit)
-    reusable_response = _reusable_run_insight(
+    reusable_response = None if force_refresh else _reusable_run_insight(
         startup_slug,
         identifier="response",
         config_key=response_config_key,
@@ -555,6 +558,7 @@ async def _agent_screening(
     application_folder: str,
     run_id: str,
     check_config: dict[str, Any],
+    force_refresh: bool = False,
 ) -> SubmissionReadyResult:
     """Screen the application with the agent, or reuse its result.
 
@@ -573,6 +577,7 @@ async def _agent_screening(
             "dealum/2026-10-29/".
         run_id: Timestamp folder of this run's checklist and response.
         check_config: The `submission_ready` configuration.
+        force_refresh: Run the agent although its result is reusable.
     """
     checklist = parse_checklist(check_config["checklist"])
     manual_audits = manual_audit_digests(startup_slug, SubmissionReview.AUDIT_SKILL, [checklist])
@@ -585,7 +590,7 @@ async def _agent_screening(
             **({"manual_audits": manual_audits} if manual_audits else {}),
         },
     )
-    reusable_response = _reusable_run_insight(
+    reusable_response = None if force_refresh else _reusable_run_insight(
         startup_slug,
         identifier="response",
         config_key=config_key,
@@ -776,6 +781,8 @@ def _latest_existing_artifacts(
 
 async def submission_ready(
     startups: str | list[str] | None = None,
+    *,
+    force_refresh: bool = False,
 ) -> InsightResult:
     """Process explicit or all in-scope Dealum submissions."""
     if isinstance(startups, str):
@@ -822,9 +829,10 @@ async def submission_ready(
                 stage,
                 applications=applications,
                 adapter=adapter,
-                force_refresh=requested_startups is not None,
+                refresh_dealum=requested_startups is not None,
                 run_id=run_id,
                 check_config=check_config,
+                force_refresh=force_refresh,
             )
         except Exception as error:
             logger.exception(

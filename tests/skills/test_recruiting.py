@@ -232,7 +232,7 @@ def test_cli_passes_file_contents_and_rejects_conflicting_inputs(tmp_path, monke
     monkeypatch.setattr(implementation, "recruiting", run)
     result = CliRunner().invoke(module.app, ["--dataset", DATASET, "--criteria-file", str(job)])
     assert result.exit_code == 0, result.output
-    run.assert_awaited_once_with(DATASET, criteria="Actual job advert")
+    run.assert_awaited_once_with(DATASET, criteria="Actual job advert", force_refresh=False)
     result = CliRunner().invoke(module.app, [
         "--dataset", DATASET, "--criteria", "text", "--criteria-file", str(job),
     ])
@@ -248,7 +248,7 @@ async def test_harness_passes_criteria_file(tmp_path, monkeypatch):
     job = tmp_path / "job.md"
     job.write_text("Job description")
     await harness.execute_command(["/recruiting", DATASET, "--criteria-file", str(job)])
-    run.assert_awaited_once_with(DATASET, criteria="Job description")
+    run.assert_awaited_once_with(DATASET, criteria="Job description", force_refresh=False)
 
 
 @pytest.mark.asyncio
@@ -402,3 +402,30 @@ async def test_overqualified_score_is_accepted_and_rendered(workflow):
     result = await module.recruiting(DATASET, "Job advert")
     assert "| 6 |" in result[-1].content()
     assert "6 = overqualified" in result[-1].content()
+
+
+@pytest.mark.asyncio
+async def test_force_refresh_repeats_criteria_audits_and_overview_only(workflow):
+    module, engine, _alice, _bob = workflow
+    await module.recruiting(DATASET, "Job advert")
+    audits, overviews = engine.generate_json.await_count, len(overview_calls(module))
+
+    await module.recruiting(DATASET, "Job advert", force_refresh=True)
+
+    assert module.generate_markdown.await_count == 2
+    assert engine.generate_json.await_count == 2 * audits
+    assert len(overview_calls(module)) == 2 * overviews
+    module.persons_in_dataset.assert_awaited_with(DATASET)
+    module.person_profile_as_person_objects.assert_awaited_with(DATASET)
+
+
+@pytest.mark.asyncio
+async def test_force_refresh_without_criteria_keeps_the_stored_criteria(workflow):
+    module, engine, _alice, _bob = workflow
+    await module.recruiting(DATASET, "Job advert")
+    audits = engine.generate_json.await_count
+
+    await module.recruiting(DATASET, force_refresh=True)
+
+    assert module.generate_markdown.await_count == 1
+    assert engine.generate_json.await_count == 2 * audits

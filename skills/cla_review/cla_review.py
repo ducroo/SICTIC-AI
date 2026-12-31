@@ -203,8 +203,8 @@ def _manual(insight: InsightFile) -> InsightFile | None:
     return preferred if preferred is not None and preferred.model == "manual" else None
 
 
-def _reusable(insight: InsightFile, fresh: bool) -> InsightFile | None:
-    return _manual(insight) if fresh else insight.find(selection="reusable")
+def _reusable(insight: InsightFile, force_refresh: bool) -> InsightFile | None:
+    return _manual(insight) if force_refresh else insight.find(selection="reusable")
 
 
 def _read_json(insight: InsightFile, schema: dict[str, Any], label: str) -> dict[str, Any]:
@@ -292,7 +292,7 @@ async def _identify(
     config: dict[str, Any],
     *,
     document: str | None,
-    fresh: bool,
+    force_refresh: bool,
 ) -> tuple[str, InsightFile]:
     """Return the source path of the term sheet and the identification artifact."""
     schema = config["artifact_schemas"]["identification"]
@@ -302,7 +302,7 @@ async def _identify(
         source_path = _resolve_explicit(dataset, document)
         key = config_cache_key(OUTPUT_SCHEMA_VERSION, identification_config, {"selection": "explicit", "source_path": source_path})
         insight = _intermediate(dataset, f"{document_slug(source_path)}-identification", key)
-        if existing := _reusable(insight, fresh):
+        if existing := _reusable(insight, force_refresh):
             return _read_json(existing, schema, "cla_review identification")["source_path"], existing
         data = {
             "dataset": dataset, "source_path": source_path, "selection": "explicit",
@@ -322,7 +322,7 @@ async def _identify(
         classification["content"] if classification else None,
     )
     insight = _intermediate(dataset, "identification-automatic", key)
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         return _read_json(existing, schema, "cla_review identification")["source_path"], existing
     result = await dataset_chat_json(
         dataset_name=dataset,
@@ -356,7 +356,7 @@ def _document_text(dataset: str, source_path: str) -> str:
 
 # --- 2. extract, 3. assess -----------------------------------------------------
 
-async def _extract(dataset: str, source_path: str, *, fresh: bool) -> InsightFile:
+async def _extract(dataset: str, source_path: str, *, force_refresh: bool) -> InsightFile:
     """Keyed on the document and the extraction configuration only: how the document was selected changes nothing here."""
     captable_config = load_repository_config("captable_build")
     key = config_cache_key(
@@ -364,7 +364,7 @@ async def _extract(dataset: str, source_path: str, *, fresh: bool) -> InsightFil
     )
     insight = _intermediate(dataset, f"{document_slug(source_path)}-extraction", key)
     schema = _extraction_schema()
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         _read_json(existing, schema, "cla_review extraction")
         return existing
     extraction = await extract_cla(dataset, source_path, _document_text(dataset, source_path))
@@ -380,7 +380,7 @@ def _assess(
     *,
     loans: InsightFile,
     as_of: date,
-    fresh: bool,
+    force_refresh: bool,
 ) -> InsightFile:
     """Both assessments; the lender angle reads the 10/20 counts of question 2, so the loan context is in the key."""
     settings = config["settings"]
@@ -388,7 +388,7 @@ def _assess(
     key = config_cache_key(OUTPUT_SCHEMA_VERSION, settings, captable_rules, extraction.content(), loans.content(), str(as_of))
     insight = _intermediate(dataset, f"{document_slug(source_path)}-assessment", key)
     schema = config["artifact_schemas"]["assessment"]
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         _read_json(existing, schema, "cla_review assessment")
         return existing
     context = _read_json(loans, config["artifact_schemas"]["loan-context"], "cla_review loan-context")["result"]
@@ -433,7 +433,7 @@ def _question_2(
     *,
     ticket: float | None,
     as_of: date,
-    fresh: bool,
+    force_refresh: bool,
 ) -> tuple[InsightFile, InsightFile]:
     """The conversion and loan-context artifacts; both carry the snapshot state in their key."""
     settings = config["settings"]
@@ -445,7 +445,7 @@ def _question_2(
                                {"ticket": ticket}, str(as_of))
         insight = _intermediate(dataset, f"{document_slug(source_path)}-{stage}", key)
         schema = config["artifact_schemas"][stage]
-        if existing := _reusable(insight, fresh):
+        if existing := _reusable(insight, force_refresh):
             _read_json(existing, schema, f"cla_review {stage}")
             artifacts.append(existing)
             continue
@@ -510,7 +510,7 @@ async def _rank_references(text: str, references: dict[str, str], config: dict[s
 
 
 async def _select_reference(
-    dataset: str, source_path: str, extraction: InsightFile, terms: dict[str, Any], config: dict[str, Any], *, fresh: bool,
+    dataset: str, source_path: str, extraction: InsightFile, terms: dict[str, Any], config: dict[str, Any], *, force_refresh: bool,
 ) -> InsightFile:
     """The SECA reference to audit against: stated by the term sheet, else ranked by the model."""
     references = load_reference_term_sheets(config)
@@ -519,7 +519,7 @@ async def _select_reference(
                            extraction.content())
     insight = _intermediate(dataset, f"{document_slug(source_path)}-reference", key)
     schema = config["artifact_schemas"]["reference"]
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         _read_json(existing, schema, "cla_review reference")
         return existing
     entry = terms["documentation_form"]
@@ -569,6 +569,7 @@ def _conversion_assumptions(dataset: str, terms: dict[str, Any], settings: dict[
 
 async def _run_audits(
     dataset: str, source_path: str, terms: dict[str, Any], reference_key: str, config: dict[str, Any],
+    *, force_refresh: bool = False,
 ) -> list[Audit]:
     """Every configured checklist, audited against the selected reference or the company's own documents.
 
@@ -591,6 +592,7 @@ async def _run_audits(
                 dataset_name=dataset, checklist_markdown=config[group.folder][key],
                 skill_name=f"{SKILL_NAME}-{document_slug(source_path)}",
                 llm_instructions=instructions, response_schema=config["audit_response_schema"],
+                force_refresh=force_refresh,
             )))
     results = await asyncio.gather(*(job[2] for job in jobs))
     audits = []
@@ -815,7 +817,7 @@ async def cla_review(
     *,
     document: str | None = None,
     ticket: float | None = None,
-    fresh: bool = False,
+    force_refresh: bool = False,
 ) -> list[InsightFile]:
     """Review one CLA term sheet of a startup from the lender's side.
 
@@ -824,8 +826,8 @@ async def cla_review(
     reference) live under ``insights/cla_review/``; the audits live under
     ``insights/batch_audit/`` because ``batch_audit`` owns them. Every
     intermediate carries the document identity in its identifier.
-    ``fresh`` regenerates the cla_review intermediates and the report; the
-    audits are reused by ``batch_audit`` on their own configuration key.
+    ``force_refresh`` regenerates the intermediates, the audits and the report;
+    manual files still take precedence.
     """
     if ticket is not None and ticket <= 0:
         raise ValueError("--ticket must be a positive amount.")
@@ -841,7 +843,7 @@ async def cla_review(
     dataset_location(dataset)
     await sync_datasets([dataset], raise_on_error=True)
 
-    source_path, identification = await _identify(dataset, config, document=document, fresh=fresh)
+    source_path, identification = await _identify(dataset, config, document=document, force_refresh=force_refresh)
     logger.info("[%s] Reviewing term sheet %s (%s selection)", dataset, source_path, "explicit" if document else "automatic")
     report = InsightFile(
         dataset, SKILL_NAME, llm_model(), identifier=f"{dataset}-{document_slug(source_path)}",
@@ -852,11 +854,11 @@ async def cla_review(
         return [manual]
 
     as_of = date.today()
-    extraction = await _extract(dataset, source_path, fresh=fresh)
+    extraction = await _extract(dataset, source_path, force_refresh=force_refresh)
     terms = _read_json(extraction, _extraction_schema(), "cla_review extraction")
-    conversion, loans = _question_2(dataset, source_path, extraction, terms, config, ticket=ticket, as_of=as_of, fresh=fresh)
-    assessment = _assess(dataset, source_path, extraction, terms, config, loans=loans, as_of=as_of, fresh=fresh)
-    reference = await _select_reference(dataset, source_path, extraction, terms, config, fresh=fresh)
+    conversion, loans = _question_2(dataset, source_path, extraction, terms, config, ticket=ticket, as_of=as_of, force_refresh=force_refresh)
+    assessment = _assess(dataset, source_path, extraction, terms, config, loans=loans, as_of=as_of, force_refresh=force_refresh)
+    reference = await _select_reference(dataset, source_path, extraction, terms, config, force_refresh=force_refresh)
     schemas = config["artifact_schemas"]
     review = ReviewData(
         identification=_read_json(identification, schemas["identification"], "cla_review identification"),
@@ -866,14 +868,14 @@ async def cla_review(
         loans=_read_json(loans, schemas["loan-context"], "cla_review loan-context"),
         reference=_read_json(reference, schemas["reference"], "cla_review reference"),
     )
-    audits = await _run_audits(dataset, source_path, terms, review.reference["reference_key"], config)
+    audits = await _run_audits(dataset, source_path, terms, review.reference["reference_key"], config, force_refresh=force_refresh)
     report.config_key = config_cache_key(
         OUTPUT_SCHEMA_VERSION, config, {name: captable_config[name] for name in _EXTRACTION_SECTIONS},
         captable_config["assessment_rules"], repository["structured_output"], {"ticket": ticket},
         identification.content(), extraction.content(), assessment.content(), conversion.content(), loans.content(),
         reference.content(), *(audit.insight.content() for audit in audits),
     )
-    if not fresh and (existing := report.find(selection="reusable")):
+    if not force_refresh and (existing := report.find(selection="reusable")):
         logger.info("[%s] Using cached CLA review %s", dataset, existing.path)
         return [existing]
     synthesis = await generate_markdown(_synthesis_prompt(dataset, config, audits, review))

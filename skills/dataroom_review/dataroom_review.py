@@ -31,7 +31,7 @@ def _with_ignored_documents(content: str, dataset_slug: str) -> str:
     return content.rstrip() + "\n\n" + section
 
 
-async def dataroom_review(dataset_name: str) -> InsightResult:
+async def dataroom_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess data-room documents in a dataset and save one Markdown report."""
     location = find_dataset_location(dataset_name)
     if location is None:
@@ -44,8 +44,11 @@ async def dataroom_review(dataset_name: str) -> InsightResult:
         skill_name="dataroom_review",
         report_title="Data-room review",
         report_preamble=_INTRO,
+        force_refresh=force_refresh,
     )
     report = insights[0]
+    if report.model == "manual":
+        return [report]
     cleaned = "\n".join(
         line
         for line in report.content().splitlines()

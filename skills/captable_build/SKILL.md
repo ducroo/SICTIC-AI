@@ -32,7 +32,7 @@ Extraction keys include selected classification content. Consolidation includes
 all three selected inputs, assessment settings, tool version and evaluation date
 for maturity findings. Artifact schema configuration is included in every stage's
 freshness key. Editing a manual input invalidates generated dependents.
-A manual consolidated JSON wins before dependencies run. `--fresh` bypasses
+A manual consolidated JSON wins before dependencies run. `--force-refresh` bypasses
 only generated reuse, without deleting files or overriding manual inputs.
 
 ## Validation convention
@@ -82,7 +82,7 @@ never published as `loan-extraction` or `table-extraction`, and a previous
 complete artifact stays untouched. The successful per-document extractions of a
 failed run are kept in the stage's staging insight (validated against
 `artifact_schemas.json`, same dependency key as the stage), so the next run
-retries only the documents listed in the error; `--fresh` ignores staging, a
+retries only the documents listed in the error; `--force-refresh` ignores staging, a
 changed source or configuration invalidates it, and a run without any success
 writes none. Failures remain in logs.
 Manual JSON must have the same structure as its generated counterpart. Existing
@@ -97,7 +97,8 @@ conda run -n sictic-env python -m skills.harness /captable_build example
 conda run -n sictic-env python -m skills.captable_build build --startup example
 ```
 
-`--dataset`/`-d` remain aliases; `--fresh` regenerates generated artifacts.
+`--dataset`/`-d` remain aliases; `--force-refresh` (older spelling `--fresh`)
+regenerates generated artifacts.
 The direct CLI retains `classify`, `extract`, `table`, `assess`, and `aggregate`
 for inspection. They use the same stage implementations; cheap assessments and
 aggregation only return structured data. The `build` Python adapter returns the

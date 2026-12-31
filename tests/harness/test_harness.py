@@ -77,7 +77,7 @@ def test_harness_help_lists_core_commands():
     assert "/dd_checks <startup>" in text
     assert "/dd_priorities <startup>" in text
     assert "/sha_review <startup>" in text
-    assert "/cla_review <startup> [--document f] [--ticket n] [--fresh]" in text
+    assert "/cla_review <startup> [--document f] [--ticket n] [--force-refresh]" in text
     assert "/dealum_import <startup>" in text
 
 
@@ -107,7 +107,7 @@ def test_harness_cli_preserves_multiword_dataset_and_person(monkeypatch, whole_c
     result = CliRunner().invoke(app, arguments)
 
     assert result.exit_code == 0, result.output
-    profile.assert_awaited_once_with("Example Startup", names=["Jane Founder"])
+    profile.assert_awaited_once_with("Example Startup", names=["Jane Founder"], force_refresh=False)
 
 
 def test_harness_cli_preserves_literal_argument_content(monkeypatch):

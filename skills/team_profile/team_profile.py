@@ -10,7 +10,7 @@ from lib.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
 
-async def team_profile(startup_name: str) -> InsightResult:
+async def team_profile(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
     """
     Performs deep-dive due diligence on a startup's leadership. Identifies founders,
     synthesizes person profiles, and evaluates the team composition.
@@ -40,7 +40,7 @@ async def team_profile(startup_name: str) -> InsightResult:
         model=default_llm,
         config_key=config_key,
     )
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         logger.info(f"[{dataset_name}] Using cached team profile from {reusable.path}")
         return [reusable]

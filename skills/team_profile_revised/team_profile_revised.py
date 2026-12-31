@@ -44,6 +44,8 @@ async def _run_audits(
     dataset_slug: str,
     shared_context: str,
     config: dict[str, Any],
+    *,
+    force_refresh: bool = False,
 ) -> list[tuple[str, dict[str, Any]]]:
     checklists = config["checklists"]
     if not isinstance(checklists, dict) or not checklists:
@@ -57,6 +59,7 @@ async def _run_audits(
             skill_name="team_profile_revised",
             llm_instructions=instructions,
             response_schema=config["audit_response_schema"],
+            force_refresh=force_refresh,
         )
         for key in keys
     ))
@@ -88,7 +91,7 @@ def _summary_prompt(
     )
 
 
-async def team_profile_revised(startup_name: str) -> InsightResult:
+async def team_profile_revised(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess sectioned team checklists, then synthesize each category."""
     status = await ensure_startup_dataset(startup_name)
     dataset_slug = status.dataset_slug
@@ -117,13 +120,13 @@ async def team_profile_revised(startup_name: str) -> InsightResult:
             {"output_schema_version": OUTPUT_SCHEMA_VERSION},
         ),
     )
-    reusable = output.find(selection="reusable")
+    reusable = output.find(selection="manual" if force_refresh else "reusable")
     if reusable is not None:
         logger.info("[%s] Using cached revised team profile from %s", dataset_slug, reusable.path)
         return [reusable]
 
     logger.info("[%s] Assessing team checklists", dataset_slug)
-    audits = await _run_audits(dataset_slug, shared_context, team_config)
+    audits = await _run_audits(dataset_slug, shared_context, team_config, force_refresh=force_refresh)
     summary = await generate_markdown(
         _summary_prompt(dataset_slug, audits, team_config["summary_instructions"])
     )

@@ -49,6 +49,11 @@ Parameter names follow the shared CLI naming rules. `/investor_profile` uses
 `--investors` (legacy alias `--investor`). Positional selectors remain supported:
 single-startup commands use `startup`, while `/submission_ready` takes `startups`.
 
+Skills reuse a stored report while its sources and configuration are unchanged.
+Add `--force-refresh` to generate it again, which makes new model calls. It
+regenerates only the skill in the command, not its prerequisites, and keeps
+manual files. `/help` shows which commands take it.
+
 ## References
 
 - [Dispatcher and command registry](harness.py)

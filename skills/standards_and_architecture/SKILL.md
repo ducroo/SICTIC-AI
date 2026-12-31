@@ -311,6 +311,8 @@ for the deal lead. Such notices do not change InsightFile or its freshness rules
 
 - `find(selection="reusable")`: manual override first, then a ranked
   model with matching configuration and indexed source revisions.
+- `find(selection="manual")`: the manual version only. Use it instead of
+  `"reusable"` when the caller asks for a forced refresh.
 - `find(selection="any")`: preferred existing artifact without a
   freshness guarantee.
 - `is_reusable()`: freshness of the exact file/model; does not select
@@ -808,6 +810,20 @@ Tests compare the entries with the skill directories and with the signatures and
 defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
 hand in `skills/harness/harness.py`; the options of `startup_website_import` are
 declared in its own CLI.
+
+### Forced refresh
+
+A skill that saves a generated report and reuses it takes `force_refresh` in its
+workflow and `--force-refresh` in its CLI and harness command. The option
+generates the report again although the stored one is current:
+
+- It covers the skill's own files, including its intermediates and `batch_audit`
+  checklists. Do not pass it to prerequisite skills; they reuse their results.
+- Manual files still win and are never changed.
+- Skills that always generate, imports, skills that send email and maintenance
+  tools do not take it.
+
+`--fresh` remains an older spelling for `captable_build` and `cla_review`.
 
 ### CLI and harness
 

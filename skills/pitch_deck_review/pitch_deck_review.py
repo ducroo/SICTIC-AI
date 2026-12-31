@@ -38,7 +38,7 @@ def _report(table: str) -> str:
     return f"{_INTRO}\n" + "\n".join(table_lines).strip() + "\n"
 
 
-async def pitch_deck_review(dataset_name: str) -> InsightResult:
+async def pitch_deck_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess the pitch deck in a dataset and save one Markdown report."""
     location = find_dataset_location(dataset_name)
     if location is None:
@@ -57,7 +57,7 @@ async def pitch_deck_review(dataset_name: str) -> InsightResult:
             load_repository_config("structured_output"),
         ),
     )
-    reusable = output.find(selection="reusable")
+    reusable = output.find(selection="manual" if force_refresh else "reusable")
     if reusable is not None:
         return [reusable]
 
@@ -67,6 +67,7 @@ async def pitch_deck_review(dataset_name: str) -> InsightResult:
         skill_name="pitch_deck_review",
         llm_instructions=review_config["audit_instructions"],
         response_schema=review_config["audit_response_schema"],
+        force_refresh=force_refresh,
     )
     validate_audit_document(json.loads(audit_insight.content()), require_complete=True)
     output.save(_report(json_to_markdown_table(audit_insight)))

@@ -365,7 +365,7 @@ def build_scenarios(
 async def captable(
     dataset_name: str, *, pre_money: float | None = None,
     investment: float | None = None, fx_rates: dict[str, float] | None = None,
-    currency: str | None = None,
+    currency: str | None = None, force_refresh: bool = False,
 ) -> list[InsightFile]:
     """Read selected consolidated data and reuse or generate one Markdown report."""
     insight = InsightFile(dataset_name, "captable", llm_model(), source_datasets=[dataset_name])
@@ -407,7 +407,7 @@ async def captable(
     }
 
     insight.config_key = config_cache_key(TOOL_VERSION, REPORT_VERSION, config, source.content(), computed)
-    if reusable := insight.find(selection="reusable"):
+    if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
         return [reusable]
     narrative = await generate_markdown(
         f"{config['narrative_prompt'].strip()}\n\n### COMPUTED JSON\n\n"

@@ -560,7 +560,7 @@ def test_direct_cli_preserves_contract(workflow, monkeypatch, provider):
     assert result.exit_code == 0, result.output
     assert '"providers"' in result.output
     assert 'RESULT_PATH: classification.json' in result.output
-    run.assert_awaited_once_with('Example Co', provider=provider or 'dealum')
+    run.assert_awaited_once_with('Example Co', provider=provider or 'dealum', force_refresh=False)
 
 
 @pytest.mark.asyncio
@@ -570,7 +570,7 @@ async def test_harness_calls_public_skill(workflow, monkeypatch, provider):
     run = AsyncMock(return_value=[])
     monkeypatch.setattr(module, 'startup_sector', run)
     assert await dispatch_command('/startup_sector "Example Co"' + (f' --provider {provider}' if provider else '')) == ''
-    run.assert_awaited_once_with('Example Co', provider=provider or 'dealum')
+    run.assert_awaited_once_with('Example Co', provider=provider or 'dealum', force_refresh=False)
 
 
 def test_registry_contract_unchanged():

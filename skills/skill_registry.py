@@ -4,6 +4,7 @@ Bulk refresh, the harness and the direct CLIs read it. Workflows are named as
 text so that reading the table does not import them.
 """
 
+from dataclasses import replace
 from typing import Any
 
 from lib.startups.dealum.stages import PITCHED_STAGE, RESEARCH_STAGES
@@ -49,7 +50,13 @@ def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
 
 
 DATASET_ALIASES = ("--dataset", "-d")
-FRESH = Flag(name="fresh", help="Regenerate generated artifacts; manual files still take precedence.")
+# For skills that save a generated report and reuse it. The workflow regenerates
+# its own files only: prerequisites and manual files are used as they are.
+FORCE_REFRESH = Flag(
+    name="force_refresh",
+    help="Generate the report again although the stored one is current. Prerequisites are reused and manual files kept.",
+)
+FORCE_REFRESH_OR_FRESH = replace(FORCE_REFRESH, aliases=("--fresh",))
 
 
 # Bulk refresh runs independent work in this order.
@@ -64,7 +71,7 @@ SKILL_REGISTRY = {
     "startup_profile": SkillSpec(
         summary="Generate a startup profile.",
         func="skills.startup_profile.startup_profile:startup_profile",
-        inputs=(_startup(),),
+        inputs=(_startup(), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_sector",),
         mandatory_stages=frozenset({"*"}),
@@ -76,6 +83,7 @@ SKILL_REGISTRY = {
         inputs=(
             _startup(),
             Text(name="provider", default="dealum", label="dealum", help="dealum, dealroom, pitchbook or startupticker."),
+            FORCE_REFRESH,
         ),
         domains=frozenset({"startups", "generated"}),
         mandatory_stages=frozenset({"*"}),
@@ -83,7 +91,7 @@ SKILL_REGISTRY = {
     "persons_in_dataset": SkillSpec(
         summary="Discover the editable person roster.",
         func="skills.persons_in_dataset.persons_in_dataset:persons_in_dataset",
-        inputs=(_dataset(),),
+        inputs=(_dataset(), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=frozenset({"startups", "community"}),
         mandatory_stages=frozenset({"*"}),
@@ -99,6 +107,7 @@ SKILL_REGISTRY = {
                 positional=True, harness_required=True, words=True,
                 help="Comma-separated person names; the direct CLI profiles everyone without it.",
             ),
+            FORCE_REFRESH,
         ),
         side_effects=LINKEDIN_REQUESTS,
         domains=frozenset({"startups", "community"}),
@@ -107,7 +116,7 @@ SKILL_REGISTRY = {
     "team_profile": SkillSpec(
         summary="Generate a team profile.",
         func="skills.team_profile.team_profile:team_profile",
-        inputs=(_startup("startup_name"),),
+        inputs=(_startup("startup_name"), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=STARTUPS,
         depends_on=("startup_profile", "person_profile"),
@@ -115,7 +124,7 @@ SKILL_REGISTRY = {
     "team_profile_revised": SkillSpec(
         summary="Assess team checklists and synthesize each category.",
         func="skills.team_profile_revised.team_profile_revised:team_profile_revised",
-        inputs=(_startup("startup_name", aliases=DATASET_ALIASES),),
+        inputs=(_startup("startup_name", aliases=DATASET_ALIASES), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=STARTUPS,
         depends_on=("startup_profile", "person_profile"),
@@ -123,7 +132,7 @@ SKILL_REGISTRY = {
     "startup_traction": SkillSpec(
         summary="Summarize commercial traction.",
         func="skills.startup_traction.startup_traction:startup_traction",
-        inputs=(_startup("startup_name"),),
+        inputs=(_startup("startup_name"), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile",),
         mandatory_stages=frozenset({PITCHED_STAGE, None}),
@@ -131,27 +140,27 @@ SKILL_REGISTRY = {
     "dd_checks": SkillSpec(
         summary="Run due-diligence checks.",
         func="skills.dd_checks.dd_checks:dd_checks",
-        inputs=(_startup(),),
+        inputs=(_startup(), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile",),
     ),
     "dd_priorities": SkillSpec(
         summary="Prioritize an existing DD checks report.",
         func="skills.dd_priorities.dd_priorities:dd_priorities",
-        inputs=(_startup(),),
+        inputs=(_startup(), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("dd_checks",),
     ),
     "sha_review": SkillSpec(
         summary="Review a startup Shareholders' Agreement.",
         func="skills.sha_review.sha_review:sha_review",
-        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES),),
+        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES), FORCE_REFRESH),
         domains=STARTUPS,
     ),
     "captable_build": SkillSpec(
         summary="Build consolidated cap-table/CLA JSON.",
         func="skills.captable_build.captable_build:captable_build",
-        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES), FRESH),
+        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES), FORCE_REFRESH_OR_FRESH),
         domains=STARTUPS,
     ),
     "captable": SkillSpec(
@@ -167,6 +176,7 @@ SKILL_REGISTRY = {
                      "Repeatable; required for every loan currency that differs from the scenario currency.",
             ),
             Text(name="currency", label="CUR", help="Scenario currency (default: the loans' common currency, else CHF)."),
+            FORCE_REFRESH,
         ),
         domains=STARTUPS,
         depends_on=("captable_build",),
@@ -178,17 +188,20 @@ SKILL_REGISTRY = {
             _startup("dataset_name", aliases=DATASET_ALIASES),
             Text(name="document", label="f", help="Data-room path of the term sheet; omitted, the model selects the most recent one."),
             Decimal(name="ticket", help="The member's own loan amount in the term sheet currency; omitted, an evidenced minimum or a labelled assumption is used."),
-            FRESH,
+            FORCE_REFRESH_OR_FRESH,
         ),
         domains=STARTUPS,
     ),
     "submission_ready": SkillSpec(
         summary="Check in-scope application completeness and eligibility.",
         func="skills.submission_ready.submission_ready:submission_ready",
-        inputs=(TextList(
-            name="startups", short="s", aliases=("--startup",), positional=True,
-            help="Startup name. Repeatable; omit to process all Application and Under Review submissions.",
-        ),),
+        inputs=(
+            TextList(
+                name="startups", short="s", aliases=("--startup",), positional=True,
+                help="Startup name. Repeatable; omit to process all Application and Under Review submissions.",
+            ),
+            FORCE_REFRESH,
+        ),
         domains=STARTUPS,
         mandatory_stages=SCREENING_STAGES,
     ),
@@ -221,14 +234,14 @@ SKILL_REGISTRY = {
     "expert_search": SkillSpec(
         summary="Rank relevant experts.",
         func="skills.expert_search.expert_search:expert_search",
-        inputs=(_startup("startup_name"), *_ranking_filters("experts")),
+        inputs=(_startup("startup_name"), *_ranking_filters("experts"), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile", "investor_profile"),
     ),
     "potential_investors": SkillSpec(
         summary="Rank potential investors.",
         func="skills.potential_investors.potential_investors:potential_investors",
-        inputs=(_startup("startup_name"), *_ranking_filters("investors")),
+        inputs=(_startup("startup_name"), *_ranking_filters("investors"), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile", "investor_profile"),
     ),
@@ -264,6 +277,7 @@ SKILL_REGISTRY = {
             _dataset(),
             Text(name="criteria", help="Job advert or criteria text."),
             TextFile(name="criteria_file", argument="criteria", help="UTF-8 text or Markdown file with the job advert or criteria."),
+            FORCE_REFRESH,
         ),
         side_effects=LINKEDIN_REQUESTS,
         bulk_refresh=False,
@@ -288,19 +302,20 @@ SKILL_REGISTRY = {
                 name="investors", parser="skills.deep_dive_invitation.deep_dive_invitation:parse_people_csv", words=True,
                 label="contacts", help="Comma-separated investors as Name <email>, email, or name.",
             ),
+            FORCE_REFRESH,
         ),
         bulk_refresh=False,
     ),
     "pitch_deck_review": SkillSpec(
         summary="Review a pitch deck against the published SICTIC criteria.",
         func="skills.pitch_deck_review.pitch_deck_review:pitch_deck_review",
-        inputs=(_dataset(),),
+        inputs=(_dataset(), FORCE_REFRESH),
         bulk_refresh=False,
     ),
     "dataroom_review": SkillSpec(
         summary="Review a data-room dossier against SICTIC due-diligence document topics.",
         func="skills.dataroom_review.dataroom_review:dataroom_review",
-        inputs=(_dataset(),),
+        inputs=(_dataset(), FORCE_REFRESH),
         bulk_refresh=False,
     ),
     "dealum_import": SkillSpec(

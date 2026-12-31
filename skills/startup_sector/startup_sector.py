@@ -119,7 +119,7 @@ def _manual_override(insight: InsightFile, provider: str) -> InsightFile | None:
     return old
 
 
-async def startup_sector(startup: str, provider: str = "dealum") -> InsightResult:
+async def startup_sector(startup: str, provider: str = "dealum", *, force_refresh: bool = False) -> InsightResult:
     """Return one JSON InsightFile for a startup or prepared temporary dataset."""
     config = load_repository_config("startup_sector")
     if provider not in config["taxonomies"]:
@@ -146,7 +146,7 @@ async def startup_sector(startup: str, provider: str = "dealum") -> InsightResul
     if manual := _manual_override(insight, provider):
         _read_result(manual, config, provider)
         return [manual]
-    if reusable := insight.find(selection="reusable"):
+    if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
         _read_result(reusable, config, provider)
         return [reusable]
 

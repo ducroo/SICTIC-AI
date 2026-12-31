@@ -30,7 +30,7 @@ def test_llm_chat_cli_awaits_async_function(mocker):
 def test_startup_traction_cli_awaits_async_function(mocker):
     from skills.startup_traction.__main__ import app
 
-    async def fake_startup_traction(startup):
+    async def fake_startup_traction(startup, *, force_refresh):
         return [FakeInsight(f"insights/{startup}/traction.md", f"traction for {startup}")]
 
     mocker.patch("skills.startup_traction.startup_traction.startup_traction", side_effect=fake_startup_traction)
@@ -44,7 +44,7 @@ def test_startup_traction_cli_awaits_async_function(mocker):
 def test_dd_checks_cli_awaits_async_function(mocker):
     from skills.dd_checks.__main__ import app
 
-    async def fake_dd_checks(startup):
+    async def fake_dd_checks(startup, *, force_refresh):
         return [FakeInsight(f"insights/{startup}/dd.md", "DD checks complete")]
 
     mocker.patch("skills.dd_checks.dd_checks.dd_checks", side_effect=fake_dd_checks)
@@ -59,7 +59,7 @@ def test_dd_checks_cli_awaits_async_function(mocker):
 def test_dd_priorities_cli_awaits_async_function(mocker):
     from skills.dd_priorities.__main__ import app
 
-    async def fake_dd_priorities(startup):
+    async def fake_dd_priorities(startup, *, force_refresh):
         return [
             FakeInsight(
                 f"insights/{startup}/dd_priorities.md",
@@ -82,7 +82,7 @@ def test_dd_priorities_cli_awaits_async_function(mocker):
 def test_submission_ready_cli_awaits_async_function(mocker):
     from skills.submission_ready.__main__ import app
 
-    async def fake_submission_ready(startups):
+    async def fake_submission_ready(startups, *, force_refresh):
         return [
             FakeInsight(
                 f"insights/{startups[0]}/submission_ready.md",

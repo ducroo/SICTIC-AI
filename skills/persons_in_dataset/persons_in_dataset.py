@@ -56,7 +56,7 @@ def _scan(dataset: str, extractor: PersonExtractor) -> tuple[list[Person], list[
     return extractor.extract(chunks), chunks
 
 
-async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
+async def _workflow(dataset_name: str, *, force_refresh: bool = False) -> tuple[InsightResult, list[Person]]:
     dataset = slugify(dataset_name)
     manual_file = InsightFile(dataset, "persons_in_dataset", "manual")
     if dataset == "sictic-members":
@@ -90,7 +90,7 @@ async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
         config["instructions"] = config["general_instructions"]
         config["queries"] = config["general_queries"]
     insight = _roster_insight(dataset, config)
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         return [reusable], read_persons_roster(reusable)
 
@@ -178,7 +178,7 @@ async def persons_in_dataset_as_person_objects(dataset_name: str) -> list[Person
     return people
 
 
-async def persons_in_dataset(dataset_name: str) -> InsightResult:
+async def persons_in_dataset(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
     """Return the manual, reusable, or newly generated roster artifacts."""
-    insights, _ = await _workflow(dataset_name)
+    insights, _ = await _workflow(dataset_name, force_refresh=force_refresh)
     return insights

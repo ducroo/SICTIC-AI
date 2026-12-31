@@ -8,7 +8,7 @@ from skills.dataset_chat.dataset_chat import dataset_chat
 
 logger = get_logger(__name__)
 
-async def startup_traction(startup_name: str) -> InsightResult:
+async def startup_traction(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
     """
     Extracts, analyzes, and summarizes all commercial traction and agreements (LoIs, MoUs, Pilot agreements) from a startup's data room into a structured overview table and synthesis.
     """
@@ -32,7 +32,7 @@ async def startup_traction(startup_name: str) -> InsightResult:
         model=llm_model(),
         config_key=query + llm_instructions,
     )
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         logger.info(f"[{dataset_slug}] Using cached startup_traction from {reusable.path}")
         return [reusable]

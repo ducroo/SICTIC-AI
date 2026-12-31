@@ -410,3 +410,16 @@ async def test_latest_cached_profiles_are_supplied_after_acquisition(discovery):
     await discovery.persons_in_dataset("acme")
     assert initial_resolver.get_cached_persons.return_value == []
     assert discovery.reconcile_people.await_args.kwargs["cached_profiles"] == [profile]
+
+
+@pytest.mark.asyncio
+async def test_force_refresh_repeats_discovery_but_keeps_a_manual_roster(discovery):
+    [generated] = await discovery.persons_in_dataset("acme")
+    await discovery.persons_in_dataset("acme", force_refresh=True)
+    assert discovery.reconcile_people.await_count == 2
+
+    manual = InsightFile("acme", "persons_in_dataset", "manual")
+    manual.save(generated.content())
+    [selected] = await discovery.persons_in_dataset("acme", force_refresh=True)
+    assert selected.path == manual.path
+    assert discovery.reconcile_people.await_count == 2

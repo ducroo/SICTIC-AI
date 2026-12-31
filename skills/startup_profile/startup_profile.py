@@ -29,7 +29,7 @@ def _classification_bullet(classification: dict) -> str:
     return "\n".join(lines)
 
 
-async def startup_profile(startup: str) -> InsightResult:
+async def startup_profile(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """Generate a startup diagnostic from a named dossier, including temporary ones."""
     startup_slug = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
@@ -59,7 +59,7 @@ async def startup_profile(startup: str) -> InsightResult:
     classification = await startup_sector_as_dict(startup_slug)
     classification_bullet = _classification_bullet(classification)
     insight.config_key = config_cache_key(config, classification, classification_bullet)
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         return [reusable]
 

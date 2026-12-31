@@ -268,13 +268,13 @@ async def test_ticket_change_regenerates_the_report_but_not_the_extraction(mock_
 
 
 @pytest.mark.asyncio
-async def test_manual_report_wins_even_when_fresh(mock_env, monkeypatch):
+async def test_manual_report_wins_over_force_refresh(mock_env, monkeypatch):
     _install("acme", {"legal/a/ts.md": TERM_SHEET})
     calls = _patched(monkeypatch)
     manual = InsightFile("acme", "cla_review", "manual", identifier=f"acme-{_slug('legal/a/ts.md')}")
     manual.save("# Hand-written review\n")
 
-    [result] = await cla_review("acme", document="legal/a/ts.md", fresh=True)
+    [result] = await cla_review("acme", document="legal/a/ts.md", force_refresh=True)
 
     assert result.model == "manual" and result.content() == "# Hand-written review\n"
     assert calls["extract"] == 0
@@ -364,13 +364,13 @@ async def test_harness_forwards_every_flag(monkeypatch):
 
     received = {}
 
-    async def fake(dataset, *, document=None, ticket=None, fresh=False):
-        received.update(dataset=dataset, document=document, ticket=ticket, fresh=fresh)
+    async def fake(dataset, *, document=None, ticket=None, force_refresh=False):
+        received.update(dataset=dataset, document=document, ticket=ticket, force_refresh=force_refresh)
         return []
 
     monkeypatch.setattr(module, "cla_review", fake)
     await dispatch_command("/cla_review acme --document legal/ts.md --ticket 25000 --fresh")
-    assert received == {"dataset": "acme", "document": "legal/ts.md", "ticket": 25000.0, "fresh": True}
+    assert received == {"dataset": "acme", "document": "legal/ts.md", "ticket": 25000.0, "force_refresh": True}
 
 
 @pytest.mark.asyncio
@@ -681,14 +681,14 @@ async def test_executability_prefix_lists_the_assumptions_and_known_constitution
 
 
 @pytest.mark.asyncio
-async def test_fresh_regenerates_the_report_but_batch_audit_keeps_its_audits(mock_env, monkeypatch):
+async def test_force_refresh_regenerates_the_audits_and_the_report(mock_env, monkeypatch):
     _install("acme", {"legal/a/ts.md": TERM_SHEET})
     calls = _patched(monkeypatch)
     await cla_review("acme", document="legal/a/ts.md")
     checks = calls["checks"]
-    [report] = await cla_review("acme", document="legal/a/ts.md", fresh=True)
-    assert calls["extract"] == 2, "fresh regenerates the cla_review intermediates"
-    assert calls["checks"] == checks and calls["synthesis"] == 2 and report.exists()
+    [report] = await cla_review("acme", document="legal/a/ts.md", force_refresh=True)
+    assert calls["extract"] == 2, "force_refresh regenerates the cla_review intermediates"
+    assert calls["checks"] == 2 * checks and calls["synthesis"] == 2 and report.exists()
 
 
 @pytest.mark.asyncio

@@ -64,6 +64,7 @@ async def _person_profile_result(
     names: str | list[str] = None,
     *,
     include_dataset_context: bool = True,
+    force_refresh: bool = False,
 ) -> _PersonProfileResult:
     """
     Collate a comprehensive profile on a specific person (or list of persons) by searching 
@@ -142,6 +143,7 @@ async def _person_profile_result(
                 dataset_slug,
                 person,
                 include_dataset_context=include_dataset_context,
+                force_refresh=force_refresh,
                 linkedin_incomplete=bool(acquisition_incomplete and person.linkedin_id and not person.linkedin_profile),
             )
 
@@ -181,12 +183,14 @@ async def person_profile(
     names: str | list[str] = None,
     *,
     include_dataset_context: bool = True,
+    force_refresh: bool = False,
 ) -> InsightResult:
     """Generate person profiles and return their managed insight artifacts."""
     result = await _person_profile_result(
         dataset_name,
         names,
         include_dataset_context=include_dataset_context,
+        force_refresh=force_refresh,
     )
     return result.insights
 
@@ -210,6 +214,7 @@ async def _generate_single_profile(
     person: Person,
     *,
     include_dataset_context: bool = True,
+    force_refresh: bool = False,
     linkedin_incomplete: bool = False,
 ) -> InsightFile:
     """
@@ -254,7 +259,7 @@ async def _generate_single_profile(
         config_key=effective_config_key,
     )
     validate_profile_destination(person, insight)
-    reusable = insight.find(selection="reusable")
+    reusable = insight.find(selection="manual" if force_refresh else "reusable")
     if reusable:
         person.person_profile_markdown = _ensure_profile_metadata_header(
             person,

@@ -248,7 +248,7 @@ def fake_run(review, monkeypatch):
 async def screen(run_id="20261218T100000Z", stage="Application"):
     return await _process_candidate(
         _match(step=stage), stage, applications=[], adapter=None,
-        force_refresh=True, run_id=run_id, check_config=agent_config(),
+        refresh_dealum=True, run_id=run_id, check_config=agent_config(),
     )
 
 

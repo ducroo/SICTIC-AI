@@ -6,7 +6,7 @@ from lib.cli import format_insights, run_command
 from lib.insights import InsightFile
 from lib.infrastructure.logging import get_logger
 from skills.startup_profile.startup_profile import startup_profile
-from skills.skill_registry import SKILL_REGISTRY
+from skills.skill_registry import FORCE_REFRESH, SKILL_REGISTRY
 
 logger = get_logger(__name__)
 
@@ -24,6 +24,8 @@ class StartupProfileBatchResult:
 
 async def _profile_startups(
     startups: list[str],
+    *,
+    force_refresh: bool = False,
 ) -> StartupProfileBatchResult:
     insights: list[InsightFile] = []
     successful_startups: list[str] = []
@@ -31,7 +33,7 @@ async def _profile_startups(
     for startup in startups:
         logger.info("Starting profile generation for startup: %s", startup)
         try:
-            insights.extend(await startup_profile(startup))
+            insights.extend(await startup_profile(startup, force_refresh=force_refresh))
         except Exception as error:
             logger.exception(
                 "Startup profile failed for %s; continuing with the next "
@@ -58,13 +60,14 @@ def profile_startup(
         "-s",
         help="Comma-separated startup names",
     ),
+    force_refresh: bool = typer.Option(False, "--force-refresh", help=FORCE_REFRESH.help),
 ):
     startups = [name.strip() for name in startup.split(",") if name.strip()]
     if not startups:
         raise typer.BadParameter("Provide at least one startup name.")
 
     batch_result = run_command(
-        lambda: _profile_startups(startups),
+        lambda: _profile_startups(startups, force_refresh=force_refresh),
         logger=logger,
         error_prefix="Execution failed",
     )

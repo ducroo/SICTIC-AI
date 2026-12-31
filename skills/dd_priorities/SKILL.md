@@ -45,7 +45,10 @@ Read stored inputs, call a model when needed and save the synthesis. No discover
 source import, semantic search or ranking engine is involved. Missing or empty
 DD reports raise with instructions to run DD checks; generation failures propagate.
 With the agent engine, missing or outdated agent priorities, for example after
-new documents, raise with instructions to run DD checks again.
+new documents, raise with instructions to run DD checks again. `--force-refresh`
+merges the findings again only where this skill writes the priorities; for the
+agent's priorities it raises with instructions to run
+`dd_checks --force-refresh`, which regenerates both.
 
 ## Usage
 

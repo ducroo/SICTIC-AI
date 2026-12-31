@@ -16,7 +16,7 @@ DATA="$LOCAL_STORAGE_PATH/storage/startups/synthcap/datasets"   # startups domai
 find tests/fixtures/captable -type f ! -name README.md ! -name ground_truth.json \
      -exec cp {} "$DATA/" \;
 conda run -n sictic-env python -m skills.dataset_chat sync synthcap --force
-conda run -n sictic-env python -m skills.captable_build build --startup synthcap --fresh
+conda run -n sictic-env python -m skills.captable_build build --startup synthcap --force-refresh
 ```
 
 The first command creates the standard dataset layout and the active

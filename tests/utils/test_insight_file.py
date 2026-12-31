@@ -559,3 +559,15 @@ def test_failed_save_does_not_set_refreshed_or_erase_previous_success(mock_env, 
     with pytest.raises(OSError, match="storage failure"):
         insight.save("updated")
     assert insight.refreshed is previous_save
+
+
+def test_manual_selection_ignores_generated_versions(mock_env, monkeypatch):
+    monkeypatch.setenv("RANKED_LLMS", "ollama/new-model")
+    _create_indexed_dataset("avientus", "startups", "revision")
+    generated = InsightFile("avientus", "startup_profile", "ollama/new-model", config_key="prompt")
+    generated.save("generated")
+    assert generated.find(selection="reusable") is not None
+    assert generated.find(selection="manual") is None
+
+    InsightFile("avientus", "startup_profile", "manual").save("by hand")
+    assert generated.find(selection="manual").content() == "by hand"

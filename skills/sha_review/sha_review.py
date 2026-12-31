@@ -225,6 +225,8 @@ async def _run_audits(
     sha_markdown: str,
     reference_key: str,
     sha_config: dict[str, Any],
+    *,
+    force_refresh: bool = False,
 ) -> list[tuple[str, dict[str, Any]]]:
     reference_markdown = sha_config["reference_shas"][reference_key]
     instructions = _audit_instructions(
@@ -247,6 +249,7 @@ async def _run_audits(
                 skill_name="sha_review",
                 llm_instructions=instructions,
                 response_schema=sha_config["audit_response_schema"],
+                force_refresh=force_refresh,
             )
         )
         for checklist_key in checklist_keys
@@ -311,7 +314,7 @@ def _review_output(
     )
 
 
-async def sha_review(dataset_name: str) -> InsightResult:
+async def sha_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
     """Review the best-matching SHA candidate in a dataset and return a summary."""
     status = await ensure_startup_dataset(dataset_name)
     dataset_slug = status.dataset_slug
@@ -331,7 +334,7 @@ async def sha_review(dataset_name: str) -> InsightResult:
         model=llm_model(),
         config_key=effective_config_key,
     )
-    reusable = output.find(selection="reusable")
+    reusable = output.find(selection="manual" if force_refresh else "reusable")
     if reusable is not None:
         logger.info("[%s] Using cached SHA review from %s", dataset_slug, reusable.path)
         return [reusable]
@@ -366,6 +369,7 @@ async def sha_review(dataset_name: str) -> InsightResult:
         sha_markdown,
         reference_key,
         sha_config,
+        force_refresh=force_refresh,
     )
     summary = await generate_markdown(
         _summary_prompt(

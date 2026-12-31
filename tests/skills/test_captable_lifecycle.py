@@ -69,7 +69,7 @@ async def test_manual_stage_preserved_on_fresh_build(mock_env, monkeypatch, iden
     manual.save(content)
     if identifier == "loan-extraction":
         monkeypatch.setattr(build, "extract_cla", AsyncMock(side_effect=AssertionError("manual must win")))
-    await build.captable_build("manual-stage", fresh=True)
+    await build.captable_build("manual-stage", force_refresh=True)
     assert manual.content() == content
     assert build_insight("manual-stage", identifier).find(selection="reusable").model == "manual"
     if identifier == "classification":
@@ -90,7 +90,7 @@ async def test_failed_forced_build_preserves_previous_success(mock_env, monkeypa
     extraction = import_module("lib.captable.table_extraction")
     monkeypatch.setattr(extraction, "extract_captable", AsyncMock(side_effect=RuntimeError("outage")))
     with pytest.raises(ValueError, match="Table extraction incomplete"):
-        await build.captable_build("retry-co", fresh=True)
+        await build.captable_build("retry-co", force_refresh=True)
     assert previous.content() == original
     assert table.content() == original_table
 

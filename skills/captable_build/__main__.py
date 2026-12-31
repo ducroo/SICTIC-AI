@@ -12,7 +12,7 @@ from skills.captable_build.captable_build import (
     extract,
     table,
 )
-from skills.skill_registry import SKILL_REGISTRY
+from skills.skill_registry import FORCE_REFRESH, SKILL_REGISTRY
 
 logger = get_logger(__name__)
 app = typer.Typer(help=SKILL_REGISTRY["captable_build"].description)
@@ -98,8 +98,8 @@ def build_cmd(
     dataset_name: str = typer.Option(
         ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
     ),
-    fresh: bool = typer.Option(
-        False, "--fresh", help="Regenerate generated JSON insights; preserve manual overrides."
+    force_refresh: bool = typer.Option(
+        False, "--force-refresh", "--fresh", help=FORCE_REFRESH.help
     ),
     model: str = typer.Option(
         None,
@@ -118,7 +118,7 @@ def build_cmd(
         os.environ["LLM_MODEL"] = model
         logger.warning("LLM override for this run: %s", model)
     result = run_command(
-        lambda: captable_build(dataset_name, fresh=fresh),
+        lambda: captable_build(dataset_name, force_refresh=force_refresh),
         logger=logger,
         error_prefix="Build failed",
     )

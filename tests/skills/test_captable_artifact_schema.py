@@ -128,7 +128,7 @@ async def test_invalid_assembled_output_does_not_overwrite_success(mock_env, mon
     previous_data, previous_classification = previous.content(), classification.content()
     monkeypatch.setattr(build, "classify_documents", AsyncMock(return_value={"dataset": "schema-co"}))
     with pytest.raises(ValueError, match="documents.*required"):
-        await build.captable_build("schema-co", fresh=True)
+        await build.captable_build("schema-co", force_refresh=True)
     assert previous.content() == previous_data
     assert classification.content() == previous_classification
 

@@ -23,7 +23,7 @@ metadata. Generated reuse requires matching indexed startup revisions and effect
 configuration. Extraction depends on classification content; consolidation depends
 on all selected inputs and its evaluation date. The report depends on consolidated
 content, scenario inputs, analysis date and narrative configuration. Manual outputs
-win; editing a manual intermediate invalidates generated dependents. `--fresh`
+win; editing a manual intermediate invalidates generated dependents. `--force-refresh`
 bypasses generated build reuse while preserving manual overrides.
 
 There are no dated output snapshots, latest pointers, HTML, scenario JSON or
@@ -38,7 +38,7 @@ Build classifies parsed documents, extracts convertible loans and cap-table,
 register and pool evidence, then reconciles and consolidates them. Required
 extraction failures raise without publishing the stage's artifact; the
 successful per-document extractions are kept in a staging insight of the same
-dependency key, and the next run retries only the failed documents (`--fresh`
+dependency key, and the next run retries only the failed documents (`--force-refresh`
 retries all). Staging insights are never consolidation inputs. Every extracted table
 row carries a verbatim quote that `lib/captable/table_evidence.py` resolves
 line by line: a quoted table row must match one source row cell by cell (cells

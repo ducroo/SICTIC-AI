@@ -29,8 +29,8 @@ def _manual(insight: InsightFile) -> InsightFile | None:
     return preferred if preferred is not None and preferred.model == "manual" else None
 
 
-def _reusable(insight: InsightFile, fresh: bool) -> InsightFile | None:
-    return _manual(insight) if fresh else insight.find(selection="reusable")
+def _reusable(insight: InsightFile, force_refresh: bool) -> InsightFile | None:
+    return _manual(insight) if force_refresh else insight.find(selection="reusable")
 
 
 def _save(insight: InsightFile, data: dict) -> InsightFile:
@@ -44,21 +44,21 @@ def _config(*keys: str) -> dict:
     return {key: config[key] for key in keys}
 
 
-async def _classification(dataset_name: str, *, fresh: bool = False) -> InsightFile:
+async def _classification(dataset_name: str, *, force_refresh: bool = False) -> InsightFile:
     insight = configured_build_insight(dataset_name, "classification")
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         read_build_insight(existing)
         return existing
     return _save(insight, await classify_documents(dataset_name))
 
 
-def _partial(insight: InsightFile, *, fresh: bool) -> dict | None:
+def _partial(insight: InsightFile, *, force_refresh: bool) -> dict | None:
     """Successful per-document extractions kept by an earlier failed run.
 
-    Staging has no manual precedence and is ignored by ``--fresh``; it is
+    Staging has no manual precedence and is ignored by ``--force-refresh``; it is
     only read by the stage that wrote it, never by consolidation.
     """
-    if fresh:
+    if force_refresh:
         return None
     existing = insight.find(selection="reusable")
     if existing is None or existing.model == "manual":
@@ -76,9 +76,9 @@ def _incomplete(stage: str, insight: InsightFile, partial: dict, successes: int,
     return ValueError(f"{stage} extraction incomplete: {documents}. {hint}")
 
 
-async def _loans(dataset_name: str, classification: InsightFile, *, fresh: bool = False) -> InsightFile:
+async def _loans(dataset_name: str, classification: InsightFile, *, force_refresh: bool = False) -> InsightFile:
     insight = configured_build_insight(dataset_name, "loan-extraction", classification)
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         read_build_insight(existing)
         return existing
     documents = read_build_insight(classification)["documents"]
@@ -88,7 +88,7 @@ async def _loans(dataset_name: str, classification: InsightFile, *, fresh: bool 
     if missing:
         raise ValueError(f"Classified CLA documents have no parsed text: {missing}")
     staging = configured_build_insight(dataset_name, "loan-extraction-partial", classification)
-    kept = {cla["document"]: cla for cla in (_partial(staging, fresh=fresh) or {}).get("clas", [])}
+    kept = {cla["document"]: cla for cla in (_partial(staging, force_refresh=force_refresh) or {}).get("clas", [])}
     pending = [name for name in filenames if name not in kept]
     if kept:
         logger.info("[%s] Reusing %d kept CLA extractions; retrying %d.", dataset_name, len(kept), len(pending))
@@ -111,11 +111,11 @@ async def _loans(dataset_name: str, classification: InsightFile, *, fresh: bool 
     return _save(insight, result)
 
 
-async def _tables(dataset_name: str, classification_insight: InsightFile, *, fresh: bool = False) -> InsightFile:
+async def _tables(dataset_name: str, classification_insight: InsightFile, *, force_refresh: bool = False) -> InsightFile:
     from lib.captable.table_extraction import extract_captable, extract_pools, extract_register
 
     insight = configured_build_insight(dataset_name, "table-extraction", classification_insight)
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         read_build_insight(existing)
         return existing
     classification = read_build_insight(classification_insight)
@@ -187,7 +187,7 @@ async def _tables(dataset_name: str, classification_insight: InsightFile, *, fre
                  extract_pools(dataset_name, filename, texts[filename]))
             )
     staging = configured_build_insight(dataset_name, "table-extraction-partial", classification_insight)
-    partial = _partial(staging, fresh=fresh) or {}
+    partial = _partial(staging, force_refresh=force_refresh) or {}
     kept: dict[tuple[str, str], Any] = {}
     for version in partial.get("captable_versions", []):
         kept[("captable_version", version["document"])] = version
@@ -353,18 +353,18 @@ def _consolidate(dataset_name: str, classification: dict, tables: dict, cla_extr
     return result
 
 
-async def captable_build(dataset_name: str, *, fresh: bool = False) -> list[InsightFile]:
+async def captable_build(dataset_name: str, *, force_refresh: bool = False) -> list[InsightFile]:
     """Select/build the consolidated JSON; at most four logical artifacts."""
     insight = build_insight(dataset_name, "consolidated")
     if manual := _manual(insight):
         read_build_insight(manual)
         return [manual]
-    classification = await _classification(dataset_name, fresh=fresh)
-    loans = await _loans(dataset_name, classification, fresh=fresh)
-    tables = await _tables(dataset_name, classification, fresh=fresh)
+    classification = await _classification(dataset_name, force_refresh=force_refresh)
+    loans = await _loans(dataset_name, classification, force_refresh=force_refresh)
+    tables = await _tables(dataset_name, classification, force_refresh=force_refresh)
     rules = _config("assessment_rules")["assessment_rules"]
     insight = configured_build_insight(dataset_name, "consolidated", classification, loans, tables)
-    if existing := _reusable(insight, fresh):
+    if existing := _reusable(insight, force_refresh):
         read_build_insight(existing)
         return [existing]
     result = _consolidate(dataset_name, read_build_insight(classification),
@@ -373,8 +373,8 @@ async def captable_build(dataset_name: str, *, fresh: bool = False) -> list[Insi
 
 
 # Explicit structured adapters share the same managed stage implementations.
-async def build(dataset_name: str, *, fresh: bool = False) -> dict[str, Any]:
-    [insight] = await captable_build(dataset_name, fresh=fresh)
+async def build(dataset_name: str, *, force_refresh: bool = False) -> dict[str, Any]:
+    [insight] = await captable_build(dataset_name, force_refresh=force_refresh)
     return read_build_insight(insight)
 
 
