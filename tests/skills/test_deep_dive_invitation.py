@@ -78,8 +78,8 @@ async def test_deep_dive_invitation_renders_review_only_draft(
     async def fake_startup_profile(*_args, **_kwargs):
         return []
 
-    async def fake_expert_search(startup, *, exclude_experts, top_k):
-        assert "interested-member" in exclude_experts
+    async def fake_expert_search(startup, *, exclude, top_k):
+        assert "interested-member" in exclude
         assert top_k == 16
         rows = [
             "| Rank | Full Name | Email Addresses | LinkedIn ID | Rationale |",

@@ -11,7 +11,7 @@ checklist topics, using the same industry-aware chapter audits as
 
 ## Inputs and outputs
 
-The async `dataroom_review(dataset_name)` accepts any existing dossier that
+The async `dataroom_review(dossier)` accepts any existing dossier that
 already holds the data-room files, including an uploaded ephemeral dossier. It
 returns one Markdown report in `list[InsightFile]`.
 

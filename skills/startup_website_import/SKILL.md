@@ -9,7 +9,7 @@ Collect website source material for later dataset ingestion.
 
 ## Operations and effects
 
-The synchronous `startup_website_import(startup_name, url=None, ...)` returns
+The synchronous `startup_website_import(startup, url=None, ...)` returns
 `WebsiteImportResult` with paths and counts, not insight artifacts.
 This is the single entry point for direct, CLI, discovery and bulk calls.
 If `datasets/website/` already contains source files, skip without any network
@@ -119,10 +119,8 @@ The direct CLI takes positional `STARTUP` and optional `URL` arguments and expos
 `--depth`, `--max-pages`, `--documents/--no-documents`,
 `--max-documents`, `--max-document-mb` and `--respect-robots/--ignore-robots`.
 The former `--pdfs/--no-pdfs`, `--max-pdfs` and `--max-pdf-mb` options remain
-aliases for document controls. Python accepts `include_documents`, `max_documents`
-and `max_document_mb`, with the former PDF arguments retained as aliases; explicitly
-supplied document arguments take precedence. Configuration retains its existing PDF
-key names for compatibility, now applying to the combined document downloads.
+aliases for document controls. Python and the crawl configuration use `documents`,
+`max_documents` and `max_document_mb`.
 Existing snapshots are still reused without reclassification or automatic repair.
 
 ## References

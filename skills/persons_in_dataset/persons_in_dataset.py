@@ -172,13 +172,13 @@ async def _workflow(dataset_name: str, *, force_refresh: bool = False) -> tuple[
     return [insight], people
 
 
-async def persons_in_dataset_as_person_objects(dataset_name: str) -> list[Person]:
+async def persons_in_dataset_as_person_objects(dossier: str) -> list[Person]:
     """Share the canonical roster workflow while retaining in-memory evidence."""
-    _, people = await _workflow(dataset_name)
+    _, people = await _workflow(dossier)
     return people
 
 
-async def persons_in_dataset(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def persons_in_dataset(dossier: str, *, force_refresh: bool = False) -> InsightResult:
     """Return the manual, reusable, or newly generated roster artifacts."""
-    insights, _ = await _workflow(dataset_name, force_refresh=force_refresh)
+    insights, _ = await _workflow(dossier, force_refresh=force_refresh)
     return insights

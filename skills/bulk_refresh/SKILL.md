@@ -10,7 +10,7 @@ stage-mandatory or explicitly selected registry workflows.
 
 ## Operations and effects
 
-The async `bulk_refresh(datasets=None, skills=None, exclude=None)` returns `None` on success.
+The async `bulk_refresh(dossiers=None, skills=None, exclude=None)` returns `None` on success.
 Selectors are comma-separated strings or `all`. No dossier selector means
 active startup/community dossiers after state updates; when skills are also
 omitted, include open, unarchived Application dossiers for screening. With

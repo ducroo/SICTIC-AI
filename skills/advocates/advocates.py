@@ -12,11 +12,11 @@ from skills.ranking.ranking_persons import ranking_persons
 
 logger = get_logger(__name__)
 
-async def advocates(event_name: str, event_description: str, target_members: Optional[List[str]] = None, exclude_members: Optional[List[str]] = None, top_k: int = 16) -> InsightResult:
+async def advocates(event: str, description: str, include: Optional[List[str]] = None, exclude: Optional[List[str]] = None, top_k: int = 16) -> InsightResult:
     """
     Rank stored investor profiles for an event's representation needs.
     """
-    event_name_slug = slugify(event_name)
+    event_name_slug = slugify(event)
     default_llm = llm_model()
     
     try:
@@ -38,24 +38,24 @@ async def advocates(event_name: str, event_description: str, target_members: Opt
             config.get("ranking_rationale", {}),
             config.get("structured_output", {}),
             {
-                "event_description": event_description,
-                "target_members": target_members,
-                "exclude_members": exclude_members,
+                "event_description": description,
+                "target_members": include,
+                "exclude_members": exclude,
                 "top_k": top_k,
             },
         ),
     )
-    objective = objective_template.replace("{{overview_event}}", event_description)
+    objective = objective_template.replace("{{overview_event}}", description)
 
     # 2. Call ranking_persons Engine
     logger.info(f"[{event_name_slug}] Invoking ranking_persons engine for advocates...")
     
     result = await ranking_persons(
-        source_datasets=["sictic-members"],
+        source_dossiers=["sictic-members"],
         skill="investor_profile",
         objective=objective,
-        candidates=target_members,
-        optout=exclude_members,
+        candidates=include,
+        optout=exclude,
         top_k=top_k
     )
     

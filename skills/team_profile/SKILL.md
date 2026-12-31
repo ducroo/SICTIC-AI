@@ -9,14 +9,14 @@ Assess leadership and team composition from individual profiles and dataset evid
 
 ## Inputs and outputs
 
-The async `team_profile(startup_name)` returns a one-element `list[InsightFile]`
+The async `team_profile(startup)` returns a one-element `list[InsightFile]`
 containing the saved or reusable team assessment.
 
 ## Workflow and dependencies
 
 Prepare the startup through `ensure_startup_dataset`, synchronize it and check
 for a reusable team report. On a cache miss, call
-`person_profile_as_person_objects(startup_name, names=None)` for the existing
+`person_profile_as_person_objects(startup, include=None)` for the existing
 roster. This uses the [standard person_profile workflow](../person_profile/SKILL.md)
 and never discovers people. A missing roster must be created separately.
 

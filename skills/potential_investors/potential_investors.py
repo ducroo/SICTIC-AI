@@ -13,16 +13,16 @@ from skills.ranking.ranking_persons import ranking_persons
 
 logger = get_logger(__name__)
 
-async def potential_investors(startup_name: str, target_investors: Optional[List[str]] = None, exclude_investors: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
+async def potential_investors(startup: str, include: Optional[List[str]] = None, exclude: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
     """
     Rank stored investor profiles for their fit with a startup.
     """
-    startup_slug = slugify(startup_name)
+    startup_slug = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
 
     status = await ensure_startup_dataset(startup_slug)
     startup_slug = status.dataset_slug
-    startup_name = startup_slug
+    startup = startup_slug
     default_llm = llm_model()
 
     try:
@@ -42,8 +42,8 @@ async def potential_investors(startup_name: str, target_investors: Optional[List
             config.get("ranking_rationale", {}),
             config.get("structured_output", {}),
             {
-                "target_investors": target_investors,
-                "exclude_investors": exclude_investors,
+                "target_investors": include,
+                "exclude_investors": exclude,
                 "top_k": top_k,
             },
         ),
@@ -54,7 +54,7 @@ async def potential_investors(startup_name: str, target_investors: Optional[List
     # 1. Fetch Startup Profile
     logger.info(f"[{startup_slug}] Fetching startup profile...")
     try:
-        [profile_insight] = await startup_profile(startup_name)
+        [profile_insight] = await startup_profile(startup)
         profile_content = profile_insight.content()
     except Exception as e:
         logger.error(f"[{startup_slug}] Failed to generate/fetch startup profile: {e}")
@@ -73,11 +73,11 @@ async def potential_investors(startup_name: str, target_investors: Optional[List
     logger.info(f"[{startup_slug}] Invoking ranking_persons engine for potential investors...")
     
     result = await ranking_persons(
-        source_datasets=["sictic-members"],
+        source_dossiers=["sictic-members"],
         skill="investor_profile",
         objective=objective,
-        candidates=target_investors,
-        optout=exclude_investors,
+        candidates=include,
+        optout=exclude,
         top_k=top_k
     )
     

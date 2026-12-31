@@ -9,7 +9,7 @@ Read one dossier's pitch deck and report how it sits against the published SICTI
 
 ## Inputs and outputs
 
-The async `pitch_deck_review(dataset_name)` accepts any existing dossier that contains the deck, including an uploaded ephemeral dossier. It returns one Markdown report in `list[InsightFile]`. The canonical JSON audit stays internal.
+The async `pitch_deck_review(dossier)` accepts any existing dossier that contains the deck, including an uploaded ephemeral dossier. It returns one Markdown report in `list[InsightFile]`. The canonical JSON audit stays internal.
 
 There is no startup-name requirement and no Dealum import. A missing dossier raises `FileNotFoundError` before any model call.
 

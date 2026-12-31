@@ -9,8 +9,8 @@ Match a startup to members whose experience and investment interests fit.
 
 ## Inputs and outputs
 
-The async `potential_investors(startup_name, target_investors=None,
-exclude_investors=None, top_k=16)` returns one Markdown ranking in
+The async `potential_investors(startup, include=None, exclude=None,
+top_k=16)` returns one Markdown ranking in
 `list[InsightFile]`. Optional person filters accept names, emails or LinkedIn
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 

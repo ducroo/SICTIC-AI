@@ -484,8 +484,8 @@ async def test_generate_member_profiles_can_skip_index_and_source_sync(mocker):
     assert result.generated == 1
     assert result.indexed is False
     mock_profile.assert_called_once_with(
-        dataset_name="sictic-members",
-        names=["Urs Gubser"],
+        dossier="sictic-members",
+        include=["Urs Gubser"],
         include_dataset_context=False,
         force_refresh=False,
     )

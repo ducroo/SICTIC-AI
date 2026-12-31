@@ -9,8 +9,8 @@ Match startup profiles to each investor's professional background and interests.
 
 ## Inputs and outputs
 
-The async `suggested_startups(dataset_name="sictic-members", startups=None,
-investors=None, max_startups=16)` returns one Markdown table per investor in
+The async `suggested_startups(dossier="sictic-members", startups=None,
+include=None, top_k=16)` returns one Markdown table per investor in
 `list[InsightFile]`. Tables contain Startup, Dealum and Rationale columns,
 ordered by rank.
 
@@ -73,7 +73,7 @@ comma-separated or repeated and limits the startups that are ranked. `--include`
 is comma-separated and selects the investors who get suggestions; `all` or no
 option selects everyone eligible. `--top-k` (default 16) limits the startups per
 investor. `--investors`, `--investor` and `--max-startups` remain older spellings.
-Only the Python API exposes `dataset_name`.
+Only the Python API exposes `dossier`.
 
 ## References
 

@@ -21,9 +21,9 @@ def preferences_for(person: Person) -> dict[str, object]:
     return person.adhoc_data.get(PREFERENCES_ADHOC_TAG, {})
 
 
-def member_preferences(dataset_name: str = "sictic-members") -> list[Person]:
+def member_preferences(dossier: str = "sictic-members") -> list[Person]:
     """Return the complete member roster with all known preferences attached."""
-    people = persons_in_dataset(dataset_name)
+    people = persons_in_dataset(dossier)
     for person in people:
         person.adhoc_data.setdefault(PREFERENCES_ADHOC_TAG, {}).setdefault(
             "deep_dive_invitation",
@@ -31,7 +31,7 @@ def member_preferences(dataset_name: str = "sictic-members") -> list[Person]:
         )
     logger.info(
         "[%s] Loaded %d members with default invitation preferences.",
-        dataset_name,
+        dossier,
         len(people),
     )
     return people

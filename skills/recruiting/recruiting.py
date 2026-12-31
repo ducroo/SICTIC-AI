@@ -3,7 +3,7 @@
 import asyncio
 import json
 from dataclasses import asdict, dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 from lib.batch_audit import batch_audit
@@ -14,6 +14,7 @@ from lib.insights import InsightFile, InsightResult
 from lib.infrastructure.ai_text_generation import Review, generate_json, generate_markdown
 from lib.infrastructure.ai_text_generation.json import copy_schema
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.model_config import llm_model
 from lib.people.dossier import build_person_dossier
@@ -237,9 +238,21 @@ async def _build_overview(
     return overview
 
 
-async def recruiting(dataset_name: str, criteria: str | None = None, *, force_refresh: bool = False) -> InsightResult:
-    """Return criteria, individual assessments and overview; never send outreach."""
-    dataset = slugify(dataset_name)
+async def recruiting(dossier: str, criteria: str | None = None, *, criteria_file: str | None = None, force_refresh: bool = False) -> InsightResult:
+    """Return criteria, individual assessments and overview; never send outreach.
+
+    ``criteria_file`` is the path of a UTF-8 file with the criteria text.
+    """
+    if criteria_file is not None:
+        if criteria is not None:
+            raise InputError("Use either --criteria or --criteria-file.")
+        if not Path(criteria_file).is_file():
+            raise InputError(f"--criteria-file is not a file: {criteria_file}")
+        try:
+            criteria = Path(criteria_file).read_text(encoding="utf-8")
+        except UnicodeDecodeError as error:
+            raise InputError(f"--criteria-file is not UTF-8 text: {criteria_file}") from error
+    dataset = slugify(dossier)
     config = load_repository_config("recruiting")
     criteria_insight = await _job_criteria(dataset, criteria, config, force_refresh=force_refresh)
     criteria_text = criteria_insight.content()

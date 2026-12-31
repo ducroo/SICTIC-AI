@@ -18,7 +18,7 @@ Rank supplied profile content and explain the finalists.
   `email_addresses`, `linkedin_id` and `rationale`.
   `ranking_persons(...)` renders those rows as a Markdown table.
   Both default to `top_k=16`, `skill="investor_profile"` and
-  `member_dataset="sictic-members"`; omitted `source_datasets` uses that dataset.
+  `member_dossier="sictic-members"`; omitted `source_dossiers` uses that dossier.
 
 The person adapters accept optional `candidates` and `optout` lists of names,
 emails or LinkedIn IDs. Omitted or empty candidates select the existing roster.

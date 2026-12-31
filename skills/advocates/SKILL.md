@@ -9,8 +9,8 @@ Find members whose experience fits an event's representation needs.
 
 ## Inputs and outputs
 
-The async `advocates(event_name, event_description, target_members=None,
-exclude_members=None, top_k=16)` returns one Markdown ranking in
+The async `advocates(event, description, include=None, exclude=None,
+top_k=16)` returns one Markdown ranking in
 `list[InsightFile]`. Optional person filters accept names, emails or LinkedIn
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 

@@ -310,9 +310,9 @@ def _review_output(
     )
 
 
-async def sha_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def sha_review(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """Review the best-matching SHA candidate in a dataset and return a summary."""
-    status = await ensure_startup_dataset(dataset_name)
+    status = await ensure_startup_dataset(startup)
     dataset_slug = status.dataset_slug
     dataset_location(dataset_slug)
     await sync_datasets([dataset_slug], raise_on_error=True)

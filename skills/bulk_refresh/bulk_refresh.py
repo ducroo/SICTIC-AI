@@ -326,19 +326,19 @@ async def _invoke_skill(dataset: str, skill: str) -> object:
 
 
 async def bulk_refresh(
-    datasets: str | None = None,
+    dossiers: str | None = None,
     skills: str | None = None,
     exclude: str | None = None,
 ) -> None:
     """Refresh selected insight skills without aborting on individual failures."""
     with dealum_session():
-        await _bulk_refresh(datasets, skills, exclude)
+        await _bulk_refresh(dossiers, skills, exclude)
 
 
-async def _bulk_refresh(datasets: str | None, skills: str | None, exclude: str | None) -> None:
+async def _bulk_refresh(dossiers: str | None, skills: str | None, exclude: str | None) -> None:
     # Reject invalid skills before any imports or marker changes.
     selected_skills = _select_skills(skills)
-    selected_datasets, state_errors = _resolve_targets(datasets, exclude, skills=skills)
+    selected_datasets, state_errors = _resolve_targets(dossiers, exclude, skills=skills)
     logger.info(
         "Starting bulk refresh routine (skills=%s, datasets=%s)...",
         list(selected_skills) if skills is not None else "mandatory per stage",

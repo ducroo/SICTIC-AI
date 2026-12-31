@@ -7,8 +7,8 @@ description: Assess applicants from resumes and LinkedIn against shared job crit
 
 ## Inputs and outputs
 
-The async API `recruiting(dataset_name, criteria=None)` accepts an existing
-dossier and optional job advert/criteria text. Prefer a community dossier for
+The async API `recruiting(dossier, criteria=None, criteria_file=None)` accepts an
+existing dossier and optional job advert/criteria, as text or as a file path. Prefer a community dossier for
 recruitment, such as `2026-mediamatiker`, with resumes under its `datasets/`.
 No new storage domain is introduced.
 
@@ -81,8 +81,8 @@ conda run -n sictic-env python -m skills.recruiting --dossier "<DOSSIER>"
 conda run -n sictic-env python -m skills.harness '/recruiting "<DOSSIER>" --criteria "Job requirements"'
 ```
 
-The direct CLI and harness accept either `--criteria` text or `--criteria-file`
-(a UTF-8 text/Markdown file), not both. Python callers pass text.
+Give either `--criteria` text or `--criteria-file` (a UTF-8 text/Markdown file),
+not both.
 
 ## References
 

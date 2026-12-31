@@ -85,7 +85,7 @@ async def test_completed_sources_are_ingested_before_insights_and_late_profiles_
     # The dependency expander reads the same registry object.
     monkeypatch.setattr("skills.skill_registry.SKILL_REGISTRY", bulk.SKILL_REGISTRY)
 
-    await bulk.bulk_refresh(datasets="alpha,beta", skills="person_profile")
+    await bulk.bulk_refresh(dossiers="alpha,beta", skills="person_profile")
 
     assert events[0] == "company"
     for dataset in locations:
@@ -113,7 +113,7 @@ async def test_checkpoint_collects_only_healthy_selected_datasets(mock_env, monk
     monkeypatch.setattr(bulk, "SKILL_REGISTRY", {})
 
     with pytest.raises(bulk.BulkRefreshError):
-        await bulk.bulk_refresh(datasets="selected,broken,members", skills="all")
+        await bulk.bulk_refresh(dossiers="selected,broken,members", skills="all")
 
     company.assert_awaited_once_with(["selected"])
     assert visited == ["selected", "members"]
@@ -154,7 +154,7 @@ async def test_unchanged_linkedin_profiles_do_not_trigger_second_ingestion(mock_
         "persons_in_dataset": SkillSpec(AsyncMock(), frozenset({"community"})),
     })
 
-    await bulk.bulk_refresh(datasets="members", skills="all")
+    await bulk.bulk_refresh(dossiers="members", skills="all")
 
     sync.assert_awaited_once_with(["members"], raise_on_error=True)
 
@@ -184,7 +184,7 @@ async def test_collection_failure_preserves_partial_files_and_does_not_block_oth
     })
 
     with pytest.raises(bulk.BulkRefreshError):
-        await bulk.bulk_refresh(datasets="broken,healthy", skills="all")
+        await bulk.bulk_refresh(dossiers="broken,healthy", skills="all")
 
     assert sorted(calls) == ["broken", "healthy"]
     assert "| broken | linkedin-collection | failed: publication interrupted |" in caplog.text
@@ -220,7 +220,7 @@ async def test_failed_late_ingestion_skips_only_affected_dataset_and_its_dependa
     })
 
     with pytest.raises(bulk.BulkRefreshError):
-        await bulk.bulk_refresh(datasets="broken,healthy", skills="all")
+        await bulk.bulk_refresh(dossiers="broken,healthy", skills="all")
 
     assert profiles == ["healthy"]
     assert "| broken | linkedin-ingestion | failed: cannot ingest late profile |" in caplog.text

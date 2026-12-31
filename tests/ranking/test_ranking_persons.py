@@ -111,7 +111,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
     )
 
     rows = await rank_person_rows(
-        source_datasets=["sictic-members"],
+        source_dossiers=["sictic-members"],
         skill="investor_profile",
         objective="Find experts",
         candidates=["Urs Gubser"],

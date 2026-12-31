@@ -213,19 +213,19 @@ def apply_plan(plan: dict) -> None:
 def migrate_startup_dossiers(
     *,
     apply: bool = False,
-    manifest_path: str = "startup-dossier-migration.json",
+    manifest: str = "startup-dossier-migration.json",
 ) -> dict:
     mirror_root = Path(get_env_var("LOCAL_STORAGE_PATH"))
     plan = build_plan(mirror_root)
-    manifest = Path(manifest_path)
-    manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    manifest_path = Path(manifest)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(plan, indent=2), encoding="utf-8")
 
     if apply:
         apply_plan(plan)
     return {
         "counts": plan["counts"],
         "conflicts": plan["conflicts"],
-        "manifest": str(manifest.resolve()),
+        "manifest": str(manifest_path.resolve()),
         "applied": apply,
     }

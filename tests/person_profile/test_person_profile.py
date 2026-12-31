@@ -73,7 +73,7 @@ async def test_person_profile_generation(mock_env, mocker, monkeypatch):
     # 2. Execute
     name = "Jane Doe"
     dataset = "sictic-members"
-    output = await person_profile_as_person_objects(dataset_name=dataset, names=name)
+    output = await person_profile_as_person_objects(dossier=dataset, include=name)
 
     # 3. Assert Output
     expected_content = "\n".join(
@@ -102,11 +102,11 @@ async def test_person_profile_generation(mock_env, mocker, monkeypatch):
 
     # 5. Assert Cache Bypass
     # If we call it again, it should use the cache (llm_chat shouldn't be called twice)
-    output_cached = await person_profile_as_person_objects(dataset_name=dataset, names=name)
+    output_cached = await person_profile_as_person_objects(dossier=dataset, include=name)
     assert len(output_cached) == 1 and output_cached[0].person_profile_markdown == expected_content
     mock_llm.assert_called_once()  # Asserts it was only called during the FIRST execution
 
-    insights = await person_profile(dataset_name=dataset, names=name)
+    insights = await person_profile(dossier=dataset, include=name)
     assert len(insights) == 1
     assert insights[0].content() == expected_content
 

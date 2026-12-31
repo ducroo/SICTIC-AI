@@ -9,7 +9,7 @@ Identify the term sheet, extract its terms, judge them for a lender and show wha
 
 ## Inputs and outputs
 
-The async `cla_review(dataset_name, *, document=None, ticket=None, force_refresh=False)`
+The async `cla_review(startup, *, document=None, ticket=None, force_refresh=False)`
 returns one Markdown report in `list[InsightFile]`, named
 `cla_review-<startup>-<document>-<model>.md`, one per reviewed document. JSON
 intermediates (`identification`, `extraction`, `assessment`, `conversion`,

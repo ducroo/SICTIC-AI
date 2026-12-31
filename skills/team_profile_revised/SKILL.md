@@ -9,7 +9,7 @@ Synthesize founder-team strengths, concerns and evidence gaps from category audi
 
 ## Inputs and outputs
 
-The async `team_profile_revised(startup_name)` returns a one-element
+The async `team_profile_revised(startup)` returns a one-element
 `list[InsightFile]` containing the category synthesis. Structured checklist
 JSON artifacts remain internal. An existing manual person roster is required;
 an intentionally empty roster is valid.
@@ -17,7 +17,7 @@ an intentionally empty roster is valid.
 ## Workflow and dependencies
 
 Prepare and synchronize the startup, then request `startup_profile` and
-`person_profile_as_person_objects(..., names=None)` before checking the final
+`person_profile_as_person_objects(..., include=None)` before checking the final
 cache. Read people exclusively from the existing roster through the standard
 [person_profile workflow](../person_profile/SKILL.md), with the same settings
 as the registry. Never trigger discovery from this workflow.

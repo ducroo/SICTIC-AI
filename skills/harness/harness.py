@@ -5,6 +5,7 @@ import shlex
 from dataclasses import dataclass, replace
 from typing import Any, Awaitable, Callable, Dict, List
 
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from skills.skill_registry import SKILL_REGISTRY
 from skills.skill_spec import SkillInput, SkillSpec
@@ -89,8 +90,13 @@ def _table_command(name: str, spec: SkillSpec) -> HarnessCommand:
             call = spec.bind(values)
         except ValueError as error:
             raise HarnessUsageError(f"{error}\nUsage: {usage}") from error
-        result = call()
-        return spec.format(await result if inspect.isawaitable(result) else result)
+        try:
+            result = call()
+            if inspect.isawaitable(result):
+                result = await result
+        except InputError as error:
+            raise HarnessUsageError(f"{error}\nUsage: {usage}") from error
+        return spec.format(result)
 
     usage = " ".join([f"/{name}", *(item.usage for item in inputs)])
     return HarnessCommand(f"/{name}", usage, spec.description, handler)

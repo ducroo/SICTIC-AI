@@ -152,7 +152,7 @@ async def test_investor_profile_filters_requested_people(mock_env):
             Person(full_name="John Doe", linkedin_id="john-doe"),
         ],
     ):
-        result = await investor_profile(names=["Jane Doe"])
+        result = await investor_profile(persons=["Jane Doe"])
 
     assert len(result) == 1
     assert storage.exists(f"{output_dir}/jane-doe-qwen3-8b.md")
