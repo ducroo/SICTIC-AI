@@ -250,7 +250,7 @@ SKILL_REGISTRY = {
         inputs=(
             Text(name="event", argument="event_name", short="e", required=True, help="Short name of the event."),
             Text(
-                name="description", argument="event_description", short="d", required=True, positional=False, words=True,
+                name="description", argument="event_description", short="d", required=True, positional=False,
                 help="Description of the event and the skills it needs.",
             ),
             *_ranking_filters("members"),

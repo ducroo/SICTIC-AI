@@ -44,7 +44,8 @@ class SkillInput:
     positional: bool | None = None
     # The harness needs the value although the direct CLI may omit it.
     harness_required: bool = False
-    # The harness joins several unquoted words into one value.
+    # The harness joins several unquoted words into one value. Not for an option of a
+    # skill with a value by position: the option would take that value as well.
     words: bool = False
 
     # Type that the command-line parsers accept, and the default placeholder.

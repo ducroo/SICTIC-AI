@@ -134,6 +134,24 @@ async def test_harness_passes_every_option(workflow, name, people, options, incl
     })
 
 
+@pytest.mark.parametrize("arguments", [
+    ["DemoDay", "--description", "Backing biotech founders"],
+    ["--description", "Backing biotech founders", "DemoDay"],
+])
+@pytest.mark.asyncio
+async def test_advocates_accepts_the_event_before_or_after_the_description(workflow, arguments):
+    mock = workflow("advocates")
+    await execute_command(["/advocates", *arguments])
+    assert mock.await_args.args == ("DemoDay", "Backing biotech founders")
+
+
+@each_declared
+def test_an_option_cannot_take_the_value_given_by_position(name):
+    inputs = DECLARED[name].inputs
+    if any(item.by_position for item in inputs):
+        assert not [item.name for item in inputs if item.words and not item.by_position]
+
+
 @pytest.mark.parametrize("name,people", [("expert_search", "experts"), ("potential_investors", "investors")])
 @pytest.mark.parametrize("flags", [
     ("--startup", "--include", "--exclude", "--top-k"), ("-s", "-i", "-x", "-k"),
