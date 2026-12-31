@@ -555,6 +555,8 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
 
     for module in [expert_search_mod, potential_investors_mod, advocates_mod]:
         monkeypatch.setattr(module, "ranking_persons", fake_ranking_persons)
+    for module in [expert_search_mod, potential_investors_mod]:
+        monkeypatch.setattr(module, "load_person_profiles", lambda **_kwargs: ({}, {}))
 
     monkeypatch.setattr(
         suggested_startups_mod,

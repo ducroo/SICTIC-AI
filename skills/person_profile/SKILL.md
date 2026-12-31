@@ -49,6 +49,8 @@ The last section, "Investment Track Record and Preferences", comes from the same
 evidence: a track record such as `datasets/track-record/<linkedin-id>.md` enters
 `Person.dossier` like any other document of the person. No code handles it
 separately. Without the section, no activity is recorded.
+A manual profile is used as written, also by the ranking skills. Whoever writes one
+includes this section, because nothing adds the track record afterwards.
 [Shared profile standards](../standards_and_architecture/SKILL.md#standard-person-profiles)
 own identifiers, filenames, manual precedence and compatibility between consumers.
 Profile filenames remain slugified; roster IDs and the `linkedin-id` metadata

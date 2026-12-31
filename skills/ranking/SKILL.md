@@ -20,6 +20,9 @@ Rank supplied profile content and explain the finalists.
   Both default to `top_k=16`, `skill="person_profile"` and
   `member_dossier="sictic-members"`; omitted `source_dossiers` uses that dossier.
 
+- `load_person_profiles(...)` returns the selected members and the profile texts
+  that these adapters rank. Callers that cache a ranking add the texts to their key.
+
 The person adapters accept optional `candidates` and `optout` lists of names,
 emails or LinkedIn IDs. Omitted or empty candidates select the existing roster.
 Explicit selections are matched to canonical people, then deduplicated.
