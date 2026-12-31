@@ -19,6 +19,7 @@ from lib.datasets.paths import dataset_raw_path
 from lib.infrastructure.configuration import load_repository_config
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile
+from lib.insights.held import save_when_finished
 from lib.storage import get_storage
 
 logger = get_logger(__name__)
@@ -66,22 +67,18 @@ def _partial(insight: InsightFile, *, force_refresh: bool) -> dict | None:
     return read_build_insight(existing)
 
 
-class ExtractionIncomplete(ValueError):
-    """Some documents could not be extracted; the hint says what a new run does."""
-
-    def __init__(self, reason: str, hint: str) -> None:
-        super().__init__(f"{reason}. {hint}")
-        self.reason = reason
-
-
-def _incomplete(stage: str, insight: InsightFile, partial: dict, successes: int, first_failure: BaseException) -> ExtractionIncomplete:
+def _incomplete(
+    stage: str, insight: InsightFile, partial: dict, successes: int, first_failure: BaseException, *, force_refresh: bool,
+) -> ValueError:
     documents = [failure["document"] for failure in partial["failures"]]
-    if successes:
+    if force_refresh:
+        hint = "The forced refresh saved nothing; earlier cap-table data is unchanged."
+    elif successes:
         _save(insight, partial)
         hint = "Re-run to retry only these documents; the other extractions are kept."
     else:
         hint = "Re-run to retry extraction."
-    return ExtractionIncomplete(f"{stage} extraction incomplete: {documents}", hint)
+    return ValueError(f"{stage} extraction incomplete: {documents}. {hint}")
 
 
 async def _loans(dataset_name: str, classification: InsightFile, *, force_refresh: bool = False) -> InsightFile:
@@ -115,7 +112,7 @@ async def _loans(dataset_name: str, classification: InsightFile, *, force_refres
         else:
             result["clas"].append(outcome)
     if result["failures"]:
-        raise _incomplete("CLA", staging, result, len(result["clas"]), first_failure) from first_failure
+        raise _incomplete("CLA", staging, result, len(result["clas"]), first_failure, force_refresh=force_refresh) from first_failure
     return _save(insight, result)
 
 
@@ -244,7 +241,7 @@ async def _tables(dataset_name: str, classification_insight: InsightFile, *, for
     if result["failures"]:
         successes = len(result["captable_versions"]) + len(result["pool_documents"]) + (1 if result["register"] else 0)
         kept_partial = {key: value for key, value in result.items() if key != "captable"}
-        raise _incomplete("Table", staging, kept_partial, successes, first_failure) from first_failure
+        raise _incomplete("Table", staging, kept_partial, successes, first_failure, force_refresh=force_refresh) from first_failure
     return _save(insight, result)
 
 
@@ -361,52 +358,17 @@ def _consolidate(dataset_name: str, classification: dict, tables: dict, cla_extr
     return result
 
 
-# In the order in which a run writes them; each one's key depends on the classification.
-_STAGES = (
-    "classification", "loan-extraction-partial", "loan-extraction", "table-extraction-partial", "table-extraction",
-)
-
-
-def _usable_stages(dataset_name: str) -> list[tuple[InsightFile, str]]:
-    """Return the generated stages that a normal run would reuse, with their content."""
-    classification = configured_build_insight(dataset_name, "classification").find(selection="reusable")
-    if classification is None:
-        return []
-    found = [classification, *(
-        configured_build_insight(dataset_name, stage, classification).find(selection="reusable") for stage in _STAGES[1:]
-    )]
-    return [(insight, insight.content()) for insight in found if insight is not None and insight.model != "manual"]
-
-
-def _restore_stages(dataset_name: str, stages: list[tuple[InsightFile, str]]) -> None:
-    """Undo what a failed forced run wrote, so that the earlier stages stay usable together."""
-    for insight, content in stages:
-        written = build_insight(dataset_name, insight.identifier)
-        if written.path != insight.path and written.exists():
-            get_storage().remove(written.path)
-        insight.save(content)
-    if stages:
-        logger.info("[%s] The forced refresh failed; kept the earlier cap-table data.", dataset_name)
-
-
 async def captable_build(
     dataset_name: str, *, force_refresh: bool = False, fresh: bool = False,
 ) -> list[InsightFile]:
     """Select/build the consolidated JSON; at most four logical artifacts.
 
-    ``fresh`` is the older name of ``force_refresh``. A forced refresh that
-    fails puts back the stages that were usable before it.
+    ``fresh`` is the older name of ``force_refresh``. A forced refresh saves its
+    stages only when all of them succeeded.
     """
-    if not (force_refresh or fresh):
-        return await _build_stages(dataset_name, force_refresh=False)
-    usable = _usable_stages(dataset_name)
-    try:
-        return await _build_stages(dataset_name, force_refresh=True)
-    except BaseException as error:  # Also when the run is interrupted.
-        _restore_stages(dataset_name, usable)
-        if usable and isinstance(error, ExtractionIncomplete):
-            raise ExtractionIncomplete(error.reason, "The earlier cap-table data was kept.") from error
-        raise
+    force_refresh = force_refresh or fresh
+    with save_when_finished(force_refresh):
+        return await _build_stages(dataset_name, force_refresh=force_refresh)
 
 
 async def _build_stages(dataset_name: str, *, force_refresh: bool) -> list[InsightFile]:

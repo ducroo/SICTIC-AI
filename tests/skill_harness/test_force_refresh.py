@@ -60,7 +60,7 @@ def saves(mocked_skill_boundaries, monkeypatch):
 
     def recording_save(insight, content):
         save(insight, content)
-        if insight.model != "manual":
+        if insight.refreshed and insight.model != "manual":
             saved.append(insight)
 
     monkeypatch.setattr(InsightFile, "save", recording_save)
@@ -206,9 +206,7 @@ async def test_failed_check_leaves_the_stored_files_in_use(name, saves, monkeypa
 
     saves.clear()
     await execute_command(COMMANDS[name])
-    # The key of a CLA report covers its audits, and the other audits were refreshed.
-    expected = {"cla_review"} if name == "cla_review" else set()
-    assert {insight.skill for insight in saves} == expected, "The stored files are still reusable."
+    assert saves == [], "The stored files are still reusable."
 
 
 @pytest.mark.asyncio

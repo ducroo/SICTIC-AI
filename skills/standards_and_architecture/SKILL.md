@@ -823,7 +823,9 @@ generates the report again although the stored one is current:
 - A refresh that fails leaves the user with no less than before. Do not replace a
   stored result with an incomplete one: call `keep_better_version`
   (`lib/insights/refresh.py`) before saving a result that lacks something because
-  of an error. `batch_audit` does this for failed checks.
+  of an error. `batch_audit` does this for failed checks. A skill whose files
+  depend on each other holds them back with `save_when_finished`
+  (`lib/insights/held.py`). Never delete files to make room or to undo a run.
 - Skills that always generate, imports, skills that send email and maintenance
   tools do not take it.
 

@@ -45,6 +45,12 @@ def _find_manual(insight):
     return manual
 
 
+def stored_versions(insight):
+    """Return this insight's file and those of the other ranked models, where stored."""
+    candidates = [insight, *(insight._candidate(model) for model, _slug in ranked_models())]
+    return [item for item in {item.path: item for item in candidates}.values() if item.exists()]
+
+
 def _find_reusable(insight):
     context = f"{insight.dataset}/{insight.skill}"
     if manual := _find_manual(insight):
