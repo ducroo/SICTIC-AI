@@ -353,8 +353,14 @@ def _consolidate(dataset_name: str, classification: dict, tables: dict, cla_extr
     return result
 
 
-async def captable_build(dataset_name: str, *, force_refresh: bool = False) -> list[InsightFile]:
-    """Select/build the consolidated JSON; at most four logical artifacts."""
+async def captable_build(
+    dataset_name: str, *, force_refresh: bool = False, fresh: bool = False,
+) -> list[InsightFile]:
+    """Select/build the consolidated JSON; at most four logical artifacts.
+
+    ``fresh`` is the older name of ``force_refresh``.
+    """
+    force_refresh = force_refresh or fresh
     insight = build_insight(dataset_name, "consolidated")
     if manual := _manual(insight):
         read_build_insight(manual)
@@ -373,8 +379,8 @@ async def captable_build(dataset_name: str, *, force_refresh: bool = False) -> l
 
 
 # Explicit structured adapters share the same managed stage implementations.
-async def build(dataset_name: str, *, force_refresh: bool = False) -> dict[str, Any]:
-    [insight] = await captable_build(dataset_name, force_refresh=force_refresh)
+async def build(dataset_name: str, *, force_refresh: bool = False, fresh: bool = False) -> dict[str, Any]:
+    [insight] = await captable_build(dataset_name, force_refresh=force_refresh or fresh)
     return read_build_insight(insight)
 
 

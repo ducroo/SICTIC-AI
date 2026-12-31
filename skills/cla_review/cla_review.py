@@ -818,6 +818,7 @@ async def cla_review(
     document: str | None = None,
     ticket: float | None = None,
     force_refresh: bool = False,
+    fresh: bool = False,
 ) -> list[InsightFile]:
     """Review one CLA term sheet of a startup from the lender's side.
 
@@ -827,8 +828,9 @@ async def cla_review(
     ``insights/batch_audit/`` because ``batch_audit`` owns them. Every
     intermediate carries the document identity in its identifier.
     ``force_refresh`` regenerates the intermediates, the audits and the report;
-    manual files still take precedence.
+    manual files still take precedence. ``fresh`` is its older name.
     """
+    force_refresh = force_refresh or fresh
     if ticket is not None and ticket <= 0:
         raise ValueError("--ticket must be a positive amount.")
     repository = load_repository_config()
