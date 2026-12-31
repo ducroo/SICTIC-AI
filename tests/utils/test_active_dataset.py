@@ -22,10 +22,14 @@ def _create_startup_dataset():
 
 def test_activate_dataset_writes_current_active_marker(mock_env):
     _create_startup_dataset()
-    started_at = time.time()
+    storage = get_storage()
+    # Take the start time from a file: file times can lag slightly behind time.time().
+    raw_folder = dataset_location_for_domain("Avientus", "startups").raw_rel
+    earlier_file = f"{raw_folder}/earlier.md"
+    storage.write_text(earlier_file, "earlier")
+    started_at = storage.mtime(earlier_file)
     activate_dataset("Avientus")
 
-    storage = get_storage()
     active_marker = dataset_active_marker_path("Avientus")
     archived_marker = dataset_archived_marker_path("Avientus")
 
