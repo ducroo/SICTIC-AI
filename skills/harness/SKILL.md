@@ -10,8 +10,8 @@ Dispatch supported slash commands to their existing Python workflows.
 ## Operations and effects
 
 `execute_command(line)` accepts command text or a list of already-parsed tokens
-and returns formatted output text. It raises `HarnessError` when a command is
-unknown, has invalid arguments or fails. `dispatch_command(line)` does the same for
+and returns formatted output text. It raises `HarnessUsageError` when a command
+is unknown or has invalid input, and its base class `HarnessError` when a skill fails. `dispatch_command(line)` does the same for
 interactive use, but returns the failure as readable text. The command registry
 in `harness.py` owns exposure and argument parsing; it is separate from the bulk
 registry. Individual skills own business logic and side effects.

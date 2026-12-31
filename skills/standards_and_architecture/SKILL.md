@@ -808,7 +808,8 @@ Use `lib.cli.run_command` and `format_insights` where applicable.
 Programmatic callers import the public API rather than invoking a CLI.
 
 Slash-command exposure belongs to `skills.harness`. Code that must detect failures
-calls its `execute_command`, which raises `HarnessError`; `dispatch_command` returns
+calls its `execute_command`, which raises `HarnessError`
+(`HarnessUsageError` for invalid input); `dispatch_command` returns
 failures as text for interactive use. One-shot commands exit with code 1 on failure.
 Document supported commands in the skill's Usage section.
 Harness registration does not imply bulk_refresh registration.

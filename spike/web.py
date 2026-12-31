@@ -853,6 +853,8 @@ async def handle_api_demo(request: web.Request) -> web.Response:
 
 
 async def handle_api_skill(request: web.Request) -> web.Response:
+    from skills.harness.harness import HarnessUsageError
+
     try:
         body = await request.json()
         call = parse_json_skill(body)
@@ -862,7 +864,7 @@ async def handle_api_skill(request: web.Request) -> web.Response:
         return web.json_response({"error": "JSON object required."}, status=400)
     try:
         result = await run_skill(call)
-    except ValueError as error:
+    except (HarnessUsageError, ValueError) as error:
         return web.json_response({"error": str(error)}, status=400)
     except Exception as error:
         logger.exception("Skill failed.")

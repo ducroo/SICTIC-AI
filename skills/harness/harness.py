@@ -18,6 +18,10 @@ class HarnessError(Exception):
     """A slash command that could not run or failed; the message is ready to show to the user."""
 
 
+class HarnessUsageError(HarnessError):
+    """A command that did not run, because it is unknown or its input is invalid."""
+
+
 @dataclass(frozen=True)
 class HarnessCommand:
     name: str
@@ -87,7 +91,7 @@ async def _dataset_chat(args: List[str]) -> str:
     parser.add_argument("question", nargs=argparse.REMAINDER)
     ns = parser.parse_args(args)
     if not ns.question:
-        raise ValueError("Missing question.")
+        raise HarnessUsageError("Error: Missing question.")
     from skills.dataset_chat.dataset_chat import dataset_chat
 
     question = " ".join(ns.question)
@@ -138,7 +142,7 @@ async def _person_profile(args: List[str]) -> str:
     parser.add_argument("person", nargs=argparse.REMAINDER)
     ns = parser.parse_args(args)
     if not ns.person:
-        raise ValueError("Missing person.")
+        raise HarnessUsageError("Error: Missing person.")
     from skills.person_profile.person_profile import person_profile
 
     return _format_result(await person_profile(ns.dataset, " ".join(ns.person)))
@@ -459,7 +463,8 @@ async def execute_command(line: str | list[str], registry: Dict[str, HarnessComm
     """Run command text or shell-parsed tokens without reparsing tokens.
 
     Raises:
-        HarnessError: The command is unknown, cannot be parsed or failed.
+        HarnessUsageError: The command is unknown or its input is invalid.
+        HarnessError: The command failed.
     """
     registry = registry or build_registry()
     if isinstance(line, list):
@@ -476,7 +481,7 @@ async def execute_command(line: str | list[str], registry: Dict[str, HarnessComm
             lexer.commenters = ""
             parts = list(lexer)
         except ValueError as e:
-            raise HarnessError(f"Parse error: {e}") from e
+            raise HarnessUsageError(f"Parse error: {e}") from e
     if not parts:
         return ""
     if stripped in {"/help", "help"}:
@@ -484,19 +489,21 @@ async def execute_command(line: str | list[str], registry: Dict[str, HarnessComm
     if stripped in {"/exit", "exit", "quit"}:
         return "__EXIT__"
     if not parts[0].startswith("/"):
-        raise HarnessError("Use slash commands. Type /help for available commands.")
+        raise HarnessUsageError("Use slash commands. Type /help for available commands.")
 
     command_name, args = parts[0], parts[1:]
     command = registry.get(command_name)
     if not command:
-        raise HarnessError(f"Unknown command: {command_name}\nType /help for available commands.")
+        raise HarnessUsageError(f"Unknown command: {command_name}\nType /help for available commands.")
 
     try:
         return await command.handler(args)
     except SystemExit as e:
-        raise HarnessError(
+        raise HarnessUsageError(
             f"Invalid arguments for {command_name}. Exit code: {e.code}\nUsage: {command.usage}"
         ) from e
+    except HarnessUsageError:
+        raise
     except Exception as e:
         logger.error(f"Harness command failed ({command_name}): {e}")
         raise HarnessError(f"Error: {e}") from e

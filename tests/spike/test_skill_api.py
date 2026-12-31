@@ -23,3 +23,21 @@ async def test_skill_endpoint_reports_a_failed_skill_as_an_error(monkeypatch):
 
     assert response.status == 500
     assert body == {"error": "Error: Model is unavailable"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("skill", "args", "message"), [
+    ("sync", "", "Invalid arguments for /sync"),
+    ("sync", '"unclosed', "Parse error"),
+    ("dataset_chat", "example", "Missing question"),
+])
+async def test_skill_endpoint_reports_invalid_arguments_as_a_bad_request(monkeypatch, skill, args, message):
+    monkeypatch.setenv("SPIKE_REQUIRE_APP_CHECK", "0")
+    monkeypatch.setenv("SPIKE_REQUIRE_AUTH", "0")
+
+    async with TestClient(TestServer(create_app())) as client:
+        response = await client.post("/api/skill", json={"skill": skill, "args": args})
+        body = await response.json()
+
+    assert response.status == 400
+    assert message in body["error"]
