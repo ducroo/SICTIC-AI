@@ -33,9 +33,9 @@ not discover or refresh members. Bulk refresh registers `startup_profile` and
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,
 plus the objective, shared ranking/structured_output configuration, supplied
-startup_profile content and runtime filters/limit. A changed startup profile
-invalidates the ranking even without reindexing. Edits to stored investor
-profiles or the roster alone are not tracked by this cache.
+startup_profile content, the stored profiles of the selected members and runtime
+filters/limit. A changed startup profile or member profile invalidates the ranking
+even without reindexing. Edits to the roster alone are not tracked by this cache.
 
 ## Side effects and failure behavior
 

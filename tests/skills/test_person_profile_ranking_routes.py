@@ -66,6 +66,7 @@ async def test_ranking_skill_uses_person_profile_insights(
     _create_route_datasets(module)
     mocker.patch.object(module.InsightFile, "save")
     if hasattr(module, "startup_profile"):
+        mocker.patch.object(module, "load_person_profiles", return_value=({}, {}))
         mocker.patch.object(
             module,
             "startup_profile",
@@ -133,6 +134,7 @@ async def test_ranking_skills_pass_person_references_without_slugifying(
     _create_route_datasets(module)
     mocker.patch.object(module.InsightFile, "save")
     if hasattr(module, "startup_profile"):
+        mocker.patch.object(module, "load_person_profiles", return_value=({}, {}))
         mocker.patch.object(module, "startup_profile", side_effect=_fake_startup_profile)
     config_key = func_name
     mocker.patch.object(

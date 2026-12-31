@@ -9,7 +9,7 @@ from lib.infrastructure.configuration import (
     load_repository_config,
 )
 from skills.startup_profile.startup_profile import startup_profile
-from skills.ranking.ranking_persons import ranking_persons
+from skills.ranking.ranking_persons import load_person_profiles, ranking_persons
 
 logger = get_logger(__name__)
 
@@ -61,8 +61,16 @@ async def potential_investors(startup: str, include: Optional[List[str]] = None,
         raise RuntimeError(f"Failed to generate/fetch startup profile: {e}") from e
 
     # Indexed dataset revisions do not track edits to profile insights.
+    selection = {
+        "source_dossiers": ["sictic-members"],
+        "skill": "person_profile",
+        "candidates": include,
+        "optout": exclude,
+    }
+    _, person_profiles = load_person_profiles(**selection)
     insight.config_key = config_cache_key(
-        insight.config_key, {"startup_profile": profile_content}
+        insight.config_key,
+        {"startup_profile": profile_content, "person_profiles": person_profiles},
     )
     if reusable := insight.find(selection="manual" if force_refresh else "reusable"):
         return [reusable]
@@ -73,12 +81,9 @@ async def potential_investors(startup: str, include: Optional[List[str]] = None,
     logger.info(f"[{startup_slug}] Invoking ranking_persons engine for potential investors...")
     
     result = await ranking_persons(
-        source_dossiers=["sictic-members"],
-        skill="person_profile",
+        **selection,
         objective=objective,
-        candidates=include,
-        optout=exclude,
-        top_k=top_k
+        top_k=top_k,
     )
     
     # 4. Output & Persistence
