@@ -14,7 +14,6 @@ from lib.people.linkedin.errors import is_acquisition_unavailable
 from lib.infrastructure.logging import get_logger
 from lib.infrastructure.web_search import WebSearchAdapter
 from lib.insights import InsightFile, InsightResult
-from lib.insights.refresh import keep_better_version
 from lib.model_config import llm_model
 from lib.people.discovery import render_manual_persons_table, manual_persons_in_dataset, read_persons_roster
 from lib.people.extraction import PersonExtractor, merge_person
@@ -167,11 +166,6 @@ async def _workflow(dataset_name: str, *, force_refresh: bool = False) -> tuple[
         return [], []
     content = render_manual_persons_table(dataset_name, people, generated=insight)
     if not complete:
-        if force_refresh:
-            keep_better_version(
-                insight, "some people sources were unavailable",
-                is_better=lambda stored: config["incomplete_notice"].strip() not in stored,
-            )
         content = config["incomplete_notice"] + "\n\n" + content
     insight.save(content)
     logger.info("[%s] Saved generated roster with %d people (complete=%s)", dataset, len(people), complete)

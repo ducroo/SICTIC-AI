@@ -194,7 +194,7 @@ async def test_failed_check_leaves_the_stored_files_in_use(name, saves, monkeypa
         return await working(*args, **kwargs)
 
     monkeypatch.setattr(engine, "dataset_chat_json", one_timeout)
-    with pytest.raises(Exception, match="model timed out.*was kept"):
+    with pytest.raises(Exception, match="audit was not saved.*model timed out"):
         await execute_command(f"{COMMANDS[name]} --force-refresh")
     audits = [path for path in stored if "/batch_audit/" in path]
     assert audits
@@ -207,16 +207,3 @@ async def test_failed_check_leaves_the_stored_files_in_use(name, saves, monkeypa
     saves.clear()
     await execute_command(COMMANDS[name])
     assert saves == [], "The stored files are still reusable."
-
-
-@pytest.mark.asyncio
-async def test_failed_cv_search_keeps_the_team_profile(saves, monkeypatch):
-    module = importlib.import_module("skills.team_profile.team_profile")
-    await execute_command(COMMANDS["team_profile"])
-    [report] = [insight for insight in saves if insight.skill == "team_profile"]
-    before = report.content()
-    monkeypatch.setattr(module, "dataset_search", AsyncMock(side_effect=RuntimeError("search down")))
-    monkeypatch.setattr(module, "generate_markdown", AsyncMock(return_value="Weaker report"))
-    with pytest.raises(Exception, match="search down.*was kept"):
-        await execute_command(f"{COMMANDS['team_profile']} --force-refresh")
-    assert report.content() == before

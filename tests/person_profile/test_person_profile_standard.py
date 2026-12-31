@@ -10,7 +10,6 @@ from lib.datasets.manifest import IngestionManifest
 from lib.datasets.models import Chunk
 from lib.datasets.paths import dataset_location_for_domain
 from lib.insights import InsightFile
-from lib.model_config import llm_model
 from lib.people.model import Person
 from lib.storage import get_storage
 
@@ -397,17 +396,3 @@ async def test_roster_change_invalidates_profile_evidence_selection(local_profil
     )
     await module.person_profile("acme", names="Jane Doe")
     assert module.generate_markdown.await_count == 2
-
-
-@pytest.mark.asyncio
-async def test_forced_refresh_keeps_the_complete_profile_after_retrieval_failure(local_profiles):
-    module = local_profiles
-    _partial_linkedin_failure(module)
-    # Ann's LinkedIn profile is missing; her stored profile was written with it.
-    stored = InsightFile("acme", "person_profile", llm_model(), identifier="ann-advisor", subdir=True)
-    stored.save("Full-name: Ann Advisor\nlinkedin-id: ann-advisor\nEmail-addresses: \n\nComplete background")
-    before = stored.content()
-    with pytest.raises(RuntimeError, match="Ann Advisor.*was kept"):
-        await module.person_profile("acme", force_refresh=True)
-    assert stored.content() == before
-    assert InsightFile("acme", "person_profile", llm_model(), identifier="jane-doe", subdir=True).exists()
