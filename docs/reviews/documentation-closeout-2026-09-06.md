@@ -27,12 +27,12 @@ entry was introduced to satisfy a document template.
   requirements are distinguished from mechanically enforced validation.
 
 README and installation/operations now agree with the maintained skill documents
-on invocation, storage and maintenance.  RAG assessment links are portable; external product claims were not
+on invocation, storage and maintenance. RAG assessment links are portable; external product claims were not
 revalidated during this local-code review.
 
 ## Initial audit findings
 
-From the documentation consistency audit.  “Documented” means the prose is corrected, not that the behavior has
+From the documentation consistency audit. “Documented” means the prose is corrected, not that the behavior has
 been approved as a new convention.
 
 | Finding | Current status |
