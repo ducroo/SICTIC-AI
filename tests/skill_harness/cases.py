@@ -22,6 +22,7 @@ SKILL_COVERAGE = {
     "comparison_benchmarks": "docs-only",
     "submission_ready": "local-smoke",
     "dataset_chat": "harness-smoke",
+    "dataset_maintenance": "existing-unit",
     "dossier_maintenance": "utility-smoke",
     "deep_dive_invitation": "local-smoke",
     "dd_checks": "local-smoke",

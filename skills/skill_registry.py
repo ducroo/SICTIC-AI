@@ -354,6 +354,7 @@ SKILL_REGISTRY = {
         side_effects="those of the skills it runs, which can include email to reviewers and LinkedIn orders.",
         bulk_refresh=False,
     ),
+    "dataset_maintenance": SkillSpec(summary="Older name of dossier_maintenance.", bulk_refresh=False),
     "dossier_maintenance": SkillSpec(summary="Maintain dossier storage and the search index.", bulk_refresh=False),
     "linkedin_maintenance": SkillSpec(summary="Maintain stored LinkedIn profiles.", bulk_refresh=False),
     "send_gmail": SkillSpec(
