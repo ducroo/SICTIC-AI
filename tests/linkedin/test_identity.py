@@ -104,3 +104,10 @@ def test_linkedin_cleaning_removes_links_and_technical_fields():
         "summary": "Built Example in Zurich",
         "publications": [{"title": "Useful research"}],
     }
+
+
+def test_linkedin_cleaning_keeps_line_breaks():
+    text = " Built a team:\r\n•  Sales \n• Product https://example.com\n\nNow in Zurich \n"
+    assert clean_linkedin_payload({"about": text}) == {
+        "about": "Built a team:\n• Sales\n• Product\n\nNow in Zurich",
+    }

@@ -44,7 +44,8 @@ def clean_linkedin_payload(payload: dict) -> dict:
                 return ""
             without_markdown_targets = _MARKDOWN_LINK.sub(r"\1", node)
             without_links = _WEB_LINK.sub("", without_markdown_targets)
-            return " ".join(without_links.split())
+            # Keep line breaks: they separate the paragraphs and lists of a text.
+            return "\n".join(" ".join(line.split()) for line in without_links.strip().splitlines())
         return node
 
     return clean_node(payload)
