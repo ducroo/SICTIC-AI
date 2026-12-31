@@ -16,8 +16,8 @@ async def test_dd_priorities_synthesizes_saved_dd_checks_report(
     mock_env,
     monkeypatch,
 ):
-    _create_startup_dataset("avientus")
-    source = InsightFile("avientus", "dd_checks", "manual")
+    _create_startup_dataset("sampleco")
+    source = InsightFile("sampleco", "dd_checks", "manual")
     source.save(
         "# DD Checks\n\n"
         "| No | Line-Item | Status | Summary | Concerns |\n"
@@ -46,10 +46,10 @@ async def test_dd_priorities_synthesizes_saved_dd_checks_report(
         fake_llm_chat,
     )
 
-    [insight] = await dd_priorities("Avientus")
+    [insight] = await dd_priorities("SampleCo")
     path = insight.path
 
-    assert path.startswith("storage/startups/avientus/insights/dd_priorities-")
+    assert path.startswith("storage/startups/sampleco/insights/dd_priorities-")
     # A manual report has no most-important-findings section and is used completely.
     assert "Cash is unverified" in prompts[0]
     assert "up to five" in prompts[0]
@@ -61,9 +61,9 @@ async def test_dd_priorities_uses_only_most_important_findings(
     mock_env,
     monkeypatch,
 ):
-    _create_startup_dataset("avientus")
-    InsightFile("avientus", "dd_checks", "manual").save(
-        "# M&A Due Diligence Checks for Avientus\n\n"
+    _create_startup_dataset("sampleco")
+    InsightFile("sampleco", "dd_checks", "manual").save(
+        "# M&A Due Diligence Checks for SampleCo\n\n"
         "**Industry type:** software\n\n"
         "## Most important findings\n\n"
         "| Importance | No | Check | Status |\n"
@@ -85,7 +85,7 @@ async def test_dd_priorities_uses_only_most_important_findings(
         fake_llm_chat,
     )
 
-    await dd_priorities("Avientus")
+    await dd_priorities("SampleCo")
 
     assert "| 9 | 4.1.3 | Cash Position | Critical |" in prompts[0]
     assert "Pitch deck" not in prompts[0]
@@ -99,11 +99,11 @@ async def test_dd_priorities_requires_existing_dd_checks_report(mock_env):
 
 @pytest.mark.asyncio
 async def test_dd_priorities_rejects_empty_dd_checks_report(mock_env):
-    _create_startup_dataset("avientus")
-    InsightFile("avientus", "dd_checks", "manual").save("")
+    _create_startup_dataset("sampleco")
+    InsightFile("sampleco", "dd_checks", "manual").save("")
 
-    with pytest.raises(ValueError, match="report for 'avientus' is empty"):
-        await dd_priorities("avientus")
+    with pytest.raises(ValueError, match="report for 'sampleco' is empty"):
+        await dd_priorities("sampleco")
 
 
 @pytest.mark.asyncio
@@ -111,8 +111,8 @@ async def test_dd_priorities_resolves_startup_alias(
     mock_env,
     monkeypatch,
 ):
-    _create_startup_dataset("expertvision")
-    InsightFile("expertvision", "dd_checks", "manual").save("# DD Checks")
+    _create_startup_dataset("aliasco")
+    InsightFile("aliasco", "dd_checks", "manual").save("# DD Checks")
 
     async def fake_llm_chat(prompt):
         return "No material concerns supported."
@@ -122,10 +122,10 @@ async def test_dd_priorities_resolves_startup_alias(
         fake_llm_chat,
     )
 
-    [insight] = await dd_priorities("ExpertVision Ai")
+    [insight] = await dd_priorities("AliasCo Ai")
     path = insight.path
 
-    assert path.startswith("storage/startups/expertvision/insights/dd_priorities-")
+    assert path.startswith("storage/startups/aliasco/insights/dd_priorities-")
 
 
 @pytest.mark.asyncio
@@ -146,9 +146,9 @@ async def test_dd_priorities_merges_a_generated_report_with_the_pipeline_engine(
         "skills.dd_priorities.dd_priorities.load_repository_config",
         lambda: config,
     )
-    _create_startup_dataset("avientus")
-    InsightFile("avientus", "dd_checks", model).save(
-        "# M&A Due Diligence Checks for Avientus\n\n"
+    _create_startup_dataset("sampleco")
+    InsightFile("sampleco", "dd_checks", model).save(
+        "# M&A Due Diligence Checks for SampleCo\n\n"
         "## Most important findings\n\n"
         "| 9 | 4.1.3 | Cash Position | Critical |\n"
     )
@@ -163,7 +163,7 @@ async def test_dd_priorities_merges_a_generated_report_with_the_pipeline_engine(
         fake_llm_chat,
     )
 
-    [insight] = await dd_priorities("avientus")
+    [insight] = await dd_priorities("sampleco")
 
     assert "| 9 | 4.1.3 | Cash Position | Critical |" in prompts[0]
     assert insight.content() == "## 1. Unverified liquidity"

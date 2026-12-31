@@ -15,7 +15,7 @@ from lib.captable.validate import (
 
 
 def _captable_realistic() -> dict:
-    """Compressed real-world cap-table shape (anonymized) with genuine totals arithmetic."""
+    """Invented cap table whose totals add up as in a real one."""
     return {
         "document": "cap.xlsx",
         "share_classes": [
@@ -27,39 +27,39 @@ def _captable_realistic() -> dict:
         "stakeholders": [
             {"name": "Founder A", "group": "Founders", "kind": "individual",
              "role": "founder",
-             "holdings": [{"class_id": "common", "count": 8_039_373}],
-             "diluted_count": 8_039_373, "invested_amount": 0},
+             "holdings": [{"class_id": "common", "count": 7_500_000}],
+             "diluted_count": 7_500_000, "invested_amount": 0},
             {"name": "Option Holder", "group": "Founders",
              "kind": "individual", "role": "founder", "holdings": [],
-             "diluted_count": 1_845_607, "invested_amount": 0},
+             "diluted_count": 1_600_000, "invested_amount": 0},
             {"name": "VC One", "group": "VC Investors", "kind": "entity",
              "role": "investor",
              "holdings": [{"class_id": "preferred_seed",
-                           "count": 10_570_088}],
-             "diluted_count": 10_570_088, "invested_amount": 17_000_000},
+                           "count": 9_200_000}],
+             "diluted_count": 9_200_000, "invested_amount": 12_000_000},
             {"name": "Employees", "group": "Employees", "kind": "individual",
              "role": "employee",
-             "holdings": [{"class_id": "common", "count": 612_529}],
-             "diluted_count": 1_749_942, "invested_amount": 0},
+             "holdings": [{"class_id": "common", "count": 800_000}],
+             "diluted_count": 1_900_000, "invested_amount": 0},
             {"name": "Authorized Capital", "group": "Equity plans grantable",
              "kind": "authorized_capital", "role": "pool", "holdings": [],
-             "diluted_count": 865_149, "invested_amount": 0},
+             "diluted_count": 900_000, "invested_amount": 0},
             {"name": "Treasury", "group": "Company", "kind": "treasury",
              "role": "company",
-             "holdings": [{"class_id": "common", "count": 1_348_098}],
+             "holdings": [{"class_id": "common", "count": 1_700_000}],
              "diluted_count": None, "invested_amount": 0},
         ],
         "pools": [
             {"kind": "grantable", "label": "Equity plans grantable",
-             "total": 865_149, "granted": None, "unallocated": 865_149},
+             "total": 900_000, "granted": None, "unallocated": 900_000},
         ],
         "totals": {
             "by_class": [
                 {"class_id": "common", "issued_total": 10_000_000},
-                {"class_id": "preferred_seed", "issued_total": 10_570_088},
+                {"class_id": "preferred_seed", "issued_total": 9_200_000},
             ],
-            "diluted_total": 23_070_088,
-            "quote": "Total | 23070088 | 10000000 | 10570088",
+            "diluted_total": 21_099_929,
+            "quote": "Total | 21099929 | 10000000 | 9200000",
         },
         "fully_diluted_definition": {
             "value": "full_pools",
@@ -81,8 +81,8 @@ def test_issued_totals_fail_on_dropped_rows() -> None:
     assert any(f["status"] == "fail" for f in findings)
 
 
-def test_diluted_equation_holds_on_real_arithmetic() -> None:
-    """diluted = issued - treasury + option/pool deltas (real-world numbers, anonymized)."""
+def test_diluted_equation_holds() -> None:
+    """diluted = issued - treasury + option/pool deltas (invented numbers)."""
     finding = check_diluted_equation(_captable_realistic())[0]
     assert finding["status"] == "pass", finding["detail"]
 
@@ -92,7 +92,7 @@ def test_diluted_equation_fails_when_treasury_counted_as_diluting() -> None:
     for s in captable["stakeholders"]:
         if s["kind"] == "treasury":
             s["kind"] = "entity"  # mis-modeled: treasury treated as holder
-            s["diluted_count"] = 1_348_098
+            s["diluted_count"] = 1_700_000
     finding = check_diluted_equation(captable)[0]
     assert finding["status"] == "fail"
 
@@ -100,14 +100,14 @@ def test_diluted_equation_fails_when_treasury_counted_as_diluting() -> None:
 def test_register_reconciliation_flags_mismatch() -> None:
     register = {
         "entries": [
-            {"name": "Founder A", "current_common": 8_039_373,
-             "current_preferred": None, "current_participation_pct": 39.1,
-             "first_acquisition_date": "2019-04-11",
+            {"name": "Founder A", "current_common": 7_500_000,
+             "current_preferred": None, "current_participation_pct": 39.0,
+             "first_acquisition_date": "2020-01-01",
              "last_change_date": None},
             {"name": "VC One", "current_common": None,
-             "current_preferred": 9_000_000,
-             "current_participation_pct": 44.0,
-             "first_acquisition_date": "2023-01-15",
+             "current_preferred": 8_000_000,
+             "current_participation_pct": 41.7,
+             "first_acquisition_date": "2023-01-01",
              "last_change_date": None},
         ]
     }
@@ -132,7 +132,7 @@ def test_pool_consistency_flags_disagreeing_sources() -> None:
     }
     finding = check_pool_consistency(_captable_realistic(), [pool_doc])[0]
     assert finding["status"] == "fail"
-    assert "865" in finding["detail"].replace(",", "")
+    assert "900000" in finding["detail"].replace(",", "")
 
 
 def test_nominal_floor_fires_below_nominal() -> None:
@@ -158,19 +158,19 @@ def test_cross_snapshot_flags_shrinking_class_and_holder() -> None:
 def test_captable_reviewer_rejects_dropped_rows() -> None:
     output = _captable_realistic()
     quotes = [
-        "Founder A | 8039373 | 8039373 | 0",
-        "Option Holder | 1845607 | 0",
-        "VC One | 10570088 | 10570088 | 17000000",
-        "Employees | 612529 | 1749942 | 0",
-        "Authorized Capital | 865149 | 0",
-        "Treasury | 1348098 | 0",
+        "Founder A | 7500000 | 7500000 | 0",
+        "Option Holder | 1600000 | 0",
+        "VC One | 9200000 | 9200000 | 12000000",
+        "Employees | 800000 | 1900000 | 0",
+        "Authorized Capital | 900000 | 0",
+        "Treasury | 1700000 | 0",
     ]
     for row, quote in zip(output["stakeholders"], quotes):
         row["quote"] = quote
     for row, quote in zip(output["share_classes"], ["Common | 0.01 | 1", "Preferred Seed | 0.01 | 1"]):
         row["quote"] = quote
         quotes.append(quote)
-    output["pools"][0]["quote"] = "Equity plans grantable | 865149"
+    output["pools"][0]["quote"] = "Equity plans grantable | 900000"
     quotes += [output["pools"][0]["quote"], output["totals"]["quote"], output["fully_diluted_definition"]["quote"]]
     reviewer = _review_captable("\n".join(quotes))
     assert not reviewer(output).problems

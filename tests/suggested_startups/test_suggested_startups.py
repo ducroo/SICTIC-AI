@@ -35,8 +35,8 @@ def test_skill_config_key_includes_shared_ranking_configuration():
 
 def test_default_investors_preserve_canonical_people(monkeypatch):
     roster = [
-        Person(full_name="Zakery Kline", linkedin_id="zakery-k-41221449"),
-        Person(full_name="Agnes Petit", linkedin_id="agnes-petit-markowski"),
+        Person(full_name="Zakery Sample", linkedin_id="zakery-s-12345678"),
+        Person(full_name="Agnes Exemple", linkedin_id="agnes-exemple-muster"),
     ]
     monkeypatch.setattr(inputs, "persons_in_dataset", lambda _dataset: roster)
 
@@ -59,8 +59,8 @@ def test_default_investors_skip_people_without_linkedin_id(
 
 def test_requested_investor_resolves_to_canonical_person(monkeypatch):
     canonical = Person(
-        full_name="Lucas du Croo de Jongh",
-        linkedin_id="lucasducroodejongh",
+        full_name="Lucas du Bois de Monte",
+        linkedin_id="lucasduboisdemonte",
     )
     monkeypatch.setattr(
         inputs,
@@ -70,7 +70,7 @@ def test_requested_investor_resolves_to_canonical_person(monkeypatch):
 
     assert inputs._resolve_investors(
         "sictic-members",
-        ["Lucas du Croo de Jongh"],
+        ["Lucas du Bois de Monte"],
     ) == [canonical]
 
 

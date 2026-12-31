@@ -100,14 +100,14 @@ def test_successful_profiles_are_attached_before_unresolved_error(mocker):
 def test_cached_profile_enriches_existing_person():
     resolver = _resolver(_FakeApify())
     resolver.profiles = {
-        "schulerp": {
+        "testerp": {
             "fullName": "Patrick S.",
             "email": "linkedin@example.com",
         }
     }
     person = Person(
-        full_name="Patrick Schuler",
-        linkedin_id="schulerp",
+        full_name="Patrick Tester",
+        linkedin_id="testerp",
         email_addresses=["patrick@example.com"],
     )
 
@@ -123,12 +123,12 @@ def test_cached_profile_enriches_existing_person():
 def test_cached_profile_matches_unicode_normalized_linkedin_id():
     resolver = _resolver(_FakeApify())
     resolver.profiles = {
-        "florian-lösch-9529a856": {"fullName": "Florian Lösch"}
+        "florian-müster-123456ab": {"fullName": "Florian Müster"}
     }
-    person = Person(linkedin_id="florian-lösch-9529a856")
+    person = Person(linkedin_id="florian-müster-123456ab")
 
     assert resolver.get_profiles([person]) == [person]
-    assert person.linkedin_profile == {"fullName": "Florian Lösch"}
+    assert person.linkedin_profile == {"fullName": "Florian Müster"}
 
 
 def test_linkedin_scrape_uses_one_batch_and_records_run_id():
@@ -221,9 +221,9 @@ def test_blank_linkedin_id_is_not_registered_or_scraped():
     resolver = _resolver(_FakeApify())
     resolver.profiles = {}
     person = Person(
-        full_name="Samuel Cheng",
+        full_name="Samuel Sample",
         linkedin_id="",
-        email_addresses=["srcheng@gmail.com"],
+        email_addresses=["samuel@example.com"],
     )
 
     assert resolver.get_profiles([person]) == [person]

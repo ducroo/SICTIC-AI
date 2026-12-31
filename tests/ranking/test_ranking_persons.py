@@ -10,9 +10,9 @@ from skills.ranking.ranking_persons import (
 
 MEMBERS = [
     Person(
-        full_name="Urs Gubser",
-        linkedin_id="urs-gubser",
-        email_addresses=["urs@gubser.ch", "urs.gubser@investor.sictic.ch"],
+        full_name="Uli Muster",
+        linkedin_id="uli-muster",
+        email_addresses=["uli@muster.example", "uli.muster@investor.sictic.ch"],
     ),
     Person(
         full_name="Jane Doe",
@@ -25,7 +25,7 @@ MEMBERS = [
 def test_resolve_members_uses_person_matching_for_candidates_and_optouts():
     selected = _resolve_members(
         MEMBERS,
-        candidates=["urs@gubser.ch", "Jane Doe"],
+        candidates=["uli@muster.example", "Jane Doe"],
         optout=["jane-doe"],
     )
 
@@ -81,8 +81,8 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
         return_value=MEMBERS,
     )
     class FakeProfile:
-        identifier = "urs-gubser"
-        path = "person_profile/urs-gubser-model.md"
+        identifier = "uli-muster"
+        path = "person_profile/uli-muster-model.md"
 
         def content(self):
             return "Profile body without metadata headers"
@@ -94,7 +94,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
     mocker.patch(
         "skills.ranking.ranking_persons.ranking_top_k",
         return_value=(
-            [{"id": "urs-gubser", "text": "Profile body", "rank": 1}],
+            [{"id": "uli-muster", "text": "Profile body", "rank": 1}],
             1,
         ),
     )
@@ -102,7 +102,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
         "skills.ranking.ranking_persons.ranking_rationale",
         return_value=[
             {
-                "id": "urs-gubser",
+                "id": "uli-muster",
                 "text": "Profile body",
                 "rank": 1,
                 "rationale": "Strong fit.",
@@ -114,7 +114,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
         source_dossiers=["sictic-members"],
         skill="person_profile",
         objective="Find experts",
-        candidates=["Urs Gubser"],
+        candidates=["Uli Muster"],
         top_k=1,
     )
 
@@ -123,12 +123,12 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
     assert rows == [
         {
             "rank": 1,
-            "full_name": "Urs Gubser",
+            "full_name": "Uli Muster",
             "email_addresses": [
-                "urs@gubser.ch",
-                "urs.gubser@investor.sictic.ch",
+                "uli@muster.example",
+                "uli.muster@investor.sictic.ch",
             ],
-            "linkedin_id": "urs-gubser",
+            "linkedin_id": "uli-muster",
             "rationale": "Strong fit.",
         }
     ]
@@ -149,22 +149,22 @@ async def test_rank_person_rows_filters_people_before_reading_profiles(mock_env,
         def content(self):
             if self.identifier == "jane-doe":
                 raise AssertionError("excluded profile must not be read")
-            return "Urs profile"
+            return "Uli profile"
 
     mocker.patch(
         "skills.ranking.ranking_persons.select_insights",
-        return_value=[FakeProfile("urs-gubser"), FakeProfile("jane-doe")],
+        return_value=[FakeProfile("uli-muster"), FakeProfile("jane-doe")],
     )
     ranking = mocker.patch(
         "skills.ranking.ranking_persons.ranking_top_k",
-        return_value=([{"id": "urs-gubser", "text": "Urs profile", "rank": 1}], 1),
+        return_value=([{"id": "uli-muster", "text": "Uli profile", "rank": 1}], 1),
     )
     mocker.patch(
         "skills.ranking.ranking_persons.ranking_rationale",
         return_value=[
             {
-                "id": "urs-gubser",
-                "text": "Urs profile",
+                "id": "uli-muster",
+                "text": "Uli profile",
                 "rank": 1,
                 "rationale": "Strong fit.",
             }
@@ -172,13 +172,13 @@ async def test_rank_person_rows_filters_people_before_reading_profiles(mock_env,
     )
 
     await rank_person_rows(
-        candidates=["Urs Gubser", "Jane Doe"],
+        candidates=["Uli Muster", "Jane Doe"],
         optout=["jane@sictic.ch"],
         top_k=1,
     )
 
     assert ranking.await_args.kwargs["all_profiles"] == {
-        "urs-gubser": "Urs profile"
+        "uli-muster": "Uli profile"
     }
 
 
@@ -189,12 +189,12 @@ async def test_ranking_persons_renders_structured_rows_as_markdown(mock_env, moc
         return_value=[
             {
                 "rank": 1,
-                "full_name": "Urs Gubser",
+                "full_name": "Uli Muster",
                 "email_addresses": [
-                    "urs@gubser.ch",
-                    "urs.gubser@investor.sictic.ch",
+                    "uli@muster.example",
+                    "uli.muster@investor.sictic.ch",
                 ],
-                "linkedin_id": "urs-gubser",
+                "linkedin_id": "uli-muster",
                 "rationale": "Strong fit.",
             }
         ],
@@ -207,6 +207,6 @@ async def test_ranking_persons_renders_structured_rows_as_markdown(mock_env, moc
 
     assert "| Rank | Full Name | Email Addresses | LinkedIn ID | Rationale |" in result
     assert (
-        "| 1 | Urs Gubser | urs@gubser.ch, urs.gubser@investor.sictic.ch | "
-        "urs-gubser | Strong fit. |"
+        "| 1 | Uli Muster | uli@muster.example, uli.muster@investor.sictic.ch | "
+        "uli-muster | Strong fit. |"
     ) in result

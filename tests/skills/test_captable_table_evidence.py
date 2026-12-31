@@ -238,45 +238,45 @@ def test_dropped_middle_cell_in_a_quoted_row_is_tolerated():
 
 OCR_REGISTER = """<!-- sictic-page:3 -->
 
-| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'388'001 | 13'880.01 | 50% | 13.88% 6.75% | Capital increase, 27.04.2022 | | | 5 |
+| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'250'004 | 12'500.04 | 50% | 12.50% 6.10% | Capital increase, 11.05.2021 | | | 5 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | 256.31 | 100% | 0.12% | Capital increase, 13.01.2023 | Allocation 21 | | Zurich |
-| 1 ' 351 ' 622 | 13 ' 516.22 | 50% | | | Allocation 23 | 20.06.2024 | |
-| 825'472 1'348'098 | 8 ' 254.72 | 50% 100% | 4.01% | | Allocation 23 paid-up | 19.06.2025 | |
-| | 13'480.98 | 100% | 6.55% | Allocation 2, 16.12.2025 | Shares | 01.09.2025 | |
-| Carol Example Seestrasse 5 8002 Zurich | 25'631 | 100% | | | | | 6 |
+| | 312.40 | 100% | 0.12% | Capital increase, 09.02.2022 | Allocation 21 | | Zurich |
+| 1 ' 214 ' 533 | 12 ' 145.33 | 50% | | | Allocation 23 | 14.03.2023 | |
+| 703'915 1'106'207 | 7 ' 039.15 | 50% 100% | 3.52% | | Allocation 23 paid-up | 21.05.2024 | |
+| | 11'062.07 | 100% | 5.53% | Allocation 2, 10.11.2024 | Shares | 02.08.2024 | |
+| Carol Example Seestrasse 5 8002 Zurich | 31'240 | 100% | | | | | 6 |
 
 <!-- sictic-page:4 -->
 
-| 30 | 28 5 ' | 135 | 51.35 | 50% 100% | 0.02% | Allocation 5, 19.06.2025 | Shares paid-up | 01.09.2025 | Dan Example Hauptstrasse 9 8003 Zurich |
+| 30 | 28 4 ' | 217 | 42.17 | 50% 100% | 0.02% | Allocation 5, 21.05.2024 | Shares paid-up | 02.08.2024 | Dan Example Hauptstrasse 9 8003 Zurich |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 31 | 48 9 ' | 629 | 96.29 | 50% 100% | 0.05% | Allocation 5, 19.06.2025 | Shares paid-up | 01.09.2025 | Erin Example Dorfstrasse 2 8004 Zurich |"""
+| 31 | 48 7 ' | 318 | 73.18 | 50% 100% | 0.05% | Allocation 5, 21.05.2024 | Shares paid-up | 02.08.2024 | Erin Example Dorfstrasse 2 8004 Zurich |"""
 
 
 def test_ocr_register_first_row_is_a_holder_not_a_header():
-    quote = "| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'388'001 | 13'880.01 | 50% |"
-    assert not review(OCR_REGISTER, quote, 1388001, name="Example Holdings AG")
+    quote = "| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'250'004 | 12'500.04 | 50% |"
+    assert not review(OCR_REGISTER, quote, 1250004, name="Example Holdings AG")
 
 
 def test_nameless_history_rows_belong_to_the_named_row_above():
-    quote = ("| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'388'001 | 13'880.01 |\n"
-             "| 825'472 1'348'098 | 8 ' 254.72 | 50% 100% | 4.01% |\n"
-             "| | 13'480.98 | 100% | 6.55% |")
-    assert not review(OCR_REGISTER, quote, 1348098, name="Example Holdings AG")
-    assert not review(OCR_REGISTER, quote, 6.55, name="Example Holdings AG", field="current_participation_pct")
-    assert review(OCR_REGISTER, quote, 1348098, name="Carol Example")
+    quote = ("| Example Holdings AG Bahnhofstrasse 1 8001 Zurich 1'250'004 | 12'500.04 |\n"
+             "| 703'915 1'106'207 | 7 ' 039.15 | 50% 100% | 3.52% |\n"
+             "| | 11'062.07 | 100% | 5.53% |")
+    assert not review(OCR_REGISTER, quote, 1106207, name="Example Holdings AG")
+    assert not review(OCR_REGISTER, quote, 5.53, name="Example Holdings AG", field="current_participation_pct")
+    assert review(OCR_REGISTER, quote, 1106207, name="Carol Example")
 
 
 def test_orphan_row_at_page_top_does_not_belong_to_a_later_holder():
-    quote = "| | 256.31 | 100% | 0.12% |\n| Carol Example Seestrasse 5 8002 Zurich | 25'631 | 100% |"
-    assert not review(OCR_REGISTER, quote, 25631, name="Carol Example")
+    quote = "| | 312.40 | 100% | 0.12% |\n| Carol Example Seestrasse 5 8002 Zurich | 31'240 | 100% |"
+    assert not review(OCR_REGISTER, quote, 31240, name="Carol Example")
     assert review(OCR_REGISTER, quote, 0.12, name="Carol Example", field="current_participation_pct")
 
 
 def test_numeral_split_at_a_dangling_apostrophe_is_joined_across_the_cell_boundary():
-    quote = "| 30 | 28 5 ' | 135 | 51.35 | 50% 100% | 0.02% | Allocation 5, 19.06.2025 | Shares paid-up | 01.09.2025 | Dan Example Hauptstrasse 9 8003 Zurich |"
-    assert not review(OCR_REGISTER, quote, 5135, name="Dan Example")
-    assert review(OCR_REGISTER, quote, 28135, name="Dan Example")
+    quote = "| 30 | 28 4 ' | 217 | 42.17 | 50% 100% | 0.02% | Allocation 5, 21.05.2024 | Shares paid-up | 02.08.2024 | Dan Example Hauptstrasse 9 8003 Zurich |"
+    assert not review(OCR_REGISTER, quote, 4217, name="Dan Example")
+    assert review(OCR_REGISTER, quote, 28217, name="Dan Example")
 
 
 def test_page_markers_do_not_split_a_continued_table():

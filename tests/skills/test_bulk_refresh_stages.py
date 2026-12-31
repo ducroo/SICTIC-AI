@@ -193,9 +193,9 @@ def test_named_missing_scope_creates_only_selected_active_startups(mock_env, dea
     from lib.datasets.paths import find_dataset_location
 
     selected = {
-        "adularia": "Under Review", "cellkinetica": "Under Review",
-        "openversum": "Jury", "badger": "Jury reserves (for pitching)",
-        "firedrone": "Pitching",
+        "review-one": "Under Review", "review-two": "Under Review",
+        "jury-one": "Jury", "jury-reserve": "Jury reserves (for pitching)",
+        "pitching-one": "Pitching",
     }
     dealum.return_value = [
         {"name": name, "step": stage} for name, stage in selected.items()
@@ -211,7 +211,7 @@ def test_named_missing_scope_creates_only_selected_active_startups(mock_env, dea
     _, planned, _ = bulk._plan_jobs(scope, None)
     assert len(planned) == 22
     assert {name for name, skill in planned if skill == "application_feedback"} == {
-        "adularia", "cellkinetica",
+        "review-one", "review-two",
     }
     assert {(name, "startup_sector") for name in selected} <= planned
 
@@ -232,13 +232,13 @@ def test_named_missing_ineligible_dossier_is_not_created(mock_env, dealum, mocke
 def test_named_missing_alias_creates_one_canonical_dossier(mock_env, dealum, mocker):
     from lib.datasets.paths import find_dataset_location
 
-    dealum.return_value = [{"name": "Checksum AG", "step": "Jury"}]
+    dealum.return_value = [{"name": "LegalForm AG", "step": "Jury"}]
     imported = mocker.patch("skills.bulk_refresh.datasets.import_startup_from_dealum")
-    scope, errors = bulk._resolve_targets("checksum-ag,checksum", None)
+    scope, errors = bulk._resolve_targets("legalform-ag,legalform", None)
     assert not errors
-    assert scope.names == ("checksum",)
-    assert is_active_dataset("checksum")
-    assert find_dataset_location("checksum-ag") is None
+    assert scope.names == ("legalform",)
+    assert is_active_dataset("legalform")
+    assert find_dataset_location("legalform-ag") is None
     imported.assert_called_once()
 
 
@@ -269,16 +269,16 @@ def test_explicit_selection_processes_archived_without_activating(mock_env, deal
 
 
 def test_alias_uses_shared_matching_and_existing_dossier(mock_env, dealum):
-    dossier("checksum")
-    dealum.return_value = [{"id": 1, "createDate": "2026-05-01", "name": "Checksum AG", "step": "Under Review"}]
-    scope, errors = bulk._resolve_targets("checksum", None)
+    dossier("legalform")
+    dealum.return_value = [{"id": 1, "createDate": "2026-05-01", "name": "LegalForm AG", "step": "Under Review"}]
+    scope, errors = bulk._resolve_targets("legalform", None)
     assert not errors
-    assert scope.stages == {"checksum": "Under Review"}
+    assert scope.stages == {"legalform": "Under Review"}
 
 
-@pytest.mark.parametrize("names", [("Example", "EXAMPLE"), ("Checksum AG", "CHECKSUM AG")])
+@pytest.mark.parametrize("names", [("Example", "EXAMPLE"), ("LegalForm AG", "LEGALFORM AG")])
 def test_normalized_variants_use_latest_application(mock_env, dealum, names):
-    slug = "checksum" if names[0].startswith("Checksum") else "example"
+    slug = "legalform" if names[0].startswith("LegalForm") else "example"
     dossier(slug)
     dealum.return_value = [
         {"id": 1, "name": names[0], "step": "Rejected by Jury", "createDate": "2025-01-01"},
@@ -290,13 +290,13 @@ def test_normalized_variants_use_latest_application(mock_env, dealum, names):
 
 
 def test_alias_tied_dates_remain_ambiguous(mock_env, dealum):
-    dossier("checksum")
+    dossier("legalform")
     dealum.return_value = [
-        {"id": 1, "name": "Checksum AG", "step": "Jury", "createDate": "2026-01-01"},
-        {"id": 2, "name": "CHECKSUM AG", "step": "Jury", "createDate": "2026-01-01"},
+        {"id": 1, "name": "LegalForm AG", "step": "Jury", "createDate": "2026-01-01"},
+        {"id": 2, "name": "LEGALFORM AG", "step": "Jury", "createDate": "2026-01-01"},
     ]
-    _, errors = bulk._resolve_targets("checksum", None)
-    assert "tied latest date" in errors["checksum"]
+    _, errors = bulk._resolve_targets("legalform", None)
+    assert "tied latest date" in errors["legalform"]
 
 
 @pytest.mark.parametrize("stage", ["Application", "Under Review"])

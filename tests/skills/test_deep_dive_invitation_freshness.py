@@ -229,18 +229,18 @@ async def test_review_adds_ops_notices_without_changing_draft(invitation, with_f
     get_storage().write_text(
         f"{application_dir}/application.raw.json",
         json.dumps({"contact": {
-            "firstName": "Paul", "lastName": "Edmunds", "email": "paul@aquascope.com",
+            "firstName": "Paul", "lastName": "Example", "email": "paul@example-water.example",
         }}),
     )
     invitation.dependencies[0].return_value.application_path = application_path
     profile = InsightFile("example-startup", "startup_profile", "manual")
-    profile.save("Aquascope develops water-monitoring technology.")
+    profile.save("Example Water develops water-monitoring technology.")
     invitation.dependencies[1].return_value = [profile]
     invitation.expert.save(
         invitation.expert.content() + "\nNo ranked experts available in this fixture.\n"
     )
     action = "Verify the Friends and Family entry before sending."
-    evidence = "Friends and Family uses founder Paul Edmunds's email paul@aquascope.com."
+    evidence = "Friends and Family uses founder Paul Example's email paul@example-water.example."
     information = "No additional experts are selected for Bcc."
     if with_findings:
         invitation.generate.return_value = {
@@ -252,8 +252,8 @@ async def test_review_adds_ops_notices_without_changing_draft(invitation, with_f
 
     [result] = await invitation.run(
         "Example Startup",
-        founders=[Person(full_name="Paul Edmunds")],
-        investors=[Person(full_name="Friends and Family", email_addresses=["paul@aquascope.com"])],
+        founders=[Person(full_name="Paul Example")],
+        investors=[Person(full_name="Friends and Family", email_addresses=["paul@example-water.example"])],
     )
 
     invitation.generate.assert_awaited_once()
@@ -261,8 +261,8 @@ async def test_review_adds_ops_notices_without_changing_draft(invitation, with_f
     review_input = json.loads(call.args[0].split("Review input (JSON):\n", 1)[1])
     assert call.args[1] == invitation.config["review_schema"]
     assert review_input["supplied_contacts"]["founders"][0]["email_addresses"] == []
-    assert review_input["dealum_contact"]["email_addresses"] == ["paul@aquascope.com"]
-    assert review_input["reconciled_contacts"][0]["selected_email"] == "paul@aquascope.com"
+    assert review_input["dealum_contact"]["email_addresses"] == ["paul@example-water.example"]
+    assert review_input["reconciled_contacts"][0]["selected_email"] == "paul@example-water.example"
     assert review_input["startup_profiles"] == [profile.content()]
     assert review_input["expert_ranking"] == invitation.expert.content()
     assert review_input["selected_bcc_experts"] == []
@@ -275,8 +275,8 @@ async def test_review_adds_ops_notices_without_changing_draft(invitation, with_f
     actions = content.split("## Action required before sending\n\n", 1)[1].split(
         "## Informational", 1,
     )[0]
-    assert "To:  \npaul@aquascope.com,  \n" in content
-    assert "Cc:  \npaul@aquascope.com,  \n" in content
+    assert "To:  \npaul@example-water.example,  \n" in content
+    assert "Cc:  \npaul@example-water.example,  \n" in content
     assert "Interested investor Friends and Family was not matched" in content
     if with_findings:
         assert f"- {action} Evidence: {evidence}" in actions
@@ -343,7 +343,7 @@ async def test_review_uses_shared_schema_retries_and_notice_reviewer(invitation,
     monkeypatch.setattr(invitation.module, "generate_json", generate_json)
 
     [result] = await invitation.run("Example Startup", investors=[Person(
-        full_name="Friends and Family", email_addresses=["paul@aquascope.com"],
+        full_name="Friends and Family", email_addresses=["paul@example-water.example"],
     )])
 
     assert request.await_count == 2

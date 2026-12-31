@@ -19,8 +19,12 @@ from lib.people.discovery import render_manual_persons_table
 from skills.persons_in_dataset.reconciliation import reconcile_people
 
 
+# Dossier names in the saved evidence: SICTIC_DISCOVERY_BENCHMARK_DATASETS="one,two"
+DATASETS = [name.strip() for name in os.getenv("SICTIC_DISCOVERY_BENCHMARK_DATASETS", "").split(",") if name.strip()]
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize("dataset", ["avientus", "ovomind", "proud-technology", "herosupport"])
+@pytest.mark.parametrize("dataset", DATASETS)
 async def test_cached_evidence_reconciliation(dataset, monkeypatch):
     if os.getenv("SICTIC_DISCOVERY_PROVIDER_EVALUATION") != "1":
         pytest.skip("opt-in paid provider evaluation")

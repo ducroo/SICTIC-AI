@@ -6,8 +6,8 @@ from lib.people import Person, markdown_table_to_person_objects
 
 @pytest.mark.parametrize("raw_id,expected", [
     ("egl%c4%97-pavyzd%c5%bei%c5%abt%c4%97-phd-123456ab", "eglė-pavyzdžiūtė-phd-123456ab"),
-    ("https://www.linkedin.com/in/elo%C3%AFse-casartelli/?tracking=1", "eloïse-casartelli"),
-    ("ELOI\u0308SE-CASARTELLI", "eloïse-casartelli"),
+    ("https://www.linkedin.com/in/elo%C3%AFse-exemple/?tracking=1", "eloïse-exemple"),
+    ("ELOI\u0308SE-EXEMPLE", "eloïse-exemple"),
     ("jane_doe-123", "jane_doe-123"),
     ("", ""),
 ])
@@ -41,13 +41,13 @@ def test_markdown_table_to_people_preserves_identity_adhoc_data_and_order():
 
     people = markdown_table_to_person_objects(
         markdown,
-        tag="expert_search:avientus",
+        tag="expert_search:sampleco",
     )
 
     assert [person.full_name for person in people] == ["Nina Example", "No Email"]
     assert people[0].email_addresses == ["nina@example.com"]
     assert people[0].linkedin_id == "nina-example"
-    assert people[0].adhoc_data["expert_search:avientus"] == {
+    assert people[0].adhoc_data["expert_search:sampleco"] == {
         "rank": "1",
         "rationale": "Hardware | SaaS",
     }
@@ -57,7 +57,7 @@ def test_person_merge_combines_preferences_and_namespaced_adhoc_data():
     person = Person(
         full_name="Nina Example",
         adhoc_data={
-            "expert_search:avientus": {"rank": "1"},
+            "expert_search:sampleco": {"rank": "1"},
             "member_preferences": {"deep_dive_invitation": "standard"},
         },
     )
@@ -65,14 +65,14 @@ def test_person_merge_combines_preferences_and_namespaced_adhoc_data():
         Person(
             email_addresses=["nina@investor.sictic.ch"],
             adhoc_data={
-                "expert_search:avientus": {"rationale": "Relevant"},
+                "expert_search:sampleco": {"rationale": "Relevant"},
                 "member_preferences": {"deep_dive_invitation": "fewer"},
             },
         )
     )
 
     assert person.adhoc_data["member_preferences"]["deep_dive_invitation"] == "fewer"
-    assert person.adhoc_data["expert_search:avientus"] == {
+    assert person.adhoc_data["expert_search:sampleco"] == {
         "rank": "1",
         "rationale": "Relevant",
     }

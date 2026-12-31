@@ -122,7 +122,7 @@ async def test_invalid_document_is_ignored_and_not_retried(tmp_path, mocker):
     storage = LocalStorage(tmp_path)
     raw_rel = "datasets/example"
     parsed_rel = "cache/datasets2md/example"
-    storage.write_bytes(f"{raw_rel}/Checksum - Strategy paper.pptx", b"shell-pptx")
+    storage.write_bytes(f"{raw_rel}/SampleCo - Strategy paper.pptx", b"shell-pptx")
     storage.write_bytes(f"{raw_rel}/ok.pdf", b"good")
     source_document = next(
         item
@@ -161,7 +161,7 @@ async def test_invalid_document_is_ignored_and_not_retried(tmp_path, mocker):
     assert second.ignored == 0
     assert converter.await_count == 2
     state = IngestionManifest.load(storage, parsed_rel).documents[
-        "Checksum - Strategy paper.pptx"
+        "SampleCo - Strategy paper.pptx"
     ]
     assert state["ignored_reason"] == "unreadable"
     assert state["source_sha256"] == source_document.sha256
@@ -170,14 +170,14 @@ async def test_invalid_document_is_ignored_and_not_retried(tmp_path, mocker):
     rows = conversion.list_ignored_documents("example")
     assert rows == [
         (
-            "Checksum - Strategy paper.pptx",
+            "SampleCo - Strategy paper.pptx",
             "PowerPoint file is not valid for conversion "
             "(often empty or missing slides).",
         )
     ]
     section = conversion.format_ignored_documents_section("example")
     assert "Documents that could not be processed" in section
-    assert "Checksum - Strategy paper.pptx" in section
+    assert "SampleCo - Strategy paper.pptx" in section
 
 
 @pytest.mark.asyncio

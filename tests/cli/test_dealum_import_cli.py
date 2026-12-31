@@ -34,15 +34,15 @@ def test_dealum_import_cli_imports_comma_separated_startups(mocker):
         side_effect=fake_dealum_import,
     )
 
-    result = CliRunner().invoke(app, ["Avientus, daav, prevision medicine"])
+    result = CliRunner().invoke(app, ["SampleCo, testco, sample medicine"])
 
     assert result.exit_code == 0
-    assert imported == ["Avientus", "daav", "prevision medicine"]
-    assert "Imported avientus" in result.output
-    assert "Imported daav" in result.output
-    assert "Imported prevision-medicine" in result.output
+    assert imported == ["SampleCo", "testco", "sample medicine"]
+    assert "Imported sampleco" in result.output
+    assert "Imported testco" in result.output
+    assert "Imported sample-medicine" in result.output
     assert "applications=2" in result.output
-    assert "DEALUM_URL: https://app.dealum.com/#/dealroom/19180?application=avientus" in result.output
+    assert "DEALUM_URL: https://app.dealum.com/#/dealroom/19180?application=sampleco" in result.output
 
 
 def test_dealum_import_cli_continues_after_missing_application(mocker):
@@ -59,12 +59,12 @@ def test_dealum_import_cli_continues_after_missing_application(mocker):
         side_effect=fake_dealum_import,
     )
 
-    result = CliRunner().invoke(app, ["Avientus, missing, daav"])
+    result = CliRunner().invoke(app, ["SampleCo, missing, testco"])
 
     assert result.exit_code == 1
-    assert imported == ["Avientus", "missing", "daav"]
+    assert imported == ["SampleCo", "missing", "testco"]
     assert "No Dealum application found for missing." in result.output
-    assert "Imported daav" in result.output
+    assert "Imported testco" in result.output
 
 
 def test_dealum_import_cli_reports_reconciliation_failure_and_continues(mocker):
@@ -74,9 +74,9 @@ def test_dealum_import_cli_reports_reconciliation_failure_and_continues(mocker):
 
     async def fake_dealum_import(name):
         imported.append(name)
-        if name == "novov":
+        if name == "unknownco":
             raise DealumApplicationNotFoundError(
-                "No exact Dealum application match for 'novov'."
+                "No exact Dealum application match for 'unknownco'."
             )
         return _result(name)
 
@@ -85,9 +85,9 @@ def test_dealum_import_cli_reports_reconciliation_failure_and_continues(mocker):
         side_effect=fake_dealum_import,
     )
 
-    result = CliRunner().invoke(app, ["Avientus, novov, daav"])
+    result = CliRunner().invoke(app, ["SampleCo, unknownco, testco"])
 
     assert result.exit_code == 1
-    assert imported == ["Avientus", "novov", "daav"]
-    assert "Could not reconcile novov" in result.output
-    assert "Imported daav" in result.output
+    assert imported == ["SampleCo", "unknownco", "testco"]
+    assert "Could not reconcile unknownco" in result.output
+    assert "Imported testco" in result.output

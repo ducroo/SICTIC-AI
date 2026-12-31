@@ -68,7 +68,7 @@ def test_suspicious_and_distinct_identities_are_preserved_for_review(roster):
     table = ("| full-name | linkedin-id |\n|---|---|\n"
              "| Jérôme | j%C3%A9r%C3%B4me-exemple |\n| Jerome | jerome-exemple |\n"
              "| Corrupted | andrã©-renfer |\n| Suspect | %e2%96%abadrien |\n"
-             "| Lost accents | eloise-casartelli |\n")
+             "| Lost accents | eloise-exemple |\n")
     storage.write_text(path, table)
     plan = _inventory(storage)
     step = plan["migrations"]["roster_linkedin_ids"]
