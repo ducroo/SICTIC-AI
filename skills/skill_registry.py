@@ -42,8 +42,8 @@ def _dataset(argument: str = "dataset_name", **options: Any) -> Text:
 
 def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
     return (
-        NameList(name="include", argument=f"target_{people}", short="i", help=f"Comma-separated {people} to restrict the ranking to."),
-        NameList(name="exclude", argument=f"exclude_{people}", short="x", help=f"Comma-separated {people} to leave out."),
+        NameList(name="include", argument=f"target_{people}", short="i", allow_blank=True, help=f"Comma-separated {people} to restrict the ranking to."),
+        NameList(name="exclude", argument=f"exclude_{people}", short="x", allow_blank=True, help=f"Comma-separated {people} to leave out."),
         Number(name="top_k", short="k", default=16, help=f"Number of {people} to return."),
     )
 

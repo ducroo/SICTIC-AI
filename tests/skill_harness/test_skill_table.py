@@ -163,6 +163,23 @@ async def test_invalid_input_never_starts_the_workflow(workflow, options):
     mock.assert_not_awaited()
 
 
+@pytest.mark.parametrize("blank", ["", "  ", ","])
+@pytest.mark.parametrize("name,before,option", [
+    ("person_profile", ["--dataset", "members"], "--persons"),
+    ("investor_profile", [], "--persons"),
+    ("suggested_startups", [], "--investors"),
+    ("suggested_startups", [], "--startups"),
+])
+@pytest.mark.asyncio
+async def test_blank_names_never_select_everyone(workflow, name, before, option, blank):
+    mock = workflow(name)
+    app = importlib.import_module(f"skills.{name}.__main__").app
+    assert CliRunner().invoke(app, [*before, option, blank]).exit_code == 2
+    with pytest.raises(HarnessUsageError):
+        await execute_command([f"/{name}", *(["members", blank] if name == "person_profile" else [option, blank])])
+    mock.assert_not_awaited()
+
+
 def test_cli_reports_a_failed_workflow(workflow):
     workflow("expert_search").side_effect = RuntimeError("fixture failure")
     app = importlib.import_module("skills.expert_search.__main__").app

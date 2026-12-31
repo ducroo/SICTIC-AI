@@ -168,28 +168,35 @@ class TextList(SkillInput):
 
 @dataclass(frozen=True, kw_only=True)
 class NameList(SkillInput):
-    """Comma-separated names. An empty value counts as not given."""
+    """Comma-separated names.
+
+    A blank value is an error, because omitting the names often selects everyone:
+    an empty shell variable must not start that work.
+    """
+
+    # Treat a blank value as omitted instead.
+    allow_blank: bool = False
 
     placeholder: ClassVar[str] = "x,y"
 
     def convert(self, value: str | None) -> list[str] | None:
-        return _split_names(self, [value] if value is not None else [])
+        if value is None or (self.allow_blank and not value.strip()):
+            return None
+        return _split_names(self, [value])
 
 
 @dataclass(frozen=True, kw_only=True)
 class RepeatedNameList(SkillInput):
-    """Comma-separated names in an option that can also be repeated."""
+    """Comma-separated names in an option that can also be repeated. Blank is an error."""
 
     cli_type: ClassVar[Any] = list[str]
     placeholder: ClassVar[str] = "x,y"
 
     def convert(self, value: list[str] | None) -> list[str] | None:
-        return _split_names(self, value or [])
+        return _split_names(self, value) if value else None
 
 
-def _split_names(item: SkillInput, values: list[str]) -> list[str] | None:
-    if not any(value.strip() for value in values):
-        return None
+def _split_names(item: SkillInput, values: list[str]) -> list[str]:
     names = [name.strip() for value in values for name in value.split(",") if name.strip()]
     if not names:
         raise ValueError(f"{item.flags[0]} needs at least one name.")
