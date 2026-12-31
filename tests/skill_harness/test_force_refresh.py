@@ -16,7 +16,7 @@ from skills.skill_registry import SKILL_REGISTRY
 COMMANDS = {
     "startup_profile": "/startup_profile example-startup",
     "startup_sector": "/startup_sector example-startup",
-    "person_profile": '/person_profile sictic-members "Jane Doe"',
+    "person_profile": '/person_profile sictic-members --include "Jane Doe"',
     "team_profile": "/team_profile example-startup",
     "team_profile_revised": "/team_profile_revised example-startup",
     "startup_traction": "/startup_traction example-startup",

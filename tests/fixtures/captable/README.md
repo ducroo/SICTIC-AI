@@ -11,7 +11,7 @@ Markdown sources sync in seconds (no OCR). Copy every data-room file, but
 never the answer key or this README:
 
 ```bash
-conda run -n sictic-env python -m skills.dataset_maintenance create synthcap
+conda run -n sictic-env python -m skills.dossier_maintenance create synthcap
 DATA="$LOCAL_STORAGE_PATH/storage/startups/synthcap/datasets"   # startups domain, config/storage_domains.json
 find tests/fixtures/captable -type f ! -name README.md ! -name ground_truth.json \
      -exec cp {} "$DATA/" \;

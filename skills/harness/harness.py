@@ -48,17 +48,17 @@ async def _config(_: List[str]) -> str:
 
 async def _sync(args: List[str]) -> str:
     parser = _parser("/sync")
-    parser.add_argument("dataset")
+    parser.add_argument("dossier")
     ns = parser.parse_args(args)
     from lib.datasets.ingestion import sync_datasets
 
-    await sync_datasets([ns.dataset], raise_on_error=True)
-    return f"Synced dataset: {ns.dataset}"
+    await sync_datasets([ns.dossier], raise_on_error=True)
+    return f"Synced dataset: {ns.dossier}"
 
 
 async def _dataset_chat(args: List[str]) -> str:
     parser = _parser("/dataset_chat")
-    parser.add_argument("dataset")
+    parser.add_argument("dossier")
     parser.add_argument("question", nargs=argparse.REMAINDER)
     ns = parser.parse_args(args)
     if not ns.question:
@@ -66,7 +66,7 @@ async def _dataset_chat(args: List[str]) -> str:
     from skills.dataset_chat.dataset_chat import dataset_chat
 
     question = " ".join(ns.question)
-    return await dataset_chat(ns.dataset, question, f"Query: {question}") or ""
+    return await dataset_chat(ns.dossier, question, f"Query: {question}") or ""
 
 
 def _table_command(name: str, spec: SkillSpec) -> HarnessCommand:
@@ -81,6 +81,10 @@ def _table_command(name: str, spec: SkillSpec) -> HarnessCommand:
         for item in inputs:
             if item.words and values[item.name] is not None:
                 values[item.name] = " ".join(values[item.name]) if values[item.name] else None
+            if item.also_positional and (words := values.pop(f"{item.name}_words")):
+                if values[item.name] is not None:
+                    raise HarnessUsageError(f"Use either {item.flags[0]} or names without the option, not both.\nUsage: {usage}")
+                values[item.name] = " ".join(words)
         try:
             call = spec.bind(values)
         except ValueError as error:
@@ -93,7 +97,6 @@ def _table_command(name: str, spec: SkillSpec) -> HarnessCommand:
 
 
 def _add_argument(parser: argparse.ArgumentParser, item: SkillInput) -> None:
-    needed = item.required or item.harness_required
     options: Dict[str, Any] = {"default": item.default}
     if item.cli_type is bool:
         options["action"] = "store_true"
@@ -102,20 +105,22 @@ def _add_argument(parser: argparse.ArgumentParser, item: SkillInput) -> None:
     else:
         options["type"] = item.cli_type
         if item.words:
-            options["nargs"] = "+" if needed else "*"
-        elif item.by_position and not needed:
+            options["nargs"] = "+" if item.required else "*"
+        elif item.by_position and not item.required:
             options["nargs"] = "?"
     if item.by_position:
         parser.add_argument(item.name, **options)
     else:
-        parser.add_argument(*item.flags, dest=item.name, required=needed, **options)
+        parser.add_argument(*item.flags, dest=item.name, required=item.required, **options)
+    if item.also_positional:
+        parser.add_argument(f"{item.name}_words", nargs="*")
 
 
 def build_registry() -> Dict[str, HarnessCommand]:
     commands = [
         HarnessCommand("/config", "/config", "Load config cache.", _config),
-        HarnessCommand("/sync", "/sync <dataset>", "Sync one dataset into the RAG index.", _sync),
-        HarnessCommand("/dataset_chat", "/dataset_chat <dataset> <question>", "Ask a dataset question.", _dataset_chat),
+        HarnessCommand("/sync", "/sync <dossier>", "Sync a dossier's datasets into the RAG index.", _sync),
+        HarnessCommand("/dataset_chat", "/dataset_chat <dossier> <question>", "Ask a question about a dossier's datasets.", _dataset_chat),
         *(
             _table_command(name, spec)
             for name, spec in SKILL_REGISTRY.items()

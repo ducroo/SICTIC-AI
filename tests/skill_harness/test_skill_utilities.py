@@ -197,8 +197,8 @@ def test_linkedin_maintenance_formats_unique_missing_urls():
     assert result == ["https://www.linkedin.com/in/jane-doe/"]
 
 
-def test_dataset_maintenance_filters_orphaned_qdrant_collections(skill_fixture_storage):
-    from skills.dataset_maintenance.maintenance import orphaned_qdrant_collections
+def test_dossier_maintenance_filters_orphaned_qdrant_collections(skill_fixture_storage):
+    from skills.dossier_maintenance.maintenance import orphaned_qdrant_collections
 
     class FakeAdapter:
         def list_indexed_datasets(self):

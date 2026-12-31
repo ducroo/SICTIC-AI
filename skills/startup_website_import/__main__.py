@@ -15,8 +15,8 @@ app = typer.Typer(help=SKILL_REGISTRY["startup_website_import"].description)
 
 @app.command()
 def main(
-    startup_name: str = typer.Argument(..., metavar="STARTUP", help="Startup name for the dataset."),
-    url: str | None = typer.Argument(None, help="Website URL; otherwise resolve from dataset evidence."),
+    startup_name: str = typer.Argument(..., metavar="STARTUP", help="Name of the startup."),
+    url: str | None = typer.Argument(None, help="Website URL; otherwise resolve from the dossier's evidence."),
     depth: int | None = typer.Option(None, "--depth", min=0, help="Internal crawl depth; default from shared configuration."),
     max_pages: int | None = typer.Option(
         None,

@@ -1,6 +1,6 @@
 from lib.datasets.manifest import IngestionManifest
 from lib.storage import LocalStorage
-from skills.dataset_maintenance import maintenance
+from skills.dossier_maintenance import maintenance
 
 
 class FakeAdapter:

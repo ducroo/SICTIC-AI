@@ -65,14 +65,15 @@ are also included in that error.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness '/suggested_startups --startups "<startup1>,<startup2>" --investors "<name-or-id1>,<name-or-id2>"'
+conda run -n sictic-env python -m skills.harness '/suggested_startups --startups "<startup1>,<startup2>" --include "<name-or-id1>,<name-or-id2>"'
 ```
 
 The harness and the direct CLI accept the same options. `--startups` can be
-comma-separated or repeated; `--investors` is comma-separated.
-Both retain `--investor` as a compatibility alias for `--investors`.
-Both accept `--max-startups` (default 16); only the Python API exposes
-`dataset_name`.
+comma-separated or repeated and limits the startups that are ranked. `--include`
+is comma-separated and selects the investors who get suggestions; `all` or no
+option selects everyone eligible. `--top-k` (default 16) limits the startups per
+investor. `--investors`, `--investor` and `--max-startups` remain older spellings.
+Only the Python API exposes `dataset_name`.
 
 ## References
 

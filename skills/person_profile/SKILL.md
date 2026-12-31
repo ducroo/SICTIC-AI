@@ -1,6 +1,6 @@
 ---
 name: person_profile
-description: Generate individual profiles from an existing person roster, LinkedIn enrichment and dataset evidence, including founder-trait assessment for active founders. Use for selected people or the complete roster.
+description: Generate individual profiles from an existing person roster, LinkedIn enrichment and dossier evidence, including founder-trait assessment for active founders. Use for selected people or the complete roster.
 ---
 
 # Person profile
@@ -20,7 +20,7 @@ they do not change the roster. The roster remains required even for these calls.
 
 ## Workflow and dependencies
 
-Read the existing roster, resolve LinkedIn profiles and synchronize the dataset
+Read the existing roster, resolve LinkedIn profiles and synchronize the dossier
 before selecting reusable individual profiles. On a cache miss, combine the
 resolved LinkedIn payload with `build_person_dossier` evidence when
 `include_dataset_context` is enabled, then synthesize the profile.
@@ -58,7 +58,7 @@ first when the roster is missing; bulk refresh declares that dependency.
 LinkedIn resolution can fetch profiles and update stored JSON and registry state.
 Resolution and synchronization occur even before a manual or reusable profile
 is selected. Expected LinkedIn/Apify acquisition failures are logged; profiling
-continues with successful enrichment and available dataset evidence. Newly generated
+continues with successful enrichment and available dossier evidence. Newly generated
 profiles with unresolved LinkedIn retrieval carry a Markdown INCOMPLETE notice.
 The notice does not change reuse rules or manual precedence. Unexpected errors
 and synchronization failures still raise. Generation settings affect freshness metadata, not filenames.
@@ -70,15 +70,19 @@ successful files remain, but the API raises instead of returning a partial list.
 
 ## Usage
 
-The harness requires a person; the direct CLI also supports the complete roster.
+Both the harness and the direct CLI need `--include`: comma-separated names, or
+`all` for the complete roster. On a large roster, `all` can order many missing
+LinkedIn profiles.
 
 ```bash
-conda run -n sictic-env python -m skills.harness /person_profile "<DATASET>" "<NAME>"
-conda run -n sictic-env python -m skills.person_profile --dataset "<DATASET>"
-conda run -n sictic-env python -m skills.person_profile --dataset "<DATASET>" --persons "<NAME_1>, <NAME_2>"
+conda run -n sictic-env python -m skills.harness -- /person_profile "<DOSSIER>" --include "<NAME>"
+conda run -n sictic-env python -m skills.person_profile --dossier "<DOSSIER>" --include all
+conda run -n sictic-env python -m skills.person_profile --dossier "<DOSSIER>" --include "<NAME_1>, <NAME_2>"
 ```
 
-The direct CLI retains `--person` as an alias for `--persons`.
+`--persons`, `--person` and `-p` remain older spellings of `--include`, and
+`--dataset` of `--dossier`. The harness also still takes names directly after the
+dossier. The Python API and bulk refresh still select everyone without names.
 
 ## References
 

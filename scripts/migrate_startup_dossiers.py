@@ -1,9 +1,9 @@
-"""Compatibility launcher for dataset_maintenance startup dossier migration."""
+"""Compatibility launcher for dossier_maintenance startup dossier migration."""
 
 import sys
 
-from skills.dataset_maintenance.__main__ import app
-from skills.dataset_maintenance.startup_dossiers import apply_plan, build_plan
+from skills.dossier_maintenance.__main__ import app
+from skills.dossier_maintenance.startup_dossiers import apply_plan, build_plan
 
 __all__ = ["app", "apply_plan", "build_plan"]
 

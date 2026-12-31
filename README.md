@@ -191,7 +191,7 @@ administrative skills use their own `python -m skills.<name>` interface; their
 | `pitch_deck_review` | Founders, OpsTeam, Jury | Reviews a pitch deck against SICTIC’s published jury and investment criteria. |
 | `startup_sector` | OpsTeam, Deal lead, Other skills | Classifies a startup’s industry and core technology using the Dealum, Startupticker, Dealroom, or PitchBook taxonomy. |
 | **Due diligence** | | |
-| `dataset_chat` | Deal lead, Investors, OpsTeam, Other skills | Answers questions using evidence from a startup or community dataset. |
+| `dataset_chat` | Deal lead, Investors, OpsTeam, Other skills | Answers questions using evidence from a startup or community dossier. |
 | `startup_profile` | Deal lead, Investors, OpsTeam, Other skills | Summarizes the startup’s technology, business model, challenges, and classification. |
 | `persons_in_dataset` | Deal lead, Other skills | Builds a roster of people associated with a startup using its dossier and web search. |
 | `person_profile` | Deal lead, Other skills | Builds a personal profile. |
@@ -210,7 +210,7 @@ administrative skills use their own `python -m skills.<name>` interface; their
 | `import_companyresearch` | Deal lead, OpsTeam | Requests Swiss company research and collects completed reports into the dossier. |
 | `startup_website_import` | Deal lead, OpsTeam, Other skills | Captures a startup website and linked documents as dossier evidence. |
 | `bulk_refresh` | OpsTeam, Admin | Runs many skills across many startups in one go. It’s the overnight workhorse. |
-| `dataset_maintenance` | Admin | Diagnoses dataset and index issues, rebuilds indexes, and supports reviewed migrations. |
+| `dossier_maintenance` | Admin | Diagnoses dossier and index issues, rebuilds indexes, and supports reviewed migrations. |
 | `linkedin_maintenance` | Admin | Diagnoses missing profiles, imports retrieved profiles, retries failed requests, and supports reviewed migrations. |
 | `llm_chat` | Admin | Checks the configured text-generation provider with a standalone prompt. |
 | `recruiting` | Hiring team, OpsTeam | Assesses applicants against shared job criteria and produces individual reviews and a comparison. |
@@ -238,9 +238,9 @@ registries and delivery receipts help workflows resume work and avoid repeating
 it.
 
 **Rebuild search indexes through maintenance.** Use
-`dataset_maintenance rebuild-index --datasets <dataset>` to rebuild a dataset’s
+`dossier_maintenance rebuild-index --dossiers <dossier>` to rebuild a dossier’s
 search index while reusing valid parsed documents.
-[Dataset maintenance commands](skills/dataset_maintenance/SKILL.md#operations-and-effects)
+[Dossier maintenance commands](skills/dossier_maintenance/SKILL.md#operations-and-effects)
 
 ## Where to learn more
 

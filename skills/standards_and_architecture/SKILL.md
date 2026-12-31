@@ -566,7 +566,7 @@ its marker-age semantics for compatibility. Bulk archive markers are terminal fo
 automation; only manual activation removes the block. Bulk stage policy and expiry
 rules are documented in the bulk_refresh skill.
 
-Use the `dataset_maintenance` skill for operational maintenance rather
+Use the `dossier_maintenance` skill for operational maintenance rather
 than adding repair or rebuild logic to unrelated skills.
 
 ## Infrastructure
@@ -837,12 +837,32 @@ generates the report again although the stored one is current:
 
 ### CLI and harness
 
+Everything about one startup, community or other subject is its dossier. A dossier
+contains datasets (source files, in `datasets/`) and insights (generated reports,
+in `insights/`). Skills work on dossiers, so user-facing text says "dossier" unless
+it means the source files.
+
 Name user-facing parameters by subject: `startup` for startup-specific workflows
-and `dataset` for workflows supporting general datasets. Use singular names for
+and `dossier` for workflows supporting any dossier. Use singular names for
 one input and plural names for selectors accepting multiple inputs, even when
-only one is supplied (`--startup` versus `--startups`, `--person` versus
-`--persons`). Use role prefixes only to distinguish inputs, such as
-`--source-datasets` and `--target-dataset` when both are present.
+only one is supplied (`--startup` versus `--startups`). Use role prefixes only to
+distinguish inputs, such as `--source-dossiers` and `--target-dossier` when both
+are present.
+
+These options mean the same in every skill:
+
+| Option | Meaning |
+|---|---|
+| `--dossier`, `-d` | The dossier the skill works on (`--dossiers` for several) |
+| `--startup`, `-s` | The startup the skill works on (`--startups` for several) |
+| `--include`, `-i` | The people to select, comma-separated, or `all` |
+| `--exclude`, `-x` | The people to leave out |
+| `--top-k`, `-k` | The number of results of a ranking |
+| `--force-refresh` | Generate a current report again |
+
+Startup skills that accepted `--dataset`/`-d` keep them as older spellings. In
+`bulk_refresh`, `--exclude` names dossiers. Where selecting everyone can cost
+money, such as in `person_profile`, omitting `--include` is an error (`explicit`).
 
 Use the same names for the same subject and cardinality across skills, direct
 CLIs and the harness. Option names use lowercase hyphen-separated words without

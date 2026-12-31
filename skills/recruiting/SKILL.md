@@ -8,7 +8,7 @@ description: Assess applicants from resumes and LinkedIn against shared job crit
 ## Inputs and outputs
 
 The async API `recruiting(dataset_name, criteria=None)` accepts an existing
-dataset and optional job advert/criteria text. Prefer a community dataset for
+dossier and optional job advert/criteria text. Prefer a community dossier for
 recruitment, such as `2026-mediamatiker`, with resumes under its `datasets/`.
 No new storage domain is introduced.
 
@@ -20,7 +20,7 @@ and saved by the standard person_profile workflow.
 
 1. Select manual job criteria first, otherwise reuse or distil supplied text.
    Without new text, select existing criteria; fail if absent.
-   Save `job_criteria-<dataset>-<model>.md` under insights.
+   Save `job_criteria-<dossier>-<model>.md` under insights.
    Generated criteria use one H2 Criteria heading and 6–8 H3 criteria in
    importance order, with required/desirable distinctions in descriptions, no H1.
    Keywords are optional. Do not add an H1 when manually editing criteria.
@@ -51,7 +51,7 @@ and saved by the standard person_profile workflow.
    to rank candidates and produce 2–3 sentence comparative rationales. Supply
    structured assessments once, adding separate Markdown reports only for manual
    overrides. Validate complete, unique ranks and present the overview in rank order,
-   copying criterion scores unchanged: `recruiting-<dataset>-<model>.md`.
+   copying criterion scores unchanged: `recruiting-<dossier>-<model>.md`.
    Prioritise must-haves over desirable criteria; unknowns remain uncertainty.
    Ranking is advisory, with no calculated total score.
 
@@ -76,9 +76,9 @@ person_profile behaviour.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.recruiting --dataset "<DATASET>" --criteria "Job requirements"
-conda run -n sictic-env python -m skills.recruiting --dataset "<DATASET>"
-conda run -n sictic-env python -m skills.harness '/recruiting "<DATASET>" --criteria "Job requirements"'
+conda run -n sictic-env python -m skills.recruiting --dossier "<DOSSIER>" --criteria "Job requirements"
+conda run -n sictic-env python -m skills.recruiting --dossier "<DOSSIER>"
+conda run -n sictic-env python -m skills.harness '/recruiting "<DOSSIER>" --criteria "Job requirements"'
 ```
 
 The direct CLI and harness accept either `--criteria` text or `--criteria-file`

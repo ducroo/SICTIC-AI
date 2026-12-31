@@ -21,7 +21,7 @@ app = typer.Typer(help=SKILL_REGISTRY["captable_build"].description)
 @app.command("classify")
 def classify_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
 ):
     """Classify every document of the dataset (stage 1)."""
@@ -36,7 +36,7 @@ def classify_cmd(
 @app.command("extract")
 def extract_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
 ):
     """Extract terms from every classified CLA document (stage 2)."""
@@ -51,7 +51,7 @@ def extract_cmd(
 @app.command("assess")
 def assess_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
 ):
     """Deterministically assess every extracted CLA (stage 3)."""
@@ -66,7 +66,7 @@ def assess_cmd(
 @app.command("aggregate")
 def aggregate_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
 ):
     """Aggregate all extracted CLAs of the dataset (stage 4)."""
@@ -81,7 +81,7 @@ def aggregate_cmd(
 @app.command("table")
 def table_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
 ):
     """Extract cap table, share register, and pools (stage 5)."""
@@ -96,7 +96,7 @@ def table_cmd(
 @app.command("build")
 def build_cmd(
     dataset_name: str = typer.Option(
-        ..., "--startup", "--dataset", "-s", "-d", help="Target startup dataset name."
+        ..., "--startup", "--dataset", "-s", "-d", help="Name of the startup."
     ),
     force_refresh: bool = typer.Option(
         False, "--force-refresh", "--fresh", help=FORCE_REFRESH.help

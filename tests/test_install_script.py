@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,11 @@ def test_install_script_copies_skills_and_sets_env(tmp_path):
     (skill_dir / "__main__.py").write_text("VALUE = 1\n", encoding="utf-8")
     (skill_dir / "__pycache__").mkdir()
     (skill_dir / "__pycache__" / "ignored.pyc").write_bytes(b"ignored")
+    # An earlier install copied the maintenance skill under its older name.
+    shutil.copytree(repo_root / "skills" / "dataset_maintenance", source / "skills" / "dataset_maintenance")
+    (target / "dataset_maintenance").mkdir(parents=True)
+    (target / "dataset_maintenance" / "SKILL.md").write_text("outdated instructions", encoding="utf-8")
+    (target / "dataset_maintenance" / "maintenance.py").write_text("outdated code", encoding="utf-8")
     (source / "environment.yml").write_text(
         "name: sictic-test\n"
         "dependencies:\n"
@@ -98,6 +104,11 @@ def test_install_script_copies_skills_and_sets_env(tmp_path):
     assert f"`{skill_dir / 'SKILL.md'}`" in installed_doc
     assert f"`{source / 'AGENTS.md'}`" in installed_doc
     assert 'For individual insight requests, follow the "Emailing individual insights"' in installed_doc
+    redirect = (target / "dataset_maintenance" / "SKILL.md").read_text(encoding="utf-8")
+    assert "This skill is now [dossier_maintenance]" in redirect and "outdated" not in redirect
+    assert not (target / "dataset_maintenance" / "maintenance.py").exists()
+    [backup] = (target / ".skill-copy-backups").glob("*/dataset_maintenance/SKILL.md")
+    assert backup.read_text(encoding="utf-8") == "outdated instructions"
     assert not (target / "AGENTS.md").exists()
     assert (fake_site_packages / "sictic-ai-repo.pth").read_text(encoding="utf-8").strip() == str(source)
 

@@ -17,9 +17,9 @@ Preserve each source model variant in the output.
 ## Workflow and dependencies
 
 Read the roster and files under its `person_profile` insight directory. Read
-track records from `datasets/track-record/<linkedin-id>.md` in the same dataset;
+track records from `datasets/track-record/<linkedin-id>.md` in the same dossier;
 save the combined result under `insights/investor_profile/<linkedin-id>-<model>.md`.
-Use configured dataset locations for these paths.
+Use configured dossier locations for these paths.
 The `<linkedin-id>` filename component is `slugify` of the canonical roster ID;
 the original ID remains in profile metadata and returned person associations.
 Use shared person_profile filename ownership and metadata checks, including for
@@ -47,13 +47,13 @@ not a supported exception to that rule.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness -- /investor_profile --dataset "<DATASET>"
+conda run -n sictic-env python -m skills.harness -- /investor_profile --dossier "<DOSSIER>"
 ```
 
 The harness and the direct CLI also accept `--persons "<NAME_1>, <NAME_2>"`; omission selects all
 eligible roster members. Both CLIs default to `sictic-members`.
-`--source-dataset` remains an alias for `--dataset`, and
-`--person` for `--persons`.
+`--dataset` and `--source-dataset` remain older spellings of `--dossier`, and
+`--person` of `--persons`.
 
 ## References
 

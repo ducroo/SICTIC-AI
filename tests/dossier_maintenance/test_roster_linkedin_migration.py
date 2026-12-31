@@ -4,7 +4,7 @@ from lib.datasets.paths import dataset_location_for_domain
 from lib.insights.paths import insight_manifest_path
 from lib.people.discovery import parse_manual_persons_table
 from lib.storage import get_storage
-from skills.dataset_maintenance.migrations import build_migration_plan, apply_migration_plan
+from skills.dossier_maintenance.migrations import build_migration_plan, apply_migration_plan
 
 
 @pytest.fixture

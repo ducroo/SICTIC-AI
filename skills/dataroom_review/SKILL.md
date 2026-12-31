@@ -1,26 +1,26 @@
 ---
 name: dataroom_review
-description: Assess an uploaded startup data-room dossier against SICTIC's published due-diligence document checklist. Use for ZIP or ephemeral dataset reviews.
+description: Assess an uploaded startup data-room dossier against SICTIC's published due-diligence document checklist. Use for ZIP or ephemeral dossier reviews.
 ---
 
 # Data-room review
 
-Assess the documents in a dataset against the published SICTIC due-diligence
+Assess the documents in a dossier against the published SICTIC due-diligence
 checklist topics, using the same industry-aware chapter audits as
 [dd_checks](../dd_checks/SKILL.md).
 
 ## Inputs and outputs
 
-The async `dataroom_review(dataset_name)` accepts any existing dataset that
-already holds the data-room files, including an uploaded ephemeral dataset. It
+The async `dataroom_review(dataset_name)` accepts any existing dossier that
+already holds the data-room files, including an uploaded ephemeral dossier. It
 returns one Markdown report in `list[InsightFile]`.
 
-There is no startup-name requirement and no Dealum import. A missing dataset
+There is no startup-name requirement and no Dealum import. A missing dossier
 raises before any model call.
 
 ## Workflow and dependencies
 
-Synchronize the dataset, then reuse a fresh report through
+Synchronize the dossier, then reuse a fresh report through
 `InsightFile.find(selection="reusable")`. Freshness follows the indexed
 revision, the shared `dd_checks` configuration, and structured_output
 configuration.
@@ -48,8 +48,8 @@ outcome (`Not Found`), distinct from a whole-job technical failure.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness '/dataroom_review "<DATASET>"'
-conda run -n sictic-env python -m skills.dataroom_review --dataset "<DATASET>"
+conda run -n sictic-env python -m skills.harness '/dataroom_review "<DOSSIER>"'
+conda run -n sictic-env python -m skills.dataroom_review --dossier "<DOSSIER>"
 ```
 
 ## References

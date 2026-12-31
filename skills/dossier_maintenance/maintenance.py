@@ -206,7 +206,7 @@ def rebuild_dataset_index(
 ) -> IndexRebuild:
     """Rebuild one dataset tenant with the configured embedding model."""
     if not dataset:
-        raise ValueError("Must provide --dataset/-d.")
+        raise ValueError("Must provide --dossier/-d.")
 
     dataset_slug = slugify(dataset)
     adapter = QdrantAdapter(dataset_slug)
@@ -231,14 +231,14 @@ def rebuild_dataset_index(
 
 def activate_dataset_marker(dataset: str) -> str:
     if not dataset:
-        raise ValueError("Must provide --dataset/-d.")
+        raise ValueError("Must provide --dossier/-d.")
     activate_dataset(dataset)
     return slugify(dataset)
 
 
 def archive_dataset_marker(dataset: str) -> str:
     if not dataset:
-        raise ValueError("Must provide --dataset/-d.")
+        raise ValueError("Must provide --dossier/-d.")
     archive_dataset(dataset)
     return slugify(dataset)
 

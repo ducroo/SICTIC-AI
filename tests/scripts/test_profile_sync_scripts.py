@@ -340,7 +340,7 @@ def test_find_all_returns_selected_insight_files(mock_env, monkeypatch):
 
 
 def test_dataset_from_insight_cli_uses_explicit_contract(mocker):
-    from skills.dataset_maintenance import __main__ as module
+    from skills.dossier_maintenance import __main__ as module
 
     calls = []
     expected = [
@@ -392,8 +392,8 @@ def test_dataset_from_insight_cli_uses_explicit_contract(mocker):
     assert "urs-gubser-manual.md" in result.output
 
 
-def test_dataset_maintenance_lifecycle_cli_uses_dataset_option(mocker):
-    from skills.dataset_maintenance import __main__ as module
+def test_dossier_maintenance_lifecycle_cli_uses_dataset_option(mocker):
+    from skills.dossier_maintenance import __main__ as module
 
     calls = []
 
@@ -431,8 +431,8 @@ def test_dataset_maintenance_lifecycle_cli_uses_dataset_option(mocker):
     assert "Archived: Scanvio" in archive_result.output
 
 
-def test_dataset_maintenance_create_cli_initializes_startup_dossier(mock_env):
-    from skills.dataset_maintenance import __main__ as module
+def test_dossier_maintenance_create_cli_initializes_startup_dossier(mock_env):
+    from skills.dossier_maintenance import __main__ as module
     from lib.datasets.paths import dataset_parsed_path, dataset_raw_path
     from lib.startups.dossier import STARTUP_DATASET_SUBDIRS
 

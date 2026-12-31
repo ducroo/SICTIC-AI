@@ -7,8 +7,8 @@ from lib.datasets.paths import dataset_location_for_domain
 from lib.datasets.state import activate_dataset, archive_dataset, is_active_dataset, is_archived_dataset
 from lib.startups.dealum.manifest import dealum_manifest_path
 from lib.storage import get_storage
-from skills.dataset_maintenance.__main__ import app
-from skills.dataset_maintenance.maintenance import archive_by_stage
+from skills.dossier_maintenance.__main__ import app
+from skills.dossier_maintenance.maintenance import archive_by_stage
 
 
 @pytest.fixture

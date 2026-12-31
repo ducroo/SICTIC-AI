@@ -1,11 +1,11 @@
 ---
 name: dataset_chat
-description: Answer questions from a named startup or community dataset using retrieved evidence. Use for grounded Markdown or structured JSON; retrieval can synchronize and write dataset state.
+description: Answer questions from a named startup or community dossier using retrieved evidence. Use for grounded Markdown or structured JSON; retrieval can synchronize and write dossier state.
 ---
 
 # Dataset chat
 
-Retrieve dataset evidence and pass it to the shared text-generation service.
+Retrieve dossier evidence and pass it to the shared text-generation service.
 
 ## Inputs and outputs
 
@@ -47,8 +47,8 @@ not established by schema validation.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness '/dataset_chat "<DATASET>" "What evidence supports revenue?"'
-conda run -n sictic-env python -m skills.harness '/sync "<DATASET>"'
+conda run -n sictic-env python -m skills.harness '/dataset_chat "<DOSSIER>" "What evidence supports revenue?"'
+conda run -n sictic-env python -m skills.harness '/sync "<DOSSIER>"'
 ```
 
 The direct CLI has `search`, `chat` and `sync` commands. Its retained
@@ -56,9 +56,9 @@ The direct CLI has `search`, `chat` and `sync` commands. Its retained
 Direct search uses the search API's default error policy; generated answers
 use strict retrieval errors.
 
-Direct `search` and `chat` take one positional `DATASET`; `chat` takes one
-`QUESTION`. Direct `sync` takes space-separated `DATASETS...`, while harness
-`/sync` takes one positional `dataset`.
+Direct `search` and `chat` take one positional `DOSSIER`; `chat` takes one
+`QUESTION`. Direct `sync` takes space-separated `DOSSIERS...`, while harness
+`/sync` takes one positional `dossier`.
 
 ## References
 

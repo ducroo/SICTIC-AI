@@ -94,7 +94,7 @@ async def generate_member_profiles(
 
 @app.command()
 def main(
-    dataset: str = typer.Option("sictic-members", "--dataset", help="Community dataset to use as the member source."),
+    dataset: str = typer.Option("sictic-members", "--dossier", "--dataset", help="Community dossier to use as the member source."),
     names: Optional[str] = typer.Option(None, "--names", help="Comma-separated member names or LinkedIn IDs to generate."),
     limit: Optional[int] = typer.Option(None, "--limit", min=1, help="Limit the number of discovered members to process."),
     force_refresh: bool = typer.Option(False, "--force-refresh", help="Generate the selected profiles again although they are current. Manual files are kept."),

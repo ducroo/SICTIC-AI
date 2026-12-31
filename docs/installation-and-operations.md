@@ -223,7 +223,7 @@ conda run -n sictic-env python -m skills.harness /dd_checks SpaceX
 conda run -n sictic-env python -m skills.harness /dataset_chat SpaceX "What are the main risks?"
 
 # Cap table / CLA pipeline (typer CLIs, see docs/captable.md):
-conda run -n sictic-env python -m skills.captable_build build --dataset spacex
+conda run -n sictic-env python -m skills.captable_build build --startup spacex
 conda run -n sictic-env python -m skills.captable run --startup spacex
 ```
 
@@ -237,9 +237,9 @@ conda run -n sictic-env --no-capture-output python -m skills.harness
 Administrative skills with their own command-line options are invoked directly:
 
 ```bash
-conda run -n sictic-env python -m skills.bulk_refresh --datasets spacex --skills startup_profile
+conda run -n sictic-env python -m skills.bulk_refresh --dossiers spacex --skills startup_profile
 conda run -n sictic-env python -m skills.dealum_import "Example Startup"
-conda run -n sictic-env python -m skills.dataset_maintenance diagnose
+conda run -n sictic-env python -m skills.dossier_maintenance diagnose
 ```
 
 Consult each skill's `SKILL.md` for its current arguments and examples.
@@ -373,7 +373,7 @@ free of initialization side effects. A dataset rebuild uses the configured
 embedding model:
 
 ```bash
-conda run -n sictic-env python -m skills.dataset_maintenance rebuild-index --dataset avientus
+conda run -n sictic-env python -m skills.dossier_maintenance rebuild-index --dossier avientus
 ```
 
 This resets the selected dataset tenant and its indexing checkpoints, then runs
@@ -385,16 +385,16 @@ tenants in the shared collection.
 ## Dataset maintenance
 
 ```bash
-python -m skills.dataset_maintenance diagnose
-python -m skills.dataset_maintenance prune
-python -m skills.dataset_maintenance prune --apply
-python -m skills.dataset_maintenance migrate-startup-dossiers
-python -m skills.dataset_maintenance rebuild-index --dataset avientus
+python -m skills.dossier_maintenance diagnose
+python -m skills.dossier_maintenance prune
+python -m skills.dossier_maintenance prune --apply
+python -m skills.dossier_maintenance migrate-startup-dossiers
+python -m skills.dossier_maintenance rebuild-index --dossier avientus
 ```
 
 Pruning is a dry run unless `--apply` is supplied. Deletion and generated-dataset
 reconciliation have different defaults and scopes; consult the
-[dataset maintenance operations table](../skills/dataset_maintenance/SKILL.md#operations-and-effects)
+[dossier maintenance operations table](../skills/dossier_maintenance/SKILL.md#operations-and-effects)
 before using them. See [Retrieval](#retrieval) for rebuild behavior.
 
 ## Tests
@@ -413,9 +413,9 @@ SICTIC_RUN_LIVE_SMOKE=1 conda run -n sictic-env python -m pytest -q -m live
 ### Qdrant legacy migration
 
 For an explicit inventory and reviewed application, use
-`python -m skills.dataset_maintenance migrate --only qdrant_layout`, then
-`python -m skills.dataset_maintenance migrate --apply --plan PATH`.
-See the [inventory, backup and recovery workflow](../skills/dataset_maintenance/references/migrations.md).
+`python -m skills.dossier_maintenance migrate --only qdrant_layout`, then
+`python -m skills.dossier_maintenance migrate --apply --plan PATH`.
+See the [inventory, backup and recovery workflow](../skills/dossier_maintenance/references/migrations.md).
 
 The adapter retains compatibility with the old collection-per-dataset layout.
 When it finds exact legacy collections belonging to known dossiers, it prepares

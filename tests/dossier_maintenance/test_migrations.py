@@ -13,8 +13,8 @@ from lib.infrastructure import qdrant
 from lib.insights import InsightFile
 from lib.insights.paths import insight_manifest_path
 from lib.storage import get_storage
-from skills.dataset_maintenance import __main__ as cli
-from skills.dataset_maintenance.migrations import build_migration_plan, apply_migration_plan
+from skills.dossier_maintenance import __main__ as cli
+from skills.dossier_maintenance.migrations import build_migration_plan, apply_migration_plan
 
 
 @pytest.fixture
@@ -200,7 +200,7 @@ def test_apply_failure_is_journalled_with_recoverable_backups(dossier, monkeypat
     storage, loc = dossier
     source = _write(storage, f"{loc.insights_rel}/person-profile/jane-manual.md")
     plan = _plan(storage)
-    monkeypatch.setattr("skills.dataset_maintenance.migrations.skill_names.os.rename",
+    monkeypatch.setattr("skills.dossier_maintenance.migrations.skill_names.os.rename",
                         lambda *_a: (_ for _ in ()).throw(OSError("disk error")))
     with pytest.raises(OSError, match="disk error"):
         apply_migration_plan(plan, storage=storage)

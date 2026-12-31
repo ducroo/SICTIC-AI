@@ -1,20 +1,20 @@
 ---
 name: linkedin_maintenance
-description: Identify outstanding LinkedIn profiles, import manual JSON, diagnose cache state and migrate profile filenames, manual roster LinkedIn IDs, and related dataset files.
+description: Identify outstanding LinkedIn profiles, import manual JSON, diagnose cache state and migrate profile filenames, manual roster LinkedIn IDs, and related dossier files.
 ---
 
 # LinkedIn maintenance
 
-Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
+Reconcile manual LinkedIn retrieval with dossier caches and the shared registry.
 
 ## Operations and effects
 
-- `missing`: read rosters from active startup/community datasets and call the
+- `missing`: read rosters from active startup/community dossiers and call the
   resolver with `allow_scrape=False`. It can register missing profiles or
   reconcile cached state; it is not read-only. Print distinct URLs for open/failed
   registry entries. Missing or malformed rosters can abort the scan.
 - `import`: read one JSON object or an array. Write cleaned profile JSON through
-  `LinkedInProfileStore` to registered datasets and an optional explicit dataset,
+  `LinkedInProfileStore` to registered dossiers and an optional explicit dossier,
   then remove resolved registry identities. Provider error/not-found records
   update registry status. Invalid/unidentified entries or entries without a
   target are skipped; writes already completed can remain after a later error.
@@ -26,7 +26,7 @@ Reconcile manual LinkedIn retrieval with dataset caches and the shared registry.
   reconcile the original request while saving under the returned `publicIdentifier`. A verified handle change is
   recorded in the local scrape journal and alias lookup after storage succeeds.
   Existing profile versions and manual roster files are preserved.
-- `diagnose`: report registry entries and missing/cached datasets without fetching
+- `diagnose`: report registry entries and missing/cached dossiers without fetching
   profiles or writing changes.
 - `migrate`: preview filename and manual roster ID updates; `--apply --plan PATH` applies
   the unchanged saved preview with backups. Read [the migration workflow](references/migration.md)
@@ -49,7 +49,7 @@ explicit migration apply. There is no harness command or bulk_refresh registrati
 
 ```bash
 conda run -n sictic-env python -m skills.linkedin_maintenance missing
-conda run -n sictic-env python -m skills.linkedin_maintenance import profiles.json --dataset sictic-members
+conda run -n sictic-env python -m skills.linkedin_maintenance import profiles.json --dossier sictic-members
 conda run -n sictic-env python -m skills.linkedin_maintenance diagnose
 conda run -n sictic-env python -m skills.linkedin_maintenance migrate
 conda run -n sictic-env python -m skills.linkedin_maintenance migrate --apply --plan /path/to/preview.json

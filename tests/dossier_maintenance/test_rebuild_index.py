@@ -2,7 +2,7 @@ import pytest
 
 from lib.datasets.manifest import IngestionManifest
 from lib.storage import LocalStorage
-from skills.dataset_maintenance import maintenance
+from skills.dossier_maintenance import maintenance
 
 
 class FakeAdapter:
@@ -103,6 +103,6 @@ def test_rebuild_ignores_documents_that_were_never_indexed(tmp_path, mocker):
     )
 
 
-def test_rebuild_requires_a_dataset():
-    with pytest.raises(ValueError, match="--dataset"):
+def test_rebuild_requires_a_dossier():
+    with pytest.raises(ValueError, match="--dossier"):
         maintenance.rebuild_dataset_index("")

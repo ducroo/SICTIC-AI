@@ -44,9 +44,8 @@ command when passing skill options separately, so the outer CLI does not consume
 them. A whole quoted command remains supported; retain inner double quotes around
 its multiword values. Interactive command text uses the same inner quoting.
 
-Parameter names follow the shared CLI naming rules. `/investor_profile` uses
-`--dataset` (legacy alias `--source-dataset`); `/suggested_startups` uses
-`--investors` (legacy alias `--investor`). Positional selectors remain supported:
+Parameter names follow the shared [CLI naming rules](../standards_and_architecture/SKILL.md#cli-and-harness);
+`/help` shows the current names, and older spellings keep working. Positional selectors:
 single-startup commands use `startup`, while `/submission_ready` takes `startups`.
 
 Skills reuse a stored report while its sources and configuration are unchanged.
