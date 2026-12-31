@@ -1,5 +1,3 @@
-from collections.abc import Callable
-from dataclasses import dataclass
 from lib.startups.dealum.stages import PITCHED_STAGE, RESEARCH_STAGES
 from skills.startup_website_import.startup_website_import import startup_website_import
 
@@ -11,11 +9,10 @@ from skills.dd_checks.dd_checks import dd_checks
 from skills.dd_priorities.dd_priorities import dd_priorities
 from skills.sha_review.sha_review import sha_review
 from skills.submission_ready.submission_ready import submission_ready
-from skills.expert_search.expert_search import expert_search
 from skills.investor_profile.investor_profile import investor_profile
 from skills.person_profile.person_profile import person_profile
 from skills.persons_in_dataset.persons_in_dataset import persons_in_dataset
-from skills.potential_investors.potential_investors import potential_investors
+from skills.skill_spec import NameList, Number, SkillInput, SkillSpec, Text
 from skills.startup_profile.startup_profile import startup_profile
 from skills.startup_sector import startup_sector
 from skills.startup_traction.startup_traction import startup_traction
@@ -24,21 +21,19 @@ from skills.team_profile.team_profile import team_profile
 from skills.team_profile_revised.team_profile_revised import team_profile_revised
 
 
-SkillCallable = Callable[[str], object]
+# Inputs that several skills share.
+STARTUP = Text(name="startup", argument="startup_name", short="s", required=True, help="Name of the startup.")
 
 
-@dataclass(frozen=True)
-class SkillSpec:
-    func: SkillCallable
-    domains: frozenset[str]
-    depends_on: tuple[str, ...] = ()
-    # "*" means every resolved stage; None means positively absent from Dealum.
-    mandatory_stages: frozenset[str | None] = frozenset()
-    prepares_sources: bool = False
-    # Suppress wildcard defaults for these stages, never explicit selection.
-    excluded_mandatory_stages: frozenset[str] = frozenset()
+def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
+    return (
+        NameList(name="include", argument=f"target_{people}", short="i", help=f"Comma-separated {people} to restrict the ranking to."),
+        NameList(name="exclude", argument=f"exclude_{people}", short="x", help=f"Comma-separated {people} to leave out."),
+        Number(name="top_k", short="k", default=16, minimum=1, help=f"Number of {people} to return."),
+    )
 
 
+# The central table of skills. Bulk refresh runs independent work in this order.
 SKILL_REGISTRY = {
     "startup_website_import": SkillSpec(
         func=startup_website_import,
@@ -56,6 +51,7 @@ SKILL_REGISTRY = {
     "startup_sector": SkillSpec(
         func=startup_sector,
         domains=frozenset({"startups", "generated"}),
+        mandatory_stages=frozenset({"*"}),
     ),
     "persons_in_dataset": SkillSpec(
         func=persons_in_dataset,
@@ -128,12 +124,16 @@ SKILL_REGISTRY = {
         depends_on=("person_profile",),
     ),
     "expert_search": SkillSpec(
-        func=expert_search,
+        summary="Rank relevant experts.",
+        func="skills.expert_search.expert_search:expert_search",
+        inputs=(STARTUP, *_ranking_filters("experts")),
         domains=frozenset({"startups"}),
         depends_on=("startup_profile", "investor_profile"),
     ),
     "potential_investors": SkillSpec(
-        func=potential_investors,
+        summary="Rank potential investors.",
+        func="skills.potential_investors.potential_investors:potential_investors",
+        inputs=(STARTUP, *_ranking_filters("investors")),
         domains=frozenset({"startups"}),
         depends_on=("startup_profile", "investor_profile"),
     ),
@@ -151,6 +151,8 @@ def expand_skill_dependencies(target_skills: list[str]) -> list[str]:
     def add_with_dependencies(skill_name: str) -> None:
         if skill_name not in SKILL_REGISTRY:
             raise ValueError(f"Unknown bulk refresh skill: {skill_name}")
+        if not SKILL_REGISTRY[skill_name].bulk_refresh:
+            raise ValueError(f"Skill is not allowed in bulk refresh: {skill_name}")
         if skill_name in expanded:
             return
         for dependency in SKILL_REGISTRY[skill_name].depends_on:

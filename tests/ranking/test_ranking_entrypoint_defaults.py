@@ -23,7 +23,9 @@ def test_direct_cli_default_and_explicit_limit(
     mock_env, monkeypatch, skill, api, args, limit, option, command, explicit_limit,
 ):
     cli = import_module(f"skills.{skill}.__main__")
-    api_signature = signature(getattr(cli, api))
+    # A CLI built from the skill table loads the workflow from its own module.
+    owner = cli if hasattr(cli, api) else import_module(f"skills.{skill}.{api}")
+    api_signature = signature(getattr(owner, api))
     received = []
 
     async def fake_api(*args, **kwargs):
@@ -32,7 +34,7 @@ def test_direct_cli_default_and_explicit_limit(
         received.append(bound.arguments[limit])
         return "" if skill == "ranking" else []
 
-    monkeypatch.setattr(cli, api, fake_api)
+    monkeypatch.setattr(owner, api, fake_api)
     arguments = args + ([option, str(explicit_limit)] if explicit_limit is not None else [])
     result = CliRunner().invoke(cli.app, arguments)
 

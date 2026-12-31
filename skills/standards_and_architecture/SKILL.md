@@ -784,6 +784,22 @@ Insight-producing APIs return `list[InsightFile]`, including cached
 results. Explicit adapters may return domain objects while sharing
 the same underlying workflow.
 
+### Skill table
+
+`SKILL_REGISTRY` in `skills/skill_registry.py` is the central table of skills.
+Write each fact about a skill once: include a property only when code reads it.
+Prompts and settings stay in `config/`, instructions in `SKILL.md`.
+
+An entry with `inputs` also declares its `summary` and every parameter of its
+workflow. Its direct CLI and its harness command are built from that entry; do
+not parse those inputs or repeat that description elsewhere. Tests compare the
+entry with the workflow's signature and defaults. `expert_search` and
+`potential_investors` declare their inputs in the table; other skills still
+declare them in `__main__.py` and `skills/harness/harness.py`.
+
+`bulk_refresh=False` keeps a skill out of every bulk refresh: `all` and stage
+defaults skip it, and naming it is an error.
+
 ### CLI and harness
 
 Name user-facing parameters by subject: `startup` for startup-specific workflows

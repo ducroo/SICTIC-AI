@@ -125,14 +125,27 @@ def _resolve_targets(
     return _DatasetScope(tuple(domains), domains, stages), errors
 
 
+def _reject_blocked_prerequisites() -> None:
+    """Refuse a skill table in which a bulk skill needs one kept out of bulk refresh."""
+    blocked = [
+        f"{name} depends on {dependency}"
+        for name, spec in SKILL_REGISTRY.items() if spec.bulk_refresh
+        for dependency in spec.depends_on
+        if dependency in SKILL_REGISTRY and not SKILL_REGISTRY[dependency].bulk_refresh
+    ]
+    if blocked:
+        raise ValueError(f"Prerequisites are not allowed in bulk refresh: {'; '.join(blocked)}")
+
+
 def _select_skills(skills: str | None) -> tuple[str, ...]:
+    _reject_blocked_prerequisites()
     requested = _parse_selector(skills, label="skills")
     if not requested:
         return ()
     if ALL_DATASETS in requested:
         if requested != [ALL_DATASETS]:
             raise ValueError("'all' cannot be combined with named skills.")
-        return tuple(SKILL_REGISTRY)
+        return tuple(key for key, spec in SKILL_REGISTRY.items() if spec.bulk_refresh)
     return tuple(expand_skill_dependencies(requested))
 
 
@@ -146,7 +159,8 @@ def _planned_nodes(
             (dataset, key)
             for dataset in scope.names
             for key, spec in SKILL_REGISTRY.items()
-            if scope.domains[dataset] in spec.domains
+            if spec.bulk_refresh
+            and scope.domains[dataset] in spec.domains
             and scope.stages.get(dataset) not in spec.excluded_mandatory_stages
             and ("*" in spec.mandatory_stages or (
                 scope.domains[dataset] == "startups"
@@ -291,7 +305,7 @@ async def _prepare_datasets(
 def _plan_jobs(
     scope: _DatasetScope, skills: str | None,
 ) -> tuple[set[Node], set[Node], dict[Node, set[Node]]]:
-    all_nodes = _nodes(scope, set(SKILL_REGISTRY))
+    all_nodes = _nodes(scope, {key for key, spec in SKILL_REGISTRY.items() if spec.bulk_refresh})
     graph = _dependency_graph(scope, all_nodes)
     planned_nodes = _planned_nodes(scope, skills, graph)
     return all_nodes, planned_nodes, graph
@@ -299,10 +313,11 @@ def _plan_jobs(
 
 async def _invoke_skill(dataset: str, skill: str) -> object:
     spec = SKILL_REGISTRY[skill]
-    if inspect.iscoroutinefunction(spec.func):
-        result = await spec.func(dataset)
+    workflow = spec.load()
+    if inspect.iscoroutinefunction(workflow):
+        result = await workflow(dataset)
     else:
-        result = await asyncio.to_thread(spec.func, dataset)
+        result = await asyncio.to_thread(workflow, dataset)
         if inspect.isawaitable(result):
             result = await result
     if spec.prepares_sources:

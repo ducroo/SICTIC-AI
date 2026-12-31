@@ -91,14 +91,15 @@ wildcard declarations also apply to supported community datasets.
 
 | Skill | Mandatory stages |
 |---|---|
+| `startup_sector` | All startups, at every stage |
 | `startup_profile`, `persons_in_dataset` | All supported datasets except Application-stage startups |
 | `submission_ready` | `Application`, `Under Review` |
 | `application_feedback` | `Application`, `Under Review`, after `submission_ready` |
 | `startup_website_import` | `Jury`, jury reserves, `Pitching`, `Matchmaking`, `Selected (for Pitching)`, `Pitched @ SICTIC` |
 | `startup_traction` | `Pitched @ SICTIC`, absent from Dealum |
 
-Application-stage defaults run only `submission_ready` and the feedback draft
-of [application_feedback](../application_feedback/SKILL.md). Registry
+Application-stage defaults run only `startup_sector`, `submission_ready` and the
+feedback draft of [application_feedback](../application_feedback/SKILL.md). Registry
 `excluded_mandatory_stages` suppresses the wildcard profile/discovery defaults;
 explicit skill selections and dependencies remain unaffected.
 
@@ -138,6 +139,8 @@ directly without another entry point.
 Independent ready jobs run concurrently. Cross-domain dependencies cover
 prerequisite nodes within the selected dataset scope; they do not add datasets.
 The [registry](../skill_registry.py) owns supported domains and dependencies.
+Entries with `bulk_refresh=False` never run here. A run is refused before any work
+if an allowed skill depends on one of them.
 
 After each job batch containing successful `persons_in_dataset` jobs, collect
 LinkedIn results again for those datasets before the next batch can start

@@ -597,8 +597,9 @@ def test_default_application_scope_preserves_explicit_skill_active_selection(moc
     _, planned, _ = bulk._plan_jobs(scope, skills)
     expected_jobs = {(name, "submission_ready") for name in expected}
     if skills is None:
-        # Application-stage defaults also draft the feedback after the review.
-        expected_jobs |= {(name, "application_feedback") for name in expected}
+        # Application-stage defaults also classify the startup and draft the
+        # feedback after the review.
+        expected_jobs |= {(name, skill) for name in expected for skill in ("startup_sector", "application_feedback")}
     assert planned == expected_jobs
 
 
@@ -638,6 +639,9 @@ async def test_default_application_screening_reuses_bulk_import(mock_env, dealum
         await screening._prepare_dataset(match, applications=applications, adapter=adapter, force_refresh=True)
         return []
 
+    async def classify(dataset):
+        return []
+
     drafted = []
 
     async def draft(dataset):
@@ -647,6 +651,7 @@ async def test_default_application_screening_reuses_bulk_import(mock_env, dealum
     from dataclasses import replace
     mocker.patch.dict(bulk.SKILL_REGISTRY, {
         "submission_ready": replace(bulk.SKILL_REGISTRY["submission_ready"], func=screen),
+        "startup_sector": replace(bulk.SKILL_REGISTRY["startup_sector"], func=classify),
         "application_feedback": replace(bulk.SKILL_REGISTRY["application_feedback"], func=draft),
     })
     await bulk.bulk_refresh()

@@ -15,6 +15,8 @@ is unknown or has invalid input, and its base class `HarnessError` when a skill 
 interactive use, but returns the failure as readable text. The command registry
 in `harness.py` owns exposure and argument parsing; it is separate from the bulk
 registry. Individual skills own business logic and side effects.
+Commands of skills that declare their inputs in the
+[skill table](../standards_and_architecture/SKILL.md#skill-table) are built from it.
 
 Interactive mode needs terminal stdin. One-shot mode runs one command and closes
 model sessions. `/help` lists routes; `/exit` ends interactive use.
