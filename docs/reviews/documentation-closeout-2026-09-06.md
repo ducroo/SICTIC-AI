@@ -1,9 +1,9 @@
 # Documentation consistency closeout — 6 September 2026
 
 This records the documentation pass and the remaining decisions. It is a review
-record, not another source of working instructions. The original
-[inventory](documentation-consistency-inventory-2026-09-06.md) and audit reports
-remain historical snapshots.
+record, not another source of working instructions. The inventory and the audit
+reports it refers to were removed from the repository in December 2026; they
+remain in the Git history. Some skills described here have changed since.
 
 ## Coverage and ownership
 
@@ -27,14 +27,12 @@ entry was introduced to satisfy a document template.
   requirements are distinguished from mechanically enforced validation.
 
 README and installation/operations now agree with the maintained skill documents
-on invocation, storage and maintenance. The old codebase assessment is explicitly
-historical. RAG assessment links are portable; external product claims were not
+on invocation, storage and maintenance. RAG assessment links are portable; external product claims were not
 revalidated during this local-code review.
 
 ## Initial audit findings
 
-See the [original findings](documentation-consistency-audit-2026-09-06.md) for
-evidence. “Documented” means the prose is corrected, not that the behavior has
+From the documentation consistency audit. “Documented” means the prose is corrected, not that the behavior has
 been approved as a new convention.
 
 | Finding | Current status |
@@ -72,7 +70,7 @@ been approved as a new convention.
 
 ## Batch-audit findings
 
-See the [batch audit](batch-audit-workflows-audit-2026-09-06.md).
+From the batch audit workflows audit.
 
 | Finding | Current status |
 |---|---|
@@ -89,7 +87,7 @@ See the [batch audit](batch-audit-workflows-audit-2026-09-06.md).
 
 ## Ranking findings
 
-See the [ranking audit](ranking-workflows-audit-2026-09-06.md).
+From the ranking workflows audit.
 
 | Finding | Current status |
 |---|---|

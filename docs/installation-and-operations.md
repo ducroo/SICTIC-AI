@@ -367,22 +367,22 @@ instead of a page number.
 
 ### Upgrading an existing index
 
-Check the current index with dataset maintenance. The adapter can reconcile
+Check the current index with dossier maintenance. The adapter can reconcile
 legacy layouts during initialization, so diagnostics are not guaranteed to be
-free of initialization side effects. A dataset rebuild uses the configured
+free of initialization side effects. A rebuild uses the configured
 embedding model:
 
 ```bash
 conda run -n sictic-env python -m skills.dossier_maintenance rebuild-index --dossier avientus
 ```
 
-This resets the selected dataset tenant and its indexing checkpoints, then runs
+This resets the selected dossier's tenant and its indexing checkpoints, then runs
 normal synchronization. The reset preserves parsed Markdown. Synchronization can
 still reparse changed sources, missing output or changed parser configuration.
 Use `--no-sync` to stop after the reset. It does not intentionally delete other
 tenants in the shared collection.
 
-## Dataset maintenance
+## Dossier maintenance
 
 ```bash
 python -m skills.dossier_maintenance diagnose
@@ -392,7 +392,7 @@ python -m skills.dossier_maintenance migrate-startup-dossiers
 python -m skills.dossier_maintenance rebuild-index --dossier avientus
 ```
 
-Pruning is a dry run unless `--apply` is supplied. Deletion and generated-dataset
+Pruning is a dry run unless `--apply` is supplied. Deletion and generated-dossier
 reconciliation have different defaults and scopes; consult the
 [dossier maintenance operations table](../skills/dossier_maintenance/SKILL.md#operations-and-effects)
 before using them. See [Retrieval](#retrieval) for rebuild behavior.
@@ -404,7 +404,7 @@ conda run -n sictic-env python -m pytest -q
 ```
 
 The default suite uses isolated local storage and mocked external services.
-Opt-in live tests require their external services and datasets:
+Opt-in live tests require their external services and dossiers:
 
 ```bash
 SICTIC_RUN_LIVE_SMOKE=1 conda run -n sictic-env python -m pytest -q -m live
@@ -431,12 +431,12 @@ See the [inventory, backup and recovery workflow](../skills/dossier_maintenance/
 The adapter retains compatibility with the old collection-per-dataset layout.
 When it finds exact legacy collections belonging to known dossiers, it prepares
 the shared collection, resets their indexing metadata and removes those legacy
-collections. Synchronize the affected datasets to rebuild their indexes.
+collections. Synchronize the affected dossiers to rebuild their indexes.
 A warning identifies this work when it actually occurs; the calendar alone must
 not fail the test suite or disable migration for an older installation.
 
 Before removing this compatibility path, verify every maintained installation
 (including the Mac mini and cloud hosts) uses the shared collections, has no
-remaining known legacy collections, and has successfully rebuilt its datasets.
+remaining known legacy collections, and has successfully rebuilt its indexes.
 Then remove the migration code and update its regression coverage together.
 Until that operational audit is complete, retain the migration and its tests.

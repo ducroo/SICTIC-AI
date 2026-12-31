@@ -80,8 +80,8 @@ the invitation. Dependency outputs are not included in its cache key. Generated
 drafts using the previous key are regenerated once with the final review; manual
 precedence is unchanged. Review prompt/schema changes invalidate generated drafts.
 
-For an application code that cannot resolve locally to the startup dataset,
-Dealum import must resolve the canonical slug first. Check the resolved dataset
+For an application code that cannot resolve locally to the startup's dossier,
+Dealum import must resolve the canonical slug first. Check the resolved dossier
 for a reusable invitation before executing the remaining dependencies.
 
 ## Side effects and failure behavior

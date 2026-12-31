@@ -106,8 +106,7 @@ explicit skill selections and dependencies remain unaffected.
 `person_profile` is not mandatory at any stage. It remains available through
 explicit skill selection, `--skills all`, or as a prerequisite of a selected skill.
 
-`jury-review` and automatic company-research submission have no registry stage
-declarations. CompanyResearch collection below only retrieves existing requests.
+Company research is never ordered automatically. CompanyResearch collection below only retrieves existing requests.
 Mandatory means invoke with
 normal cache reuse, not force regeneration. Selected `prepares_sources` jobs
 finish before insight jobs for the same dossier; bulk execution synchronizes their

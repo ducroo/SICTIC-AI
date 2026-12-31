@@ -1,6 +1,6 @@
 ---
 name: startup_profile
-description: Generate a startup diagnostic with sector from a named dataset, including a prepared temporary dossier. Use to explain the business, technology, market and current challenges.
+description: Generate a startup diagnostic with sector from a named dossier, including a prepared temporary dossier. Use to explain the business, technology, market and current challenges.
 ---
 
 # Startup profile
@@ -24,7 +24,7 @@ current challenges; it does not classify the startup.
 
 ## Workflow and dependencies
 
-Prepare and synchronize the named startup dataset, then select a manual override
+Prepare and synchronize the named startup dossier, then select a manual override
 through InsightFile. If no manual profile exists, call startup_sector's existing
 `startup_sector_as_dict` adapter with its default Dealum provider so edited manual category IDs receive current
 display names and derived fields without rewriting the source file.
@@ -33,12 +33,12 @@ configuration in config_key before checking generated-profile reuse; InsightFile
 owns hashing and freshness. Classification freshness belongs to startup_sector.
 Other providers are neither generated nor validated by this call; their failures
 or reference changes do not block or invalidate this profile.
-Existing generated datasets bypass startup preparation and external imports;
+Existing generated dossiers bypass startup preparation and external imports;
 their profiles are saved within that generated dossier.
 
 For supplied documents, follow the shared
 [temporary-dataset lifecycle](../standards_and_architecture/SKILL.md#temporary-datasets)
-and pass the prepared dataset name. Add further documents for the same startup
+and pass the prepared dossier name. Add further documents for the same startup
 to its existing `datasets/` folder without resetting it. The skill accepts no
 file-input argument.
 
@@ -67,7 +67,7 @@ a successful substantive diagnosis. Consumers can inspect
 conda run -n sictic-env python -m skills.harness '/startup_profile "<STARTUP>"'
 ```
 
-The direct CLI accepts comma-separated `--startups` dataset names. It continues
+The direct CLI accepts comma-separated `--startups` names. It continues
 after individual startup failures, prints successful
 reports, then exits with code 1 if any failed. The harness handles one startup.
 `--startup` remains a direct CLI alias for `--startups`.

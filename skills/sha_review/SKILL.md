@@ -17,7 +17,7 @@ reference template and document-selection concerns.
 ## Workflow and dependencies
 
 Prepare and synchronize the startup, then check manual-first output reuse.
-Freshness covers indexed dataset revisions, SHA/structured_output
+Freshness covers indexed dossier revisions, SHA/structured_output
 configuration and output schema version. The registry has no profile prerequisite.
 
 On a cache miss, the LLM selects the best substantive English-language SHA,

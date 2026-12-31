@@ -1,6 +1,6 @@
 ---
 name: startup_sector
-description: Classify a startup independently with Dealum, Dealroom, PitchBook and Startupticker taxonomies, using shared dataset evidence and provider-specific confidence and rationale.
+description: Classify a startup independently with Dealum, Dealroom, PitchBook and Startupticker taxonomies, using shared dossier evidence and provider-specific confidence and rationale.
 ---
 
 # Startup sector
@@ -78,8 +78,8 @@ count as evidence of absence. PitchBook ancestors are derived from industry IDs.
 ## Workflow and dependencies
 
 1. Prepare startup dossiers through `ensure_startup_dataset`, including canonical
-   aliases and the existing gated Dealum import; strictly synchronize the dataset.
-   Prepared generated datasets skip external preparation. Other domains are rejected.
+   aliases and the existing gated Dealum import; strictly synchronize the dossier.
+   Prepared generated dossiers skip external preparation. Other domains are rejected.
 2. Use shared InsightFile lookup to select a provider-specific manual override,
    then a compatible old root-level manual override, then a reusable provider JSON.
    Validate only the requested provider before returning it.
@@ -87,8 +87,8 @@ count as evidence of absence. PitchBook ancestors are derived from industry IDs.
    business-model sections from the latest local Dealum application when available.
    Use the importer’s snapshot inventory and canonical Markdown source, preserving
    its dated source reference. These company statements are evidence, not verified
-   facts or an override of more current documents. Generated datasets and dossiers
-   without an application rely on retrieval.
+   facts or an override of more current documents. Generated dossiers, and others
+   without an application, rely on retrieval.
    Call shared `dataset_search` separately for the three configured
    queries: principal product/benefit, customers/application, and enabling mechanism.
    Split the existing 25-chunk budget across them (9/8/8), so technical passages
@@ -151,12 +151,14 @@ cannot block a Dealum call or startup_profile.
 Successful retrieval with zero hits and no application proposition saves one
 explicit unresolved provider result with L confidence and no evidence, without model calls. Normal freshness applies.
 For user-supplied text or documents, use the shared temporary-dataset lifecycle:
-prepare once, then pass the dataset name. Additional evidence for the same
+prepare once, then pass the dossier name. Additional evidence for the same
 investigation is added without wiping that dossier.
 
-The registry remains unchanged: this is an optional standalone bulk skill for
-startup/generated datasets and a prerequisite of startup_profile. Both bulk
-refresh and startup_profile use the default Dealum classification. No dependency
+In a default bulk refresh this skill is mandatory for every selected startup dossier,
+at every Dealum stage, including open applications. With `--skills`, it runs only when
+selected or as a prerequisite of a selected skill, such as startup_profile. Bulk
+refresh does not select generated dossiers; run the skill on those directly. Both
+bulk refresh and startup_profile use the default Dealum classification. No dependency
 on startup_profile is introduced; dd_checks retains its own product classifier.
 
 ## Usage

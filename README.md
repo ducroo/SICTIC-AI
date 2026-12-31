@@ -138,7 +138,7 @@ The installer suggests sensible values for a new `.env`:
 |---|---|---|
 | `REPO_PATH` | Root of this Git repository and its source code | `/Users/you/SICTIC-AI` |
 | `INSTALLED_SKILLS_PATH` | Optional directory receiving agent-discoverable copies of skills | `none` or `/Users/you/.claude/skills` |
-| `LOCAL_STORAGE_PATH` | Local root containing startup, community, and generated datasets and insights | `/Users/you/SICTIC-AI/local_storage` |
+| `LOCAL_STORAGE_PATH` | Local root containing the startup, community, and generated dossiers | `/Users/you/SICTIC-AI/local_storage` |
 | `LOCAL_DATA_PATH` | Machine-local root under which `cache/` and `docling_data/` are stored | `/Users/you/SICTIC-AI` |
 
 All skills operate on `LOCAL_STORAGE_PATH`. Optional Google Drive
@@ -225,10 +225,10 @@ Running `startup_profile` writes its report to that dossier’s `insights/` fold
 |---|---|
 | `<LOCAL_STORAGE_PATH>/storage/startups/<startup>/` | Startup dossiers, including pitch decks, Dealum imports, LinkedIn profiles, and due-diligence reports. |
 | `<LOCAL_STORAGE_PATH>/storage/community/<community>/` | Community dossiers such as `sictic-members`, including member source files, rosters, and profiles. |
-| `<LOCAL_STORAGE_PATH>/storage/generated/<dataset>/` | Datasets assembled from existing insights, plus their associated reports and operational records such as email delivery receipts. |
+| `<LOCAL_STORAGE_PATH>/storage/generated/<dossier>/` | Dossiers assembled from existing insights, plus their associated reports and operational records such as email delivery receipts. |
 | `<LOCAL_DATA_PATH>/docling_data/` | Parsed documents and ingestion records used to build the search index. |
 | `<LOCAL_DATA_PATH>/cache/` | Local runtime state, including the compiled configuration, scheduler state, and CompanyResearch requests. |
-| `<REPO_PATH>/cache/` | LinkedIn request registry, scrape journals, and the verified alias index. With the default setup, `REPO_PATH` and `LOCAL_DATA_PATH` point to the same folder. |
+| `<REPO_PATH>/cache/` | LinkedIn request registry, scrape journals, and the verified alias index. With the default setup, `REPO_PATH` and `LOCAL_DATA_PATH` point to the same folder. [Which cache files to keep](skills/standards_and_architecture/references/architecture.md#what-to-keep-in-cache) |
 | `<REPO_PATH>/qdrant_data/` | Search indexes when Qdrant is started with the repository launcher. |
 
 **Keep source files, manual insights, and operational records.** Manual rosters
@@ -243,13 +243,20 @@ search index while reusing valid parsed documents.
 
 ## Where to learn more
 
-The `docs/` folder currently contains:
+The guides in the `docs/` folder:
 
 - [Installation and operations](docs/installation-and-operations.md): detailed
   installer modes, environment and model configuration, background services,
   command interfaces, retrieval, maintenance, and tests.
-- [Codebase assessment](docs/codebase-assessment.md): a historical architecture
-  review; use current standards and skill documents for implementation contracts.
+- [Cap table and loan analysis](docs/captable.md): how the cap table skills work,
+  with a [plain-language guide to the checks](docs/captable-checks.md) and the
+  [design rationale](docs/captable-design.md).
+- [CLA term sheet review](docs/cla-review-design.md): the design of `cla_review`.
+- [RAG backend requirements](docs/rag-backend-requirements.md) and the
+  [Open WebUI and RAGFlow assessment](docs/open-webui-ragflow-assessment.md): a
+  comparison from September 2026.
+
+`docs/reviews/` holds dated reviews and pilots. They are records, not instructions.
 
 ## Optional Google Drive synchronization
 

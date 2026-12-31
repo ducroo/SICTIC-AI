@@ -1,6 +1,6 @@
 ---
 name: persons_in_dataset
-description: Discover startup founders and employees from the full parsed dataset, company website, web search and LinkedIn. Generate a refreshable roster; a deal-lead manual roster always takes precedence.
+description: Discover startup founders and employees from the full parsed dossier, company website, web search and LinkedIn. Generate a refreshable roster; a deal-lead manual roster always takes precedence.
 ---
 
 # Persons in dataset
@@ -39,10 +39,10 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    discovery configuration, the context cap, startup aliases and installed NER package versions.
    New raw LinkedIn JSON
    therefore invalidates reuse even before its indexed revision changes.
-3. On a miss, synchronize. Only for datasets in the startups domain, call the public startup_profile workflow, which
+3. On a miss, synchronize. Only for dossiers in the startups domain, call the public startup_profile workflow, which
    applies its own manual/freshness selection. Supply its returned content to
    the person-selection LLM prompt. Startup-specific instructions and retrieval queries use
-   that same domain condition; other datasets use generic person-discovery instructions.
+   that same domain condition; other dossiers use generic person-discovery instructions.
    This skill does not separately look up
    startup_profile artifacts or reproduce their configuration keys.
 4. Examine all current sources' available parsed Markdown using shared source
@@ -54,7 +54,7 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    candidates, including email-only identities. Sum those contributions per person;
    repeated mentions/pages in the same document do not add weight. Ties sort by
    name and canonical identifier. There is no early person-count cutoff.
-5. Select an unambiguous website documented in the dataset. Call the canonical
+5. Select an unambiguous website documented in the dossier. Call the canonical
    website-import skill, which owns the one-time snapshot guard and shared crawl
    configuration (including PDFs), then synchronize and scan newly acquired source material.
    Existing website snapshots are reused even for explicit URL calls. Missing/ambiguous URLs are logged.
@@ -64,7 +64,7 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    web search, looking for founders and employees associated with the startup.
    There are no per-person searches and no separate general web search. The
    configured result limit defaults to 10. Retain returned profile IDs and snippets
-   as unverified evidence; names without IDs remain valid dataset candidates.
+   as unverified evidence; names without IDs remain valid candidates.
    Resolve verified aliases before looking up candidate LinkedIn IDs in the cache
    or registering requests.
    Expected acquisition errors are logged and mark newly generated rosters
@@ -125,7 +125,7 @@ matches are candidate evidence, not proof of identity or affiliation.
 For `sictic-members`, preserve the original workflow: return an existing manual
 roster, otherwise create a manual roster from the local LinkedIn cache only.
 No NER, web search, profile fetching or startup profile is used on that path.
-Other non-startup datasets can use local discovery and LinkedIn evidence without
+Other non-startup dossiers can use local discovery and LinkedIn evidence without
 calling startup-specific profile, website or company-search workflows.
 
 ## Cost, side effects and failure behavior
@@ -154,7 +154,7 @@ affect reusable selection. Normal freshness and manual precedence still apply,
 including invalidation when newly imported LinkedIn source files change.
 There is no retry timer, automatic pause state, or subscription management.
 Programming errors, invalid responses, ingestion and save failures still propagate.
-Website imports with no saved HTML are logged and discovery continues with dataset
+Website imports with no saved HTML are logged and discovery continues with dossier
 evidence. Partial crawls use the saved pages. Both cases mark new roster Markdown
 incomplete; unrelated website errors still propagate.
 
@@ -170,7 +170,7 @@ or through the declared bulk dependency to refresh before profiling. The skill
 composes startup_profile itself after its cache check; its registry entry does
 not introduce an eager startup_profile prerequisite.
 
-Website/search changes alone do not trigger a refresh while the dataset and
+Website/search changes alone do not trigger a refresh while the dossier and
 other cache inputs remain unchanged. Startup-profile edits or configuration
 changes alone also do not invalidate the roster: roster reuse is checked before
 calling that skill. Local NER can miss or misclassify names;

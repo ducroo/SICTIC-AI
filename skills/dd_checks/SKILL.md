@@ -74,7 +74,7 @@ requests nor consumes that profile.
 After synchronization, a manual report is returned as it is. A generated report
 is reused while it and the priorities match the configuration (`dd_checks` and
 the priorities format of `dd_priorities`), the manual chapter audits and the
-indexed dataset revision.
+indexed dossier revision.
 Otherwise the OpenAI Agents SDK runs two agents with the configured model
 through LiteLLM:
 
@@ -117,10 +117,10 @@ of batch audit, see
 
 ### Pipeline
 
-`assess_dd_dataset` runs the pipeline on a prepared dataset. After
+`assess_dd_dataset` runs the pipeline on a prepared dossier. After
 synchronization, select a manual or reusable final report through
 `InsightFile.find(selection="reusable")`, using DD and structured_output
-configuration and the indexed dataset revision. Return it before product-type
+configuration and the indexed dossier revision. Return it before product-type
 classification or chapter audits. On a cache miss, classify the product type
 with the configured JSON schema and assemble the final report, reusing eligible
 chapter audits. Chapter audits include the product-type context, so they are
