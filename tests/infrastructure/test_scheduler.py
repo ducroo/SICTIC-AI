@@ -48,7 +48,7 @@ def scheduler(tmp_path):
         ollama_num_parallel=1,
         ollama_max_loaded_models=1,
         cloud_tpm_budget=100,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 

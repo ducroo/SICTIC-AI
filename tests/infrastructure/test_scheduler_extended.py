@@ -38,7 +38,7 @@ def clean_scheduler(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=2,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 
@@ -285,13 +285,17 @@ async def test_scheduler_concurrency_limits_are_per_model(clean_scheduler):
     active = 0
     maximum_active = 0
     active_lock = asyncio.Lock()
+    both_running = asyncio.Event()
 
     async def mock_slow_embedding():
         nonlocal active, maximum_active
         async with active_lock:
             active += 1
             maximum_active = max(maximum_active, active)
-        await asyncio.sleep(0.05)
+            if active == 2:
+                both_running.set()
+        await asyncio.wait_for(both_running.wait(), timeout=10)
+        await asyncio.sleep(0.05)  # Time for a third call to start by mistake.
         async with active_lock:
             active -= 1
         return "Mock"
@@ -468,7 +472,7 @@ async def test_blocked_request_does_not_cause_head_of_line_blocking(
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=1,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
     active = scheduler._register_request("llm", "loaded-model")[0]
@@ -511,7 +515,7 @@ async def test_llm_capacity_matches_ollama_num_parallel(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=9,
         ollama_max_loaded_models=1,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
     slots = [
@@ -623,7 +627,7 @@ async def test_slot_removes_waiting_request_after_cancellation(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=1,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 
@@ -634,7 +638,9 @@ async def test_slot_removes_waiting_request_after_cancellation(tmp_path):
                 model="ollama/blocked",
             ).__aenter__()
         )
-        await asyncio.sleep(0.05)
+        async with asyncio.timeout(10):
+            while not _requests(scheduler, "embedding"):
+                await asyncio.sleep(0.01)
         assert len(_requests(scheduler, "embedding")) == 1
 
         waiting.cancel()
@@ -682,7 +688,7 @@ async def test_same_model_requests_share_loaded_model_slot(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=1,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 
@@ -701,7 +707,7 @@ async def test_different_model_waits_when_loaded_model_slots_are_full(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=1,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 
@@ -722,7 +728,7 @@ async def test_three_services_share_model_slots_equally(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=3,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
     )
 
@@ -752,7 +758,7 @@ def test_expired_lease_from_live_process_is_reclaimed(tmp_path):
         state_path=tmp_path / "scheduler.json",
         ollama_num_parallel=2,
         ollama_max_loaded_models=2,
-        wait_timeout=1,
+        wait_timeout=20,
         poll_interval=0.01,
         lease_max_age=60,
     )

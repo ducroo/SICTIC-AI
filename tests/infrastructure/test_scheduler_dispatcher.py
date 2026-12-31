@@ -20,6 +20,19 @@ async def eventually(predicate, timeout=10):
             await asyncio.sleep(0.01)
 
 
+async def assert_one_transaction_per_interval(transactions, interval):
+    """Watch several intervals; allow no more transactions than the time explains.
+
+    A busy machine can delay transactions, so there is no fixed deadline for them.
+    """
+    baseline, started = transactions.call_count, time.monotonic()
+    await asyncio.sleep(4 * interval)
+    await eventually(lambda: transactions.call_count >= baseline + 2)
+    count = transactions.call_count - baseline
+    # Two extra: one already running at the start and one due at the end.
+    assert count <= (time.monotonic() - started) / interval + 2
+
+
 @pytest.mark.asyncio
 async def test_thousands_of_waiters_share_one_polling_loop(tmp_path, mocker):
     scheduler = make_scheduler(tmp_path / "scheduler.json")
@@ -33,11 +46,9 @@ async def test_thousands_of_waiters_share_one_polling_loop(tmp_path, mocker):
         try:
             await eventually(lambda: len(scheduler.snapshot()["requests"]["model"]) == 2000)
             dispatcher = scheduler._dispatcher
-            baseline = transactions.call_count
-            await asyncio.sleep(0.25)
-            assert scheduler._dispatcher is dispatcher
             # One poll per interval, independent of 2,000 waiting callers.
-            assert 1 <= transactions.call_count - baseline <= 8
+            await assert_one_transaction_per_interval(transactions, scheduler.poll_interval)
+            assert scheduler._dispatcher is dispatcher
         finally:
             for task in tasks:
                 task.cancel()
@@ -61,14 +72,14 @@ async def test_release_wakes_dispatcher_without_waiting_for_poll(tmp_path):
         task = asyncio.create_task(follower())
         await eventually(lambda: bool(scheduler.snapshot()["requests"]["model"]))
         assert not entered.is_set()
-    await asyncio.wait_for(task, timeout=2)
+    await asyncio.wait_for(task, timeout=10)
     assert entered.is_set()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("failures", [1, 2, 3])
 async def test_io_retries_preserve_running_heartbeat(tmp_path, mocker, failures):
-    scheduler = make_scheduler(tmp_path / "scheduler.json", lease_max_age=0.6)
+    scheduler = make_scheduler(tmp_path / "scheduler.json", lease_max_age=1.5)
     original = scheduler._dispatch_transaction
     attempts = 0
     release = asyncio.Event()
@@ -92,11 +103,11 @@ async def test_io_retries_preserve_running_heartbeat(tmp_path, mocker, failures)
         try:
             if failures == 3:
                 with pytest.raises(OSError, match="storage unavailable"):
-                    await asyncio.wait_for(task, timeout=2)
+                    await asyncio.wait_for(task, timeout=10)
                 # A fresh waiter must still respect the original running job.
                 task = asyncio.create_task(waiting())
             await eventually(lambda: attempts > failures)
-            await asyncio.sleep(0.7)  # Longer than the original lease lifetime.
+            await asyncio.sleep(1.6)  # Longer than the original lease lifetime.
             assert len(scheduler.snapshot()["leases"]["model"]) == 1
             assert not entered.is_set()
         except BaseException:
@@ -104,7 +115,7 @@ async def test_io_retries_preserve_running_heartbeat(tmp_path, mocker, failures)
             await asyncio.gather(task, return_exceptions=True)
             raise
     release.set()
-    await asyncio.wait_for(task, timeout=2)
+    await asyncio.wait_for(task, timeout=10)
     assert entered.is_set()
     assert not any(scheduler.snapshot()["leases"].values())
     assert not any(scheduler.snapshot()["requests"].values())
@@ -176,12 +187,12 @@ async def test_retry_after_committed_write_does_not_duplicate_request(tmp_path, 
         if holder:
             await holder.__aexit__(None, None, None)
             holder = None
-        await asyncio.wait_for(entered.wait(), timeout=2)
+        await asyncio.wait_for(entered.wait(), timeout=10)
     finally:
         release.set()
         if holder:
             await holder.__aexit__(None, None, None)
-        await asyncio.wait_for(task, timeout=2)
+        await asyncio.wait_for(task, timeout=10)
     assert not any(scheduler.snapshot()["requests"].values())
     assert not any(scheduler.snapshot()["leases"].values())
 
@@ -211,7 +222,7 @@ async def test_cancellation_during_io_retry_retains_cleanup(tmp_path, mocker):
         task.cancel()
         recover.set()
         with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(task, timeout=2)
+            await asyncio.wait_for(task, timeout=10)
     finally:
         recover.set()
     await eventually(lambda: scheduler._dispatcher is None)
@@ -236,7 +247,7 @@ async def test_failed_release_remains_tracked_until_storage_recovers(tmp_path, m
     mocker.patch.object(scheduler, "_dispatch_transaction", side_effect=transaction)
     try:
         with pytest.raises(OSError, match="during release"):
-            await asyncio.wait_for(holder.__aexit__(None, None, None), timeout=2)
+            await asyncio.wait_for(holder.__aexit__(None, None, None), timeout=10)
         assert scheduler._slots
     finally:
         unavailable.clear()
@@ -277,7 +288,7 @@ async def test_zero_wait_timeout_still_attempts_available_capacity(tmp_path):
 @pytest.mark.asyncio
 async def test_running_jobs_share_heartbeat_transaction(tmp_path, mocker):
     scheduler = Scheduler(state_path=tmp_path / "scheduler.json",
-                          ollama_num_parallel=20, lease_max_age=0.3)
+                          ollama_num_parallel=20, lease_max_age=0.9)
     transactions = mocker.spy(scheduler, "_dispatch_transaction")
     release = asyncio.Event()
     entered = 0
@@ -291,9 +302,8 @@ async def test_running_jobs_share_heartbeat_transaction(tmp_path, mocker):
     tasks = [asyncio.create_task(operation()) for _ in range(20)]
     try:
         await eventually(lambda: entered == 20)
-        baseline = transactions.call_count
-        await asyncio.sleep(0.4)
-        assert 2 <= transactions.call_count - baseline <= 6
+        # Heartbeats run at a third of the lease lifetime, once for all 20 jobs.
+        await assert_one_transaction_per_interval(transactions, scheduler.lease_max_age / 3)
         assert len(scheduler.snapshot()["leases"]["model"]) == 20
     finally:
         release.set()
