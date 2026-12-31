@@ -375,8 +375,10 @@ and technical errors remain distinct. Use shared generation and validation.
 
 The API returns one canonical JSON `InsightFile` per checklist. Version 2 stores
 the response schema and nests each assessment under `result`, alongside the
-engine-owned check number, name and `error`. Technical failures have a null
-result and a nonempty error; no domain status is synthesized. Old audit formats
+engine-owned check number, name and `error`. If a check fails technically, the run
+raises and the audit is not saved; no domain status is synthesized. Run several
+audits with `finish_audits`, so that the successful ones are saved. Older files can
+contain checks with a null result and an error. Old audit formats
 are unsupported and require regeneration or replacement. Use
 `validate_audit_document(..., require_complete=True)` before final output, and
 `json_to_markdown_table` for tables whose columns follow schema properties and
@@ -811,22 +813,13 @@ defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
 hand in `skills/harness/harness.py`; the options of `startup_website_import` are
 declared in its own CLI.
 
-### Failed runs
+### Finished and failed runs
 
-A run that fails leaves the user with no less than before, in every skill, with or
-without a forced refresh:
-
-- An incomplete result never replaces or hides a better stored one, even when that
-  one is based on older documents or settings. Call `keep_better_version`
-  (`lib/insights/refresh.py`) before saving a result that lacks something because
-  of an error. It stops the run and says which file was kept and whether it is
-  older. `batch_audit` does this for failed checks.
-- Overwrite a file only with a finished result. Never delete files to make room or
-  to undo a run. A skill whose files depend on each other holds them back with
-  `save_when_finished` (`lib/insights/held.py`).
-- `persons_in_dataset` and `person_profile` are the exception in a normal run: when
-  LinkedIn or a website is unavailable, they save the available evidence with an
-  INCOMPLETE notice, so that dependent skills can continue.
+A run that finishes saves its result, and the latest version wins. A run that
+fails saves nothing over the stored files, and never deletes any. This applies to
+every skill, with or without a forced refresh. `batch_audit` does not save an audit
+with a failed check. A forced refresh of a skill whose files depend on each other
+holds them back with `save_when_finished` (`lib/insights/held.py`).
 
 ### Forced refresh
 

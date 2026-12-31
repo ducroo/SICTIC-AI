@@ -423,20 +423,3 @@ async def test_force_refresh_repeats_discovery_but_keeps_a_manual_roster(discove
     [selected] = await discovery.persons_in_dataset("acme", force_refresh=True)
     assert selected.path == manual.path
     assert discovery.reconcile_people.await_count == 2
-
-
-@pytest.mark.asyncio
-async def test_forced_refresh_keeps_the_complete_roster_when_retrieval_fails(discovery):
-    [roster] = await discovery.persons_in_dataset("acme")
-    before = roster.content()
-    discovery.website_from_evidence.return_value = "https://acme.example"
-    discovery.startup_website_import.return_value.failed_pages = 2
-    with pytest.raises(RuntimeError, match="was kept"):
-        await discovery.persons_in_dataset("acme", force_refresh=True)
-    assert roster.content() == before and roster.is_reusable()
-
-    # A roster that is already marked incomplete can be replaced.
-    notice = discovery.load_repository_config("persons_in_dataset", "discovery")["incomplete_notice"]
-    roster.save(f"{notice}\n\nearlier outage\n\n{before}")
-    [updated] = await discovery.persons_in_dataset("acme", force_refresh=True)
-    assert "earlier outage" not in updated.content()

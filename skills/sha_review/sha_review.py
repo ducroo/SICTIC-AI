@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import asyncio
 import json
 from functools import partial
 from typing import Any
 
-from lib.batch_audit import batch_audit
+from lib.batch_audit import batch_audit, finish_audits
 from lib.batch_audit.schema import validate_audit_document
 from lib.datasets.documents import resolve_document_path
 from lib.datasets.ingestion import sync_datasets
@@ -241,20 +240,17 @@ async def _run_audits(
         raise ValueError("sha_review.checklists must contain configured checklists.")
 
     checklist_keys = sorted(checklists)
-    tasks = {
-        checklist_key: asyncio.create_task(
-            batch_audit(
-                dataset_name=dataset_name,
-                checklist_markdown=checklists[checklist_key],
-                skill_name="sha_review",
-                llm_instructions=instructions,
-                response_schema=sha_config["audit_response_schema"],
-                force_refresh=force_refresh,
-            )
+    results = await finish_audits([
+        batch_audit(
+            dataset_name=dataset_name,
+            checklist_markdown=checklists[checklist_key],
+            skill_name="sha_review",
+            llm_instructions=instructions,
+            response_schema=sha_config["audit_response_schema"],
+            force_refresh=force_refresh,
         )
         for checklist_key in checklist_keys
-    }
-    results = await asyncio.gather(*tasks.values())
+    ])
 
     audits: list[tuple[str, dict[str, Any]]] = []
     for checklist_key, audit_insight in zip(checklist_keys, results):

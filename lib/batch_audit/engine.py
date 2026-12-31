@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime, timezone
+from collections.abc import Awaitable
 from typing import Any
 
 from lib.batch_audit.checklist import ChecklistCheck, parse_checklist
@@ -19,7 +20,6 @@ from lib.infrastructure.configuration import (
 from lib.infrastructure.logging import get_logger
 from lib.infrastructure.ai_text_generation import generate_json
 from lib.insights import InsightFile
-from lib.insights.refresh import keep_better_version
 from lib.model_config import llm_model
 from lib.slugify import slugify
 
@@ -96,21 +96,19 @@ async def _run_check(
         return {"result": None, "error": str(error) or type(error).__name__}
 
 
-def _failed_checks(audit: dict[str, Any]) -> list[str]:
-    return [
-        f"{check['check']}: {check['error']}"
-        for chapter in audit["chapters"]
-        for check in chapter["checks"]
-        if check["error"] is not None
-    ]
+async def finish_audits(audits: list[Awaitable[InsightFile]]) -> list[InsightFile]:
+    """Run several audits and return them in order.
 
-
-def _has_fewer_failures(content: str, failures: int) -> bool:
-    """Return whether a stored audit is valid and has fewer failed checks."""
-    try:
-        return len(_failed_checks(validate_audit_document(json.loads(content)))) < failures
-    except (ValueError, json.JSONDecodeError):
-        return False
+    All of them finish before a failure is raised, so that the successful ones
+    are saved and a new run repeats only the failed ones.
+    """
+    outcomes = await asyncio.gather(*audits, return_exceptions=True)
+    failures = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
+    if len(failures) > 1:
+        raise RuntimeError("; ".join(str(failure) for failure in failures)) from failures[0]
+    if failures:
+        raise failures[0]
+    return outcomes
 
 
 async def batch_audit(
@@ -129,8 +127,10 @@ async def batch_audit(
     Every check assesses the supplied context even when search finds no chunks.
     A lack of evidence is an assessment outcome, not a reason to skip the check.
     Search failures still produce technical errors rather than missing evidence.
-    With force_refresh, only a manual audit is reused. If checks fail, a stored
-    audit with fewer failed checks is kept and an error is raised.
+    With force_refresh, only a manual audit is reused.
+
+    Raises:
+        RuntimeError: A check failed. The audit is not saved.
     """
     validate_response_schema(response_schema)
     if not isinstance(llm_instructions, str) or not llm_instructions.strip():
@@ -212,6 +212,12 @@ async def batch_audit(
             for number, task in tasks.items()
         )
 
+    failures = [f"{check.name}: {results[check.number]['error']}" for check in checks if results[check.number]["error"]]
+    if failures:
+        raise RuntimeError(
+            f"{len(failures)} of {len(checks)} checks failed, so the audit was not saved: " + "; ".join(failures)
+        )
+
     audit = {
         "schema_version": AUDIT_SCHEMA_VERSION,
         "skill": skill_name,
@@ -236,12 +242,5 @@ async def batch_audit(
             for chapter in checklist.chapters
         ],
     }
-    failures = _failed_checks(audit)
-    if failures:
-        keep_better_version(
-            insight,
-            f"{len(failures)} of {len(checks)} checks failed ({'; '.join(failures)})",
-            is_better=lambda stored: _has_fewer_failures(stored, len(failures)),
-        )
     insight.save(json.dumps(audit, ensure_ascii=False, indent=2) + "\n")
     return insight

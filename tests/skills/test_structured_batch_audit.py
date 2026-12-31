@@ -275,7 +275,7 @@ async def test_structured_batch_audit_passes_schema_without_duplicate_reviewer(
 
 
 @pytest.mark.asyncio
-async def test_structured_batch_audit_records_absent_response_as_technical_failure(
+async def test_structured_batch_audit_rejects_an_absent_response(
     mock_env,
     monkeypatch,
 ):
@@ -292,25 +292,22 @@ async def test_structured_batch_audit_records_absent_response_as_technical_failu
         fake_dataset_chat,
     )
 
-    insight = await batch_audit(
-        dataset_name="example-startup",
-        skill_name="submission_ready",
-        checklist_markdown=CHECKLIST.replace(
-            "### Legal form\n\nIs the current legal form established?\n",
-            "",
-        ),
-        llm_instructions="Return JSON.",
-        response_schema=AUDIT_SCHEMA,
-    )
-
-    check = json.loads(insight.content())["chapters"][0]["checks"][0]
+    with pytest.raises(RuntimeError, match="1 of 1 checks failed.*returned no assessment"):
+        await batch_audit(
+            dataset_name="example-startup",
+            skill_name="submission_ready",
+            checklist_markdown=CHECKLIST.replace(
+                "### Legal form\n\nIs the current legal form established?\n",
+                "",
+            ),
+            llm_instructions="Return JSON.",
+            response_schema=AUDIT_SCHEMA,
+        )
     assert calls == 1
-    assert check["result"] is None
-    assert "returned no assessment" in check["error"]
 
 
 @pytest.mark.asyncio
-async def test_structured_batch_audit_records_exhausted_errors(
+async def test_structured_batch_audit_saves_nothing_after_exhausted_errors_and_recovers(
     mock_env,
     monkeypatch,
 ):
@@ -324,17 +321,16 @@ async def test_structured_batch_audit_records_exhausted_errors(
         failing_dataset_chat,
     )
 
-    insight = await batch_audit(
-        dataset_name="example-startup",
-        skill_name="submission_ready",
-        checklist_markdown=CHECKLIST,
-        llm_instructions="Return JSON.",
-        response_schema=AUDIT_SCHEMA,
-    )
-
-    checks = json.loads(insight.content())["chapters"][0]["checks"]
-    assert all(check["result"] is None for check in checks)
-    assert all("failed after 3 attempts" in check["error"] for check in checks)
+    with pytest.raises(RuntimeError, match="2 of 2 checks failed.*failed after 3 attempts"):
+        await batch_audit(
+            dataset_name="example-startup",
+            skill_name="submission_ready",
+            checklist_markdown=CHECKLIST,
+            llm_instructions="Return JSON.",
+            response_schema=AUDIT_SCHEMA,
+        )
+    audits = dataset_location_for_domain("example-startup", "startups").insights_rel
+    assert not get_storage().exists(f"{audits}/batch_audit")
 
     async def recovered_dataset_chat(**_kwargs):
         return {
@@ -553,67 +549,39 @@ def _audit(**options):
     return batch_audit("example-startup", CHECKLIST, response_schema=DD_SCHEMA, llm_instructions="Assess.", **options)
 
 
-REGISTRATION, LEGAL_FORM = "commercial registry", "legal form established"
-
-
-@pytest.mark.asyncio
-async def test_failed_forced_refresh_keeps_the_complete_audit(mock_env, monkeypatch):
-    _indexed_dataset()
-    _answers(monkeypatch)
-    before = (await _audit()).content()
-
-    _answers(monkeypatch, LEGAL_FORM)
-    with pytest.raises(RuntimeError, match="Legal form: model timed out.*was kept"):
-        await _audit(force_refresh=True)
-    kept = await _audit()
-    assert kept.content() == before, "The stored audit is unchanged and still reusable."
-
-
-@pytest.mark.asyncio
-async def test_forced_refresh_saves_an_audit_with_as_much_or_more(mock_env, monkeypatch):
-    _indexed_dataset()
-    _answers(monkeypatch, REGISTRATION, LEGAL_FORM)
-    first = await _audit(force_refresh=True)
-    assert first.content().count("model timed out") == 2, "Without an earlier audit, the incomplete one is saved."
-    _answers(monkeypatch, LEGAL_FORM)
-    assert (await _audit(force_refresh=True)).content().count("model timed out") == 1
-    _answers(monkeypatch, REGISTRATION, LEGAL_FORM)
-    with pytest.raises(RuntimeError, match="was kept"):
-        await _audit(force_refresh=True)
-    assert first.content().count("model timed out") == 1
-    _answers(monkeypatch)
-    assert "model timed out" not in (await _audit(force_refresh=True)).content()
+LEGAL_FORM = "legal form established"
 
 
 PREFERRED, ACTIVE = "ollama/preferred:1b", "ollama/active:1b"
 
 
-def _use_model(monkeypatch, model):
-    monkeypatch.setenv("RANKED_LLMS", f"{PREFERRED},{ACTIVE}")
-    monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda: model)
-
-
-@pytest.mark.parametrize("complete,incomplete", [(ACTIVE, PREFERRED), (PREFERRED, ACTIVE)])
-@pytest.mark.parametrize("refreshing", [ACTIVE, PREFERRED])
+@pytest.mark.parametrize("incomplete", [PREFERRED, ACTIVE])
+@pytest.mark.parametrize("refreshing", [PREFERRED, ACTIVE])
 @pytest.mark.asyncio
-async def test_failed_forced_refresh_checks_the_audits_of_every_model(
-    mock_env, monkeypatch, complete, incomplete, refreshing,
-):
+async def test_failed_forced_refresh_changes_no_audit_of_any_model(mock_env, monkeypatch, incomplete, refreshing):
+    monkeypatch.setenv("RANKED_LLMS", f"{PREFERRED},{ACTIVE}")
     _indexed_dataset()
+    _answers(monkeypatch)
     stored = {}
-    # Save the incomplete audit first: the complete one would be reused or kept.
-    for model, failing in ((incomplete, [LEGAL_FORM]), (complete, [])):
-        _use_model(monkeypatch, model)
-        _answers(monkeypatch, *failing)
+    for model in (PREFERRED, ACTIVE):
+        monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda model=model: model)
         audit = await _audit(force_refresh=True)
+        if model == incomplete:
+            document = json.loads(audit.content())
+            document["chapters"][0]["checks"][0].update(result=None, error="earlier timeout")
+            audit.save(json.dumps(document))
         stored[audit.path] = audit.content()
     assert len(stored) == 2
 
-    _use_model(monkeypatch, refreshing)
+    monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda: refreshing)
     _answers(monkeypatch, LEGAL_FORM)
-    with pytest.raises(RuntimeError, match=f"{complete.split('/')[1].split(':')[0]}.*was kept"):
+    with pytest.raises(RuntimeError, match="1 of 2 checks failed.*Legal form: model timed out"):
         await _audit(force_refresh=True)
     assert {path: get_storage().read_text(path) for path in stored} == stored
+
+    _answers(monkeypatch)
+    finished = await _audit(force_refresh=True)
+    assert finished.model == refreshing and "timeout" not in finished.content(), "A finished run wins."
 
 
 @pytest.mark.asyncio
@@ -628,21 +596,9 @@ async def test_failed_normal_run_keeps_the_audit_of_the_older_documents(mock_env
     manifest.indexed_dataset_revision = "revision-2"
     manifest.save()
     _answers(monkeypatch, LEGAL_FORM)
-    with pytest.raises(RuntimeError, match="model timed out.*was kept. It is based on older documents or settings"):
+    with pytest.raises(RuntimeError, match="1 of 2 checks failed.*model timed out"):
         await _audit()
     assert stored.content() == before
 
     _answers(monkeypatch)
-    updated = await _audit()
-    assert updated.is_reusable(), "The next run tries again."
-
-
-@pytest.mark.asyncio
-async def test_kept_current_audit_is_not_called_older(mock_env, monkeypatch):
-    _indexed_dataset()
-    _answers(monkeypatch)
-    await _audit()
-    _answers(monkeypatch, LEGAL_FORM)
-    with pytest.raises(RuntimeError) as error:
-        await _audit(force_refresh=True)
-    assert "older" not in str(error.value)
+    assert (await _audit()).is_reusable(), "The next run tries again."

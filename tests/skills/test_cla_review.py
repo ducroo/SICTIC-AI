@@ -629,7 +629,7 @@ async def test_bespoke_documentation_form_ranks_too(mock_env, monkeypatch):
 async def test_a_failed_check_blocks_the_report(mock_env, monkeypatch):
     _install("acme", {"legal/a/ts.md": TERM_SHEET})
     calls = _patched(monkeypatch, audit_error="model down")
-    with pytest.raises(ValueError, match="'model down' is not of type 'null'"):
+    with pytest.raises(RuntimeError, match="audit was not saved: .*model down"):
         await cla_review("acme", document="legal/a/ts.md")
     assert calls["synthesis"] == 0
     assert not InsightFile("acme", "cla_review", llm_model(), identifier=f"acme-{_slug('legal/a/ts.md')}").exists()

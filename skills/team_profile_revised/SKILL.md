@@ -34,7 +34,8 @@ include the larger team only where material to execution, support or governance.
 
 The skill supplies `audit_response_schema.json` to the engine. Assessment fields
 and status values are schema-defined; results are nested under `result` in the
-version-2 audit artifact, with technical errors recorded separately.
+version-2 audit artifact. A technical error in a check stops the run, and the
+audit is not saved.
 
 ## Side effects and failure behavior
 

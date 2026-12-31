@@ -14,14 +14,13 @@ of everything above into material findings.
 """
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 from datetime import date
 from functools import partial
 from typing import Any, NamedTuple
 
-from lib.batch_audit import batch_audit
+from lib.batch_audit import batch_audit, finish_audits
 from lib.batch_audit.rendering import json_to_markdown_table
 from lib.batch_audit.schema import validate_audit_document
 from lib.captable.assessment import assess_cla
@@ -595,7 +594,7 @@ async def _run_audits(
                 llm_instructions=instructions, response_schema=config["audit_response_schema"],
                 force_refresh=force_refresh,
             )))
-    results = await asyncio.gather(*(job[2] for job in jobs))
+    results = await finish_audits([job[2] for job in jobs])
     audits = []
     for (group_section, key, _), insight in zip(jobs, results):
         validate_audit_document(json.loads(insight.content()), require_complete=True)
