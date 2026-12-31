@@ -15,8 +15,6 @@ import typer
 from lib.people.model import Person
 from lib.insights import dataset_from_insight
 from lib.slugify import slugify
-from lib.storage import get_storage
-from lib.datasets.paths import dataset_insights_path
 
 app = typer.Typer(help="Generate SICTIC member person profile insights.")
 
@@ -52,23 +50,6 @@ def _target_people(dataset: str, names: Optional[List[str]], limit: Optional[int
     return selected
 
 
-def _remove_existing_profile_outputs(dataset: str, people: List[Person]) -> int:
-    storage = get_storage()
-    profile_dir = f"{dataset_insights_path(dataset)}/person_profile"
-    if not storage.exists(profile_dir):
-        return 0
-
-    identifiers = {p.identifier for p in people if p.identifier}
-    identifiers.update(slugify(p.display_name) for p in people if p.display_name)
-    removed = 0
-
-    for filename in storage.list(profile_dir, suffix=".md"):
-        if any(filename.startswith(f"{identifier}-") for identifier in identifiers):
-            storage.remove(f"{profile_dir}/{filename}")
-            removed += 1
-    return removed
-
-
 async def generate_member_profiles(
     *,
     dataset: str = "sictic-members",
@@ -85,8 +66,6 @@ async def generate_member_profiles(
         await sync_datasets([dataset], raise_on_error=True, force=True)
 
     people = _target_people(dataset, names, limit)
-    if force_refresh:
-        _remove_existing_profile_outputs(dataset, people)
 
     request_names = [person.display_name for person in people]
     from skills.person_profile.person_profile import person_profile
@@ -95,6 +74,7 @@ async def generate_member_profiles(
         dataset_name=dataset,
         names=request_names,
         include_dataset_context=not linkedin_only,
+        force_refresh=force_refresh,
     )
 
     if not skip_index:
@@ -117,7 +97,7 @@ def main(
     dataset: str = typer.Option("sictic-members", "--dataset", help="Community dataset to use as the member source."),
     names: Optional[str] = typer.Option(None, "--names", help="Comma-separated member names or LinkedIn IDs to generate."),
     limit: Optional[int] = typer.Option(None, "--limit", min=1, help="Limit the number of discovered members to process."),
-    force_refresh: bool = typer.Option(False, "--force-refresh", help="Remove existing selected profile outputs before generation."),
+    force_refresh: bool = typer.Option(False, "--force-refresh", help="Generate the selected profiles again although they are current. Manual files are kept."),
     skip_index: bool = typer.Option(False, "--skip-index", help="Generate insight files without hydrating person_profile."),
     sync_source: bool = typer.Option(False, "--sync-source/--no-sync-source", help="Force-sync the source dataset before profile generation."),
     linkedin_only: bool = typer.Option(True, "--linkedin-only/--with-dataset-context", help="Use cached LinkedIn member data only, or also search source dataset context."),
