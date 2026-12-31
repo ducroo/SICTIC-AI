@@ -19,6 +19,8 @@ from skills.skill_spec import SkillSpec
 SKILLS_ROOT = Path(__file__).resolve().parents[2] / "skills"
 # Workflow parameters that only Python callers use.
 PYTHON_ONLY = {
+    "captable_build": {"fresh"},
+    "cla_review": {"fresh"},
     "import_companyresearch": {"storage", "adapter"},
     "person_profile": {"include_dataset_context"},
     "suggested_startups": {"dataset_name"},
