@@ -61,7 +61,10 @@ async def suggested_startups(
     include: Optional[List[str]] = None,
     top_k: int = 16,
 ) -> InsightResult:
-    """Rank stored startup profiles for canonical investors in a dataset."""
+    """Rank stored startup profiles for canonical investors in a dataset.
+
+    Without startups, the active startups are ranked; ["all"] ranks every startup.
+    """
     config = load_repository_config()
     skill_config = load_skill_config(config)
     request = resolve_request(
@@ -69,7 +72,6 @@ async def suggested_startups(
         startups,
         include,
         top_k,
-        config=config,
         available_startups=list_dataset_names("startups"),
     )
 

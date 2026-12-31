@@ -175,7 +175,7 @@ def test_positional_labels_express_subject_and_cardinality(skill, subcommand, ar
 
 def test_harness_help_advertises_canonical_selectors():
     text = help_text()
-    assert "/suggested_startups [--startups a,b] [--include x,y] [--top-k n]" in text
+    assert "/suggested_startups [--startups all|a,b] [--include x,y] [--top-k n]" in text
     assert "/person_profile <dossier> --include names|all" in text
     assert "/sha_review <startup>" in text
     assert "/submission_ready [startups ...]" in text
