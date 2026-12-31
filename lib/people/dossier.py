@@ -141,9 +141,13 @@ def _identity_filter(dataset_name: str, name: str, person: Person | None):
     names = tuple(candidate.full_name for candidate in roster)
     config = load_repository_config("people", "dossier")
     min_letters = config["minimum_combination_letters"]
-    # Match the roster name only. A LinkedIn name can contain titles and job words,
-    # which would also match other people.
     phrases = _unique_name_phrases(names, min_letters)[index]
+    # The LinkedIn name counts only as a whole. It can contain titles and job words,
+    # so parts of it would also match other people.
+    if target.full_name != names[index]:
+        with_linkedin_name = (*names[:index], target.full_name, *names[index + 1:])
+        phrases |= (_unique_name_phrases(with_linkedin_name, min_letters)[index]
+                    & {" ".join(_name_tokens(target.full_name))})
 
     # Personal filenames can omit accents. Use only an unambiguous full name.
     folded_names = tuple(_without_diacritics(candidate_name) for candidate_name in names)
