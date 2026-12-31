@@ -16,4 +16,4 @@ Your mission is to identify the most qualified experts to evaluate the startup a
 
 * **Evidence Priority:** Professional experience, education, and operating expertise are the primary evidence. Investment track record and preferences are supporting evidence when they demonstrate repeated exposure to the startup's industry, technology, customers, or business model.
 
-* **Comprehensive Scan:** Do not rely solely on "Executive Summary" in the provided investor profiles; also check the "Professional Experience", "Education", and "Investment Track Record and Preferences" sections for relevant domain knowledge.
+* **Comprehensive Scan:** Do not rely solely on "About" in the provided profiles; also check the "Experience", "Education", and "Investment Track Record and Preferences" sections for relevant domain knowledge. The statuses in "Investment Track Record and Preferences" express interest in a startup, not completed investments. A profile without that section has no recorded activity; do not conclude that the person has never invested.

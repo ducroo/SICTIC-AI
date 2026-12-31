@@ -236,8 +236,8 @@ the known run. Preserve the existing status strings, identity and cache layout.
 
 [person_profile](../person_profile/SKILL.md) reads the roster, enriches LinkedIn
 and gathers dataset evidence. Its standard prompt includes founder-trait
-instructions; assess explicitly identified active founders and state insufficient
-information where unsupported. Other people remain factual profiles.
+instructions; only explicitly identified active startup founders get that section.
+The headings and their order are fixed, because the ranking and team skills read them.
 
 `person_profile` returns `list[InsightFile]`; `person_profile_as_person_objects`
 returns populated `list[Person]` from the same workflow. Explicit-name selection
@@ -255,17 +255,16 @@ Use these skill documents for selection rules, prompts, CLI options and limitati
 | Owner | People workflow |
 |---|---|
 | [persons_in_dataset](../persons_in_dataset/SKILL.md) | Discovery and editable-roster creation. |
-| [person_profile](../person_profile/SKILL.md) | Enrichment and standard individual profiles. |
+| [person_profile](../person_profile/SKILL.md) | Enrichment and standard individual profiles, with investment track records. |
 | [linkedin_maintenance](../linkedin_maintenance/SKILL.md) | Missing-profile diagnostics and manual imports. |
 | [member_preferences](../member_preferences/SKILL.md) | Roster identities and namespaced preferences. |
-| [investor_profile](../investor_profile/SKILL.md) | Stored profiles plus manual track records/preferences. |
 | [team_profile](../team_profile/SKILL.md), [team_profile_revised](../team_profile_revised/SKILL.md) | Team assessment using standard profiles. |
 | [ranking](../ranking/SKILL.md), [suggested_startups](../suggested_startups/SKILL.md) | Selection from existing identities and profiles. |
 | [deep_dive_invitation](../deep_dive_invitation/SKILL.md) | Supplied contacts, preferences and reconciliation. |
 | [bulk_refresh](../bulk_refresh/SKILL.md) | Declared discovery/profiling dependencies. |
 
 Do not assume all consumers support every identity fallback. In particular,
-investor_profile eligibility currently requires a LinkedIn ID.
+the ranking skills only consider members with a LinkedIn ID.
 
 ### Compatibility coverage
 

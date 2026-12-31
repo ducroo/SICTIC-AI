@@ -69,23 +69,6 @@ async def test_team_profile_uses_mocked_person_context(mocked_skill_boundaries):
 
 
 @pytest.mark.asyncio
-async def test_investor_profile_composes_from_local_insights(mocked_skill_boundaries):
-    from skills.investor_profile.investor_profile import investor_profile
-
-    result = await investor_profile("sictic-members")
-
-    assert_insight_result(result)
-    assert len(result) == 1
-    assert InsightFile(
-        "sictic-members",
-        "investor_profile",
-        "ollama/test_model:1b",
-        identifier="jane-doe",
-        subdir=True,
-    ).exists()
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("module_name", "function_name", "args", "expected"),
     [

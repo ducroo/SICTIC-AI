@@ -8,6 +8,10 @@ from lib.insights import InsightFile
 from lib.storage import get_storage
 
 
+def _member_profile(identifier):
+    return InsightFile("sictic-members", "person_profile", "ollama/test_model:1b", identifier=identifier, subdir=True)
+
+
 @pytest.fixture(params=["expert_search", "potential_investors"])
 def startup_ranking(request, mock_env, monkeypatch, mocker):
     name = request.param
@@ -19,6 +23,11 @@ def startup_ranking(request, mock_env, monkeypatch, mocker):
         manifest = IngestionManifest(get_storage(), location.parsed_rel)
         manifest.indexed_dataset_revision = "unchanged-source-revision"
         manifest.save()
+    InsightFile("sictic-members", "persons_in_dataset", "manual").save(
+        "| full-name | linkedin-id |\n|---|---|\n| Jane Doe | jane-doe |\n| Ann Advisor | ann-advisor |\n"
+    )
+    for identifier in ("jane-doe", "ann-advisor"):
+        _member_profile(identifier).save("Member profile version one")
     profile = InsightFile("example-startup", "startup_profile", "manual")
     profile.save("Startup profile version one")
     get_profile = mocker.patch.object(module, "startup_profile", return_value=[profile])
@@ -54,6 +63,27 @@ async def test_startup_profile_edit_invalidates_ranking_without_reindexing(start
 
     await run("example-startup")
     assert ranking.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_member_profile_edit_invalidates_ranking_without_reindexing(startup_ranking):
+    run, _profile, _get_profile, ranking = startup_ranking
+    await run("example-startup")
+    _member_profile("jane-doe").save("Member profile with an investment track record")
+    await run("example-startup")
+    assert ranking.await_count == 2
+
+    await run("example-startup")
+    assert ranking.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_profile_edit_of_a_member_who_is_not_ranked_keeps_the_ranking(startup_ranking):
+    run, _profile, _get_profile, ranking = startup_ranking
+    await run("example-startup", exclude=["Ann Advisor"])
+    _member_profile("ann-advisor").save("Another member profile")
+    await run("example-startup", exclude=["Ann Advisor"])
+    assert ranking.await_count == 1
 
 
 @pytest.mark.asyncio

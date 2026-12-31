@@ -124,7 +124,7 @@ async def test_reports_keep_linkedin_identity_for_same_names_and_name_edits(
     InsightFile("example-startup", "startup_profile", "manual").save("Startup evidence")
     for person in people:
         InsightFile(
-            "sictic-members", "investor_profile", "manual",
+            "sictic-members", "person_profile", "manual",
             identifier=person.linkedin_id, subdir=True,
         ).save(f"Evidence for {person.linkedin_id}")
 

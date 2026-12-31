@@ -17,8 +17,11 @@ Rank supplied profile content and explain the finalists.
 - `rank_person_rows(...)` returns rows with `rank`, `full_name`,
   `email_addresses`, `linkedin_id` and `rationale`.
   `ranking_persons(...)` renders those rows as a Markdown table.
-  Both default to `top_k=16`, `skill="investor_profile"` and
+  Both default to `top_k=16`, `skill="person_profile"` and
   `member_dossier="sictic-members"`; omitted `source_dossiers` uses that dossier.
+
+- `load_person_profiles(...)` returns the selected members and the profile texts
+  that these adapters rank. Callers that cache a ranking add the texts to their key.
 
 The person adapters accept optional `candidates` and `optout` lists of names,
 emails or LinkedIn IDs. Omitted or empty candidates select the existing roster.

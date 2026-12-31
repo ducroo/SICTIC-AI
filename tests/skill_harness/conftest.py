@@ -159,10 +159,6 @@ def skill_fixture_storage(monkeypatch, tmp_path) -> SkillHarnessFixtures:
         "| 4.1.3 | Cash Position | Not Found | Current cash is not verified. | "
         "Can cash be verified? |\n"
     )
-    get_storage().write_text(
-        "storage/community/sictic-members/datasets/track-record/jane-doe.md",
-        "Invested in fixture startups.",
-    )
     InsightFile(fixtures.startup, "captable_build", "manual", identifier="consolidated", subdir=True, extension="json").save(json.dumps(_captable_snapshot()))
 
     yield fixtures
@@ -411,7 +407,6 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
     sha_review_mod = importlib.import_module("skills.sha_review.sha_review")
     cla_review_mod = importlib.import_module("skills.cla_review.cla_review")
     expert_search_mod = importlib.import_module("skills.expert_search.expert_search")
-    investor_profile_mod = importlib.import_module("skills.investor_profile.investor_profile")
     person_profile_mod = importlib.import_module("skills.person_profile.person_profile")
     potential_investors_mod = importlib.import_module(
         "skills.potential_investors.potential_investors"
@@ -560,6 +555,8 @@ def mocked_skill_boundaries(monkeypatch, skill_fixture_storage):
 
     for module in [expert_search_mod, potential_investors_mod, advocates_mod]:
         monkeypatch.setattr(module, "ranking_persons", fake_ranking_persons)
+    for module in [expert_search_mod, potential_investors_mod]:
+        monkeypatch.setattr(module, "load_person_profiles", lambda **_kwargs: ({}, {}))
 
     monkeypatch.setattr(
         suggested_startups_mod,

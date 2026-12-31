@@ -181,7 +181,6 @@ administrative skills use their own `python -m skills.<name>` interface; their
 | `expert_search` | Deal lead, OpsTeam, Other skills | Shortlists SICTIC members with relevant expertise for a startup. |
 | `potential_investors` | Deal lead, OpsTeam | Shortlists potential investors for a startup. |
 | `advocates` | OpsTeam | Shortlists SICTIC members for an event, panel, or working group. |
-| `investor_profile` | OpsTeam, Other skills | Builds an investor profile from professional experience, investment records, and preferences. |
 | `suggested_startups` | Investors, OpsTeam | Shortlists startups for selected investors based on stored startup profiles. |
 | `member_preferences` | OpsTeam, Other skills | Attaches the configured default communication preferences to member records. |
 | `deep_dive_invitation` | OpsTeam, Deal lead | Drafts an email asking founders to invite potential investors and industry experts to a deep-dive meeting. |

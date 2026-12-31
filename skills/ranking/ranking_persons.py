@@ -109,16 +109,14 @@ def render_person_ranking(rows: List[dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-async def rank_person_rows(
+def load_person_profiles(
     source_dossiers: Optional[List[str]] = None,
-    skill: str = "investor_profile",
-    objective: str = "",
+    skill: str = "person_profile",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,
-    top_k: int = 16,
     member_dossier: str = "sictic-members",
-) -> List[dict[str, Any]]:
-    """Rank member profiles and return structured rows."""
+) -> tuple[dict[str, Person], dict[str, str]]:
+    """Return the selected members and the profile texts to rank, by LinkedIn ID."""
     if source_dossiers is None:
         source_dossiers = [member_dossier]
     members = persons_in_dataset(member_dossier)
@@ -185,7 +183,22 @@ async def rank_person_rows(
                 "The following requested candidates have no searchable profile: "
                 + ", ".join(missing_profiles)
             )
+    return members_by_linkedin, profile_text_by_id
 
+
+async def rank_person_rows(
+    source_dossiers: Optional[List[str]] = None,
+    skill: str = "person_profile",
+    objective: str = "",
+    candidates: Optional[List[str]] = None,
+    optout: Optional[List[str]] = None,
+    top_k: int = 16,
+    member_dossier: str = "sictic-members",
+) -> List[dict[str, Any]]:
+    """Rank member profiles and return structured rows."""
+    members_by_linkedin, profile_text_by_id = load_person_profiles(
+        source_dossiers, skill, candidates, optout, member_dossier,
+    )
     logger.info(
         "Starting ranking_top_k with %d candidates (target top_k: %d).",
         len(profile_text_by_id),
@@ -223,7 +236,7 @@ async def rank_person_rows(
 
 async def ranking_persons(
     source_dossiers: Optional[List[str]] = None,
-    skill: str = "investor_profile",
+    skill: str = "person_profile",
     objective: str = "",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,

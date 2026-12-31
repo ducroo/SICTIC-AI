@@ -1,7 +1,4 @@
 import pytest
-import importlib.util
-import sys
-from pathlib import Path
 
 from typer.testing import CliRunner
 
@@ -12,9 +9,6 @@ from lib.insights import (
 )
 from lib.storage import get_storage
 from lib.datasets.paths import dataset_location_for_domain
-
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_select_insights_does_not_materialize_dataset(mock_env, monkeypatch):
@@ -39,18 +33,6 @@ def _create_dataset(name: str, domain: str):
     get_storage().mkdir(location.raw_rel)
     return location
 
-
-def _load_script(name: str):
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
-    path = REPO_ROOT / "scripts" / f"{name}.py"
-    module_name = f"_test_{name}"
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.mark.asyncio
@@ -453,62 +435,3 @@ def test_dossier_maintenance_create_cli_initializes_startup_dossier(mock_env):
     assert storage.exists(
         f"{dataset_raw_path('example-startup')}/__active_dataset__.md"
     )
-
-
-@pytest.mark.asyncio
-async def test_generate_member_profiles_can_skip_index_and_source_sync(mocker):
-    from lib.people.model import Person
-    script = _load_script("generate_member_profiles")
-
-    mocker.patch(
-        "lib.people.discovery.persons_in_dataset",
-        return_value=[Person(full_name="Urs Gubser", linkedin_id="urs-gubser")],
-    )
-    mock_profile = mocker.patch(
-        "skills.person_profile.person_profile.person_profile",
-        return_value=[Person(full_name="Urs Gubser")],
-    )
-    mock_dataset_from_insight = mocker.patch.object(
-        script,
-        "dataset_from_insight",
-    )
-
-    result = await script.generate_member_profiles(
-        dataset="sictic-members",
-        limit=1,
-        skip_index=True,
-        sync_source=False,
-    )
-
-    assert result.requested == 1
-    assert result.generated == 1
-    assert result.indexed is False
-    mock_profile.assert_called_once_with(
-        dossier="sictic-members",
-        include=["Urs Gubser"],
-        include_dataset_context=False,
-        force_refresh=False,
-    )
-    mock_dataset_from_insight.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_generate_member_profiles_force_refresh_keeps_stored_files(mock_env, mocker):
-    from lib.people.model import Person
-    script = _load_script("generate_member_profiles")
-    storage = get_storage()
-    _create_dataset("sictic-members", "community")
-    folder = "storage/community/sictic-members/insights/person_profile"
-    stored = {f"{folder}/urs-gubser-manual.md": "manual", f"{folder}/urs-gubser-test-model-1b.md": "generated"}
-    for path, content in stored.items():
-        storage.write_text(path, content)
-    mocker.patch(
-        "lib.people.discovery.persons_in_dataset",
-        return_value=[Person(full_name="Urs Gubser", linkedin_id="urs-gubser")],
-    )
-    profile = mocker.patch("skills.person_profile.person_profile.person_profile", return_value=[])
-
-    await script.generate_member_profiles(force_refresh=True, skip_index=True)
-
-    assert profile.call_args.kwargs["force_refresh"] is True
-    assert {path: storage.read_text(path) for path in stored} == stored

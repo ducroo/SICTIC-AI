@@ -32,6 +32,8 @@ async def test_potential_investors_generation(mock_env, mocker, monkeypatch):
         }
     }
 
+    mocker.patch("skills.potential_investors.potential_investors.load_person_profiles", return_value=({}, {}))
+
     # Mock ranking_persons
     mock_ranking = mocker.patch("skills.potential_investors.potential_investors.ranking_persons")
     async def mock_ranking_coro(*args, **kwargs):

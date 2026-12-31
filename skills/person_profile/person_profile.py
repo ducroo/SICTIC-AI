@@ -294,7 +294,7 @@ async def _generate_single_profile(
                 context_parts.append(m.to_md())
 
     if person.linkedin_profile:
-        linkedin_str = json.dumps(person.linkedin_profile, indent=2)
+        linkedin_str = json.dumps(person.linkedin_profile, indent=2, ensure_ascii=False)
         context_parts.append("### LINKEDIN PROFILE\n\n" + linkedin_str)
 
     if not context_parts:

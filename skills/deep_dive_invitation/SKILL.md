@@ -29,7 +29,7 @@ hit returns immediately without importing, synchronizing, profiling, reading mem
 preferences, ranking or calling the final LLM reviewer.
 
 On a cache miss, import Dealum data, request normal `startup_profile`, read member preferences,
-then request `expert_search`. Existing member rosters and investor profiles are
+then request `expert_search`. Existing member rosters and person profiles are
 required; the invitation does not discover people. It has no bulk registration.
 
 Supplied contacts are authoritative. Investor reconciliation tries exact email,

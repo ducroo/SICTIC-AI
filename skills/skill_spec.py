@@ -210,6 +210,8 @@ class SkillSpec:
     func: SkillCallable | str | None = None
     domains: frozenset[str] = frozenset()
     depends_on: tuple[str, ...] = ()
+    # Skills whose results for the community dossiers a startup skill reads.
+    depends_on_community: tuple[str, ...] = ()
     # "*" means every resolved stage; None means positively absent from Dealum.
     mandatory_stages: frozenset[str | None] = frozenset()
     prepares_sources: bool = False

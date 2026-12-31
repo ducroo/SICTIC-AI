@@ -98,7 +98,6 @@ SWALLOWED_EXCEPTION_BASELINE: dict[str, int] = {
     "skills/dd_checks/dd_checks.py": 1,
     "skills/dealum_import/__main__.py": 1,
     "skills/import_companyresearch/import_companyresearch.py": 1,
-    "skills/investor_profile/investor_profile.py": 1,
     "skills/recruiting/recruiting.py": 1,
     "skills/startup_profile/__main__.py": 1,
     "skills/startup_website_import/startup_website_import.py": 2,
@@ -253,7 +252,7 @@ def test_skill_registry_has_no_dependency_cycle():
         assert name not in path, "Dependency cycle: " + " -> ".join((*path, name))
         if name in finished:
             return
-        for dependency in SKILL_REGISTRY[name].depends_on:
+        for dependency in (*SKILL_REGISTRY[name].depends_on, *SKILL_REGISTRY[name].depends_on_community):
             visit(dependency, (*path, name))
         finished.add(name)
 
