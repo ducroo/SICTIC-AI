@@ -2,6 +2,7 @@ import importlib
 import json
 from unittest.mock import AsyncMock
 
+import click
 import pytest
 from typer.testing import CliRunner
 
@@ -244,7 +245,7 @@ def test_criteria_file_is_read_and_excludes_criteria(tmp_path, monkeypatch):
     ):
         result = CliRunner().invoke(module.app, ["--dataset", DATASET, *options])
         assert result.exit_code == 2
-        assert message in " ".join(result.output.replace("│", " ").split())
+        assert message in " ".join(click.unstyle(result.output).replace("│", " ").split())
     criteria.assert_not_awaited()
 
 
