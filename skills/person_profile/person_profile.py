@@ -103,6 +103,8 @@ async def _person_profile_result(
         return _PersonProfileResult(persons=[], insights=[])
 
     persons_by_profile_slug([*discovered_persons, *target_persons])
+    # LinkedIn can replace the name with one that documents do not use.
+    requested_names = {id(person): person.display_name for person in target_persons}
 
     # 2. Batch Resolution
     logger.info(f"[{dataset_slug}] Resolving profiles for {len(target_persons)} entities...")
@@ -142,6 +144,7 @@ async def _person_profile_result(
             return await _generate_single_profile(
                 dataset_slug,
                 person,
+                requested_name=requested_names.get(id(person)),
                 include_dataset_context=include_dataset_context,
                 force_refresh=force_refresh,
                 linkedin_incomplete=bool(acquisition_incomplete and person.linkedin_id and not person.linkedin_profile),
@@ -213,6 +216,7 @@ async def _generate_single_profile(
     dataset_slug: str,
     person: Person,
     *,
+    requested_name: str | None = None,
     include_dataset_context: bool = True,
     force_refresh: bool = False,
     linkedin_incomplete: bool = False,
@@ -273,7 +277,7 @@ async def _generate_single_profile(
     context_parts = []
 
     if include_dataset_context:
-        dossier, mentions = await build_person_dossier(dataset_slug, display_name, query, person=person)
+        dossier, mentions = await build_person_dossier(dataset_slug, requested_name or display_name, query, person=person)
 
         if dossier:
             person.dossier = dossier

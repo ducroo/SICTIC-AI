@@ -64,6 +64,17 @@ async def test_standard_profile_reads_roster_and_enriches_without_discovery(loca
 
 
 @pytest.mark.asyncio
+async def test_documents_are_searched_with_the_requested_name(local_profiles):
+    def enrich(people):
+        people[0].full_name = "Dr. Anna Example, Board Member"
+        return people
+
+    local_profiles.LinkedInResolver.return_value.get_profiles.side_effect = enrich
+    await local_profiles.person_profile("acme", "Anna Example")
+    assert local_profiles.build_person_dossier.await_args.args[1] == "Anna Example"
+
+
+@pytest.mark.asyncio
 async def test_enrichment_cannot_introduce_a_filename_collision_before_parallel_generation(local_profiles):
     def enrich(people):
         for person, identifier in zip(people, ["one.two", "one-two"]):
