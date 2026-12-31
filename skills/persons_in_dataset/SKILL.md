@@ -9,10 +9,9 @@ Create the person roster before generating individual profiles.
 
 ## Inputs and outputs
 
-The async `persons_in_dataset(dossier)` returns `list[InsightFile]`:
-the manual, reusable generated, or newly generated roster, or `[]` if no
-supported people are found. Its async `persons_in_dataset_as_person_objects`
-adapter shares the workflow and returns `list[Person]`, retaining gathered
+Returns the manual, reusable generated, or newly generated roster, or nothing if no
+supported people are found. The `persons_in_dataset_as_person_objects`
+adapter shares the workflow and returns `Person` objects, retaining gathered
 evidence in memory when discovery runs. Stored tables retain the three columns
 `full-name`, `linkedin-id`, and `email-addresses`.
 Roster LinkedIn IDs preserve the original handle through the shared Unicode-aware
@@ -116,7 +115,6 @@ Existing manual rosters are not migrated, deleted or automatically regenerated.
    Unmatched returned people remain accepted. Deduplicate the resulting objects
    through shared Person logic and discard objects without a canonical identifier.
 
-
 The first priority is founders and employees; other associated people and former
 employees may remain. Generic mailboxes and unrelated incidental mentions are
 excluded by the reconciliation instructions. Name recognition and company-name
@@ -187,9 +185,6 @@ boundaries and never restores unselected candidate fragments as roster entries.
 ```bash
 conda run -n sictic-env python -m skills.harness /persons_in_dataset "<DOSSIER>"
 ```
-
-The direct CLI accepts `--dossier` instead of a positional dossier.
-`--dataset` remains an older spelling.
 
 ## References
 

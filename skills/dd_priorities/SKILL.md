@@ -9,8 +9,7 @@ Prioritize the most important concerns and evidence gaps in an existing DD repor
 
 ## Inputs and outputs
 
-The async `dd_priorities(startup)` returns one `InsightFile` in a list,
-named `dd_priorities-<startup>-<model>.md`.
+Returns one report, named `dd_priorities-<startup>-<model>.md`.
 
 ## Workflow and dependencies
 
@@ -55,8 +54,6 @@ agent's priorities it raises with instructions to run
 ```bash
 conda run -n sictic-env python -m skills.harness '/dd_priorities "<STARTUP>"'
 ```
-
-The direct CLI uses `--startup`.
 
 ## References
 

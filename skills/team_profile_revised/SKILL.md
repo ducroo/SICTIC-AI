@@ -9,9 +9,8 @@ Synthesize founder-team strengths, concerns and evidence gaps from category audi
 
 ## Inputs and outputs
 
-The async `team_profile_revised(startup)` returns a one-element
-`list[InsightFile]` containing the category synthesis. Structured checklist
-JSON artifacts remain internal. An existing manual person roster is required;
+Returns one report, the category synthesis. Structured checklist
+JSON artifacts remain internal. An existing person roster is required;
 an intentionally empty roster is valid.
 
 ## Workflow and dependencies
@@ -55,8 +54,6 @@ Editing internal audit JSON alone does not invalidate the final synthesis.
 ```bash
 conda run -n sictic-env python -m skills.harness '/team_profile_revised "<STARTUP>"'
 ```
-
-The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility aliases.
 
 ## References
 

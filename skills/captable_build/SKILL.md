@@ -8,7 +8,7 @@ description: Extract, reconcile and validate startup ownership and convertible-l
 ## Inputs and outputs
 
 One startup name with successfully synchronized parsed documents.
-The canonical API returns `list[InsightFile]` containing the consolidated result.
+Returns the consolidated result.
 Four logical JSON insights live under `insights/captable_build/`: `classification`,
 `loan-extraction`, `table-extraction`, and `consolidated`. Two staging insights,
 `loan-extraction-partial` and `table-extraction-partial`, hold the successful
@@ -98,8 +98,6 @@ conda run -n sictic-env python -m skills.harness /captable_build example
 conda run -n sictic-env python -m skills.captable_build build --startup example
 ```
 
-`--dataset`/`-d` remain aliases; `--force-refresh` (older spelling `--fresh`)
-regenerates generated artifacts.
 The direct CLI retains `classify`, `extract`, `table`, `assess`, and `aggregate`
 for inspection. They use the same stage implementations; cheap assessments and
 aggregation only return structured data. The `build` Python adapter returns the

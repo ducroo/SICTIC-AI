@@ -9,11 +9,10 @@ Produce an Ops screening report and proposed action for human review.
 
 ## Inputs and outputs
 
-The async `submission_ready(startups=None)` accepts startup names or codes.
+Accepts startup names or codes.
 Omission processes Application and Under review applications. Explicit names or
-codes run at any stage, including an unknown stage. On success, return a flat
-`list[InsightFile]`: checklist then response
-for each startup. Canonical JSON audits remain internal; final Markdown artifacts
+codes run at any stage, including an unknown stage. On success, returns the checklist and
+then the response for each startup. Canonical JSON audits remain internal; final Markdown artifacts
 are timestamped.
 
 ## Engines
@@ -155,8 +154,8 @@ conda run -n sictic-env python -m skills.harness /submission_ready
 conda run -n sictic-env python -m skills.harness '/submission_ready "<STARTUP>"'
 ```
 
-The direct CLI accepts repeated `--startups` options; `--startup` remains an alias.
-The harness accepts multiple positional `startups` separated by spaces.
+For several startups, repeat `--startups` in the direct CLI, or separate the names
+with spaces in the harness.
 
 ## References
 

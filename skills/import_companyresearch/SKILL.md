@@ -119,7 +119,6 @@ not schedule itself or keep a polling process alive.
 UID above is illustrative. CLI results are JSON operational statuses and paths;
 errors/terminal failures produce exit code 1; pending and `on_hold` requests exit
 successfully.
-The harness accepts `/import_companyresearch [startup] [--uid UID] [--company-name NAME]`.
 New research and held submissions still require an explicit public API or CLI
 call. `bulk_refresh` only collects previously accepted requests; it does not
 register or submit research. Outside bulk refresh, run normal dataset

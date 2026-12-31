@@ -9,9 +9,7 @@ Find members whose professional experience fits a startup's due-diligence needs.
 
 ## Inputs and outputs
 
-The async `expert_search(startup, include=None, exclude=None,
-top_k=16)` returns one Markdown ranking in
-`list[InsightFile]`. Optional person filters accept names, emails or LinkedIn
+Returns one Markdown ranking. The person filters accept names, emails or LinkedIn
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 
 Save through `InsightFile` in the startup's insights directory as
@@ -27,8 +25,10 @@ The objective prioritizes direct domain experience, then functional expertise
 and strategic experience.
 
 Direct calls require an existing member roster and person profiles; they do
-not discover or refresh members. Bulk refresh registers `startup_profile` and
-`person_profile` prerequisites; their execution follows registry scope.
+not discover or refresh members. Bulk refresh runs the prerequisites in the
+[registry](../skill_registry.py) first: `startup_profile` for the startup, and
+`person_profile` for the community dossiers in the same run, so that the ranking
+uses current profiles.
 
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,
@@ -53,13 +53,10 @@ conda run -n sictic-env python -m skills.harness -- /expert_search "<STARTUP_NAM
 conda run -n sictic-env python -m skills.expert_search --startup "<STARTUP_NAME>" --top-k 8
 ```
 
-The harness and the direct CLI accept the same comma-separated `--include` and
-`--exclude`, and `--top-k` (default 16). The harness takes the startup by
-position and the direct CLI as `--startup`.
+`/help` lists the options, and `python -m skills.expert_search --help` explains them.
 
 ## References
 
-- [Skill table: inputs, summary and prerequisites](../skill_registry.py)
 - [Implementation](expert_search.py)
 - [Objective](../../config/expert_search/objective.md)
 - [Shared ranking contracts](../ranking/SKILL.md)

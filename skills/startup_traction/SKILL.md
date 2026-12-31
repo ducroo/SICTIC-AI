@@ -9,8 +9,7 @@ Summarize retrieved commercial evidence in a table and synthesis.
 
 ## Inputs and outputs
 
-The async `startup_traction(startup)` returns a one-element
-`list[InsightFile]`, named `startup_traction-<startup>-<model>.md`.
+Returns one report, named `startup_traction-<startup>-<model>.md`.
 The configured query and instructions define the requested categories.
 
 ## Workflow and dependencies
@@ -41,8 +40,6 @@ Whether missing evidence should block output remains a separate behavior decisio
 ```bash
 conda run -n sictic-env python -m skills.harness '/startup_traction "<STARTUP>"'
 ```
-
-The direct CLI uses `--startup`.
 
 ## References
 

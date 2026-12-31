@@ -9,9 +9,7 @@ Match startup profiles to each investor's professional background and interests.
 
 ## Inputs and outputs
 
-The async `suggested_startups(dossier="sictic-members", startups=None,
-include=None, top_k=16)` returns one Markdown table per investor in
-`list[InsightFile]`. Tables contain Startup, Dealum and Rationale columns,
+Returns one Markdown table per investor. Tables contain Startup, Dealum and Rationale columns,
 ordered by rank.
 
 Pass `Person.identifier` to `InsightFile`. Eligible investors have LinkedIn IDs,
@@ -69,13 +67,8 @@ are also included in that error.
 conda run -n sictic-env python -m skills.harness '/suggested_startups --startups "<startup1>,<startup2>" --include "<name-or-id1>,<name-or-id2>"'
 ```
 
-The harness and the direct CLI accept the same options. `--startups` can be
-comma-separated or repeated and names the startups to rank; `all` ranks every
-startup and no option ranks the active ones. `--include`
-is comma-separated and selects the investors who get suggestions; `all` or no
-option selects everyone eligible. `--top-k` (default 16) limits the startups per
-investor. `--investors`, `--investor` and `--max-startups` remain older spellings.
-Only the Python API exposes `dossier`.
+`/help` lists the options, and `python -m skills.suggested_startups --help` explains them.
+Only the Python API exposes `dossier`; the default is `sictic-members`.
 
 ## References
 

@@ -7,9 +7,8 @@ description: Produce a Markdown capitalization report with deterministic ownersh
 
 ## Inputs and outputs
 
-One startup name and optional hypothetical round inputs (`pre_money`,
-`investment`, `fx_rate`, `currency`). Returns one Markdown `InsightFile` in a
-flat list, directly under `insights/`, with the standard `captable` filename.
+Takes one startup and an optional hypothetical round. Returns one Markdown report,
+directly under `insights/`, with the standard `captable` filename.
 No subfolder, scenario JSON, HTML, dated snapshot or latest pointer is created.
 
 ## Workflow and dependencies
@@ -46,9 +45,8 @@ conda run -n sictic-env python -m skills.captable run --startup example
 conda run -n sictic-env python -m skills.harness -- /captable example --pre-money 8000000 --investment 2000000 --currency CHF --fx-rate USD=0.88
 ```
 
-`--dataset`/`-d` remain aliases. `/captable_analysis` and
-`python -m skills.captable_analysis run` temporarily forward to this same workflow.
-There is no separate old bulk-registry entry and no `render` command.
+`/help` lists the options, and `python -m skills.captable run --help` explains them.
+`/captable_analysis` and `python -m skills.captable_analysis run` temporarily forward to this same workflow.
 
 ## References
 

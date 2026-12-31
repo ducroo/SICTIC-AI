@@ -9,8 +9,7 @@ Identify the agreement, assess its clauses and synthesize material findings.
 
 ## Inputs and outputs
 
-The async `sha_review(startup)` returns one final Markdown report in
-`list[InsightFile]`, named `sha_review-<startup>-<model>.md`.
+Returns one final Markdown report, named `sha_review-<startup>-<model>.md`.
 Detailed JSON audits remain internal. The report header identifies the agreement,
 reference template and document-selection concerns.
 
@@ -57,8 +56,6 @@ does not invalidate an existing synthesis. This automated review aids human revi
 ```bash
 conda run -n sictic-env python -m skills.harness '/sha_review "<STARTUP>"'
 ```
-
-The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility aliases.
 
 ## References
 

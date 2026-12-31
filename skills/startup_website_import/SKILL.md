@@ -115,12 +115,7 @@ conda run -n sictic-env python -m skills.startup_website_import example https://
 conda run -n sictic-env python -m skills.startup_website_import example
 ```
 
-The direct CLI takes positional `STARTUP` and optional `URL` arguments and exposes
-`--depth`, `--max-pages`, `--documents/--no-documents`,
-`--max-documents`, `--max-document-mb` and `--respect-robots/--ignore-robots`.
-The former `--pdfs/--no-pdfs`, `--max-pdfs` and `--max-pdf-mb` options remain
-aliases for document controls. Python and the crawl configuration use `documents`,
-`max_documents` and `max_document_mb`.
+`python -m skills.startup_website_import --help` explains the crawl options.
 Existing snapshots are still reused without reclassification or automatic repair.
 
 ## References

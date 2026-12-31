@@ -9,9 +9,7 @@ Find members whose experience fits an event's representation needs.
 
 ## Inputs and outputs
 
-The async `advocates(event, description, include=None, exclude=None,
-top_k=16)` returns one Markdown ranking in
-`list[InsightFile]`. Optional person filters accept names, emails or LinkedIn
+Returns one Markdown ranking. The person filters accept names, emails or LinkedIn
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 
 Save through `InsightFile` under the `sictic-members` insights directory at
@@ -43,9 +41,7 @@ Repeated invocations can replace the same event/model report.
 conda run -n sictic-env python -m skills.harness '/advocates "<EVENT_NAME>" --description "<EVENT_DESCRIPTION>"'
 ```
 
-Both accept `--description` and the optional comma-separated `--include`/`--exclude`
-and `--top-k` (default 16). The harness takes the event by position and the
-direct CLI as `--event`.
+`/help` lists the options, and `python -m skills.advocates --help` explains them.
 
 ## References
 

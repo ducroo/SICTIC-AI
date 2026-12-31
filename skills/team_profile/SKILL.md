@@ -9,8 +9,7 @@ Assess leadership and team composition from individual profiles and dossier evid
 
 ## Inputs and outputs
 
-The async `team_profile(startup)` returns a one-element `list[InsightFile]`
-containing the saved or reusable team assessment.
+Returns one report: the saved or reusable team assessment.
 
 ## Workflow and dependencies
 
@@ -22,8 +21,9 @@ and never discovers people. A missing roster must be created separately.
 
 Retrieve collective resume/CV chunks, deduplicate them and individual mentions
 by `chunk_id`, then synthesize the combined evidence and profile summaries.
-The registry declares `startup_profile` and `person_profile` prerequisites;
-the direct workflow calls person profiling only after its team-cache check.
+Bulk refresh runs the prerequisites in the [registry](../skill_registry.py),
+`startup_profile` and `person_profile`, first. The direct workflow calls person
+profiling only after its team-cache check.
 
 ## Side effects and failure behavior
 
@@ -42,10 +42,7 @@ supplied person_profile content; editing a profile alone need not refresh it.
 conda run -n sictic-env python -m skills.harness /team_profile "<STARTUP>"
 ```
 
-The direct CLI uses `--startup`.
-
 ## References
 
 - [Implementation](team_profile.py) and [prompts/queries](../../config/team_profile/)
-- [Bulk registry](../skill_registry.py)
 - [Checklist workflow](../team_profile_revised/SKILL.md)

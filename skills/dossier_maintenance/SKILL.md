@@ -77,12 +77,8 @@ remaining work; required index rebuilds still happen through normal synchronizat
 These operations are not harness or bulk_refresh jobs. Use command `--help`
 for selectors; `delete` has no dry-run flag.
 
-`rebuild-index`, `activate` and `archive` accept comma-separated `--dossiers`,
-with `--dossier` as an alias. `delete --dossier` selects one dossier. `create STARTUP` accepts one positional startup.
-`dataset-from-insight` uses one `--target-dossier` and comma-separated
-`--source-dossiers`. The older spellings with `dataset`, such as `--datasets` and
-`--source-dataset`, and the older command `python -m skills.dataset_maintenance`
-keep working.
+`rebuild-index`, `activate` and `archive` accept several dossiers, `delete` only one.
+The older command `python -m skills.dataset_maintenance` keeps working.
 
 ## References
 

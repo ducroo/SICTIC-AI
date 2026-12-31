@@ -9,8 +9,7 @@ Supply roster identities with namespaced, skill-specific preferences.
 
 ## Inputs and outputs
 
-The synchronous `member_preferences(dossier="sictic-members")` returns
-`list[Person]`. `preferences_for(person)` reads the preference dictionary
+Returns `Person` objects, by default for `sictic-members`. `preferences_for(person)` reads the preference dictionary
 without creating it; `render_member_preferences(people)` renders a Markdown table.
 
 ## Workflow and dependencies
@@ -34,8 +33,6 @@ list; missing or malformed rosters raise through the shared reader.
 ```bash
 conda run -n sictic-env python -m skills.harness /member_preferences
 ```
-
-Both harness and direct CLI accept `--dossier`.
 
 ## References
 

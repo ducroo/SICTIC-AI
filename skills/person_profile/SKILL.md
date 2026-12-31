@@ -9,11 +9,10 @@ Generate standard individual profiles for use directly or by other skills.
 
 ## Inputs and outputs
 
-The async API accepts `dossier`, optional `include` (a string or list),
-and keyword-only `include_dataset_context=True`. Omitting `include` selects everyone
-in the roster. `person_profile` returns `list[InsightFile]`; the
-`person_profile_as_person_objects` adapter runs the same workflow and returns
-populated `list[Person]`.
+Returns one profile per selected person. In Python, omitting `include` selects
+everyone in the roster, and `include_dataset_context=False` leaves out the dossier
+evidence. The `person_profile_as_person_objects` adapter runs the same workflow and
+returns populated `Person` objects.
 
 Explicit unmatched names currently create sparse `Person` inputs for profiling;
 they do not change the roster. The roster remains required even for these calls.
@@ -88,9 +87,8 @@ conda run -n sictic-env python -m skills.person_profile --dossier "<DOSSIER>" --
 conda run -n sictic-env python -m skills.person_profile --dossier "<DOSSIER>" --include "<NAME_1>, <NAME_2>"
 ```
 
-`--persons`, `--person` and `-p` remain older spellings of `--include`, and
-`--dataset` of `--dossier`. The harness also still takes names directly after the
-dossier. The Python API and bulk refresh still select everyone without names.
+`/help` lists the options, and `python -m skills.person_profile --help` explains them.
+Bulk refresh selects everyone.
 
 ## References
 
