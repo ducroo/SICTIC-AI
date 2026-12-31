@@ -16,4 +16,4 @@ def test_ensure_startup_dossier_creates_raw_and_parsed_layout(mock_env):
 
 
 def test_canonical_startup_slug_uses_explicit_alias(mock_env):
-    assert canonical_startup_slug("ExpertVision Ai") == "expertvision"
+    assert canonical_startup_slug("AliasCo Ai") == "aliasco"

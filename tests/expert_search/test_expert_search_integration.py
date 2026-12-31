@@ -1,42 +1,23 @@
 import os
 import pytest
-from pathlib import Path
-from lib.infrastructure.configuration import get_env_var
 from skills.startup_profile.startup_profile import startup_profile
+from lib.datasets.paths import find_dataset_location
 from lib.datasets.search import dataset_search
-from skills.expert_search.expert_search import expert_search
-from lib.slugify import slugify
 
-# Pairs of a local startup dataset and the expert its profile must find:
+# Pairs of a local startup dossier and the expert its profile must find:
 # SICTIC_LIVE_EXPERT_CASES="startup=first last;other_startup=first last"
 TEST_CASES = [
     tuple(part.strip() for part in case.split("=", 1))
     for case in os.getenv("SICTIC_LIVE_EXPERT_CASES", "").split(";") if "=" in case
 ]
 
-def check_dataset_exists(startup):
-    """Check if required datasets exist in the local workspace."""
-    try:
-        repository_dir = get_env_var("REPO_PATH")
-    except Exception:
-        return False
-        
-    datasets_dir = Path(repository_dir) / "datasets"
-    
-    if not (datasets_dir / "sictic_members").exists():
-        return False
-        
-    if not (datasets_dir / startup).exists() and not (datasets_dir / f"{startup}_technology").exists():
-        return False
-            
-    return True
-
 @pytest.mark.asyncio
 @pytest.mark.live
 @pytest.mark.parametrize("startup_name, target_expert", TEST_CASES)
 async def test_expert_search_semantic_and_ranking(startup_name, target_expert):
-    if not check_dataset_exists(startup_name):
-        pytest.skip(f"Dataset {startup_name} not found.")
+    for dossier in ("sictic-members", startup_name):
+        if find_dataset_location(dossier) is None:
+            pytest.skip(f"Dossier {dossier} not found.")
     """
     Integration test to ensure:
     1. The startup profile generated correctly pulls the target expert into the top 10 semantic chunks.
@@ -49,7 +30,7 @@ async def test_expert_search_semantic_and_ranking(startup_name, target_expert):
         
         # 2. Test Semantic Retrieval
         chunks = await dataset_search(
-            dataset_name="sictic_members", 
+            dataset_name="sictic-members", 
             query=profile_content, 
             max_chunks=25, 
             return_full_docs=False

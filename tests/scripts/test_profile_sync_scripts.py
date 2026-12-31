@@ -76,23 +76,23 @@ async def test_dataset_from_insight_selects_ranked_profile_and_removes_stale_fil
 @pytest.mark.asyncio
 async def test_dataset_from_insight_selects_manual_root_insight(mock_env):
     storage = get_storage()
-    _create_dataset("avientus", "startups")
+    _create_dataset("sampleco", "startups")
     storage.write_text(
-        "storage/startups/avientus/insights/"
-        "persons_in_dataset-avientus-manual.md",
+        "storage/startups/sampleco/insights/"
+        "persons_in_dataset-sampleco-manual.md",
         "manual persons",
     )
 
     selected = await dataset_from_insight(
-        "avientus-persons_in_dataset",
-        ["avientus"],
+        "sampleco-persons_in_dataset",
+        ["sampleco"],
         "persons_in_dataset",
     )
 
     assert len(selected) == 1
     assert storage.read_text(
-        "storage/generated/avientus-persons_in_dataset/datasets/"
-        "avientus/insights/persons_in_dataset-avientus-manual.md"
+        "storage/generated/sampleco-persons_in_dataset/datasets/"
+        "sampleco/insights/persons_in_dataset-sampleco-manual.md"
     ) == "manual persons"
 
 
@@ -130,10 +130,10 @@ async def test_dataset_from_insight_dry_run_does_not_write_or_remove(mock_env, m
 async def test_dataset_from_insight_without_sources_scans_all_datasets(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    _create_dataset("avientus", "startups")
+    _create_dataset("sampleco", "startups")
     _create_dataset("archived", "startups")
     storage.write_text(
-        "storage/startups/avientus/insights/person_profile/jane-doe-gpt-5-4-mini.md",
+        "storage/startups/sampleco/insights/person_profile/jane-doe-gpt-5-4-mini.md",
         "active profile",
     )
     storage.write_text(
@@ -147,10 +147,10 @@ async def test_dataset_from_insight_without_sources_scans_all_datasets(mock_env,
         "person_profile",
     )
 
-    assert {insight.dataset for insight in selected} == {"avientus", "archived"}
+    assert {insight.dataset for insight in selected} == {"sampleco", "archived"}
     target = "storage/generated/all-person_profile/datasets"
     assert storage.exists(
-        f"{target}/avientus/insights/person_profile/"
+        f"{target}/sampleco/insights/person_profile/"
         "jane-doe-gpt-5-4-mini.md"
     )
     assert storage.exists(
@@ -166,14 +166,14 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
 ):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    _create_dataset("avientus", "startups")
+    _create_dataset("sampleco", "startups")
     source = (
-        "storage/startups/avientus/insights/"
-        "startup_profile-avientus-gpt-5-4-mini.md"
+        "storage/startups/sampleco/insights/"
+        "startup_profile-sampleco-gpt-5-4-mini.md"
     )
     target = (
-        "storage/generated/avientus-startup_profile/datasets/avientus/"
-        "insights/startup_profile-avientus-gpt-5-4-mini.md"
+        "storage/generated/sampleco-startup_profile/datasets/sampleco/"
+        "insights/startup_profile-sampleco-gpt-5-4-mini.md"
     )
     storage.write_text(source, "new source")
     storage.set_mtime(source, 200)
@@ -181,8 +181,8 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.set_mtime(target, 100)
 
     await dataset_from_insight(
-        "avientus-startup_profile",
-        ["avientus"],
+        "sampleco-startup_profile",
+        ["sampleco"],
         "startup_profile",
     )
     assert storage.read_text(target) == "new source"
@@ -191,8 +191,8 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.set_mtime(source, 300)
     target_mtime = storage.mtime(target)
     await dataset_from_insight(
-        "avientus-startup_profile",
-        ["avientus"],
+        "sampleco-startup_profile",
+        ["sampleco"],
         "startup_profile",
     )
     assert storage.mtime(target) == target_mtime
@@ -200,8 +200,8 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
     storage.write_text(target, "newer target")
     storage.set_mtime(target, 400)
     await dataset_from_insight(
-        "avientus-startup_profile",
-        ["avientus"],
+        "sampleco-startup_profile",
+        ["sampleco"],
         "startup_profile",
     )
     assert storage.read_text(target) == "new source"
@@ -211,7 +211,7 @@ async def test_dataset_from_insight_copies_only_when_content_differs(
 async def test_dataset_from_insight_empty_sources_remove_outdated_files(mock_env):
     storage = get_storage()
     obsolete = (
-        "storage/generated/selected-person_profile/datasets/avientus/"
+        "storage/generated/selected-person_profile/datasets/sampleco/"
         "insights/person_profile/obsolete-manual.md"
     )
     storage.write_text(obsolete, "obsolete")
@@ -225,7 +225,7 @@ async def test_dataset_from_insight_empty_sources_remove_outdated_files(mock_env
     assert selected == []
     assert not storage.exists(obsolete)
     assert not storage.is_dir(
-        "storage/generated/selected-person_profile/datasets/avientus"
+        "storage/generated/selected-person_profile/datasets/sampleco"
     )
 
 
@@ -250,26 +250,26 @@ async def test_dataset_from_insight_preserves_json_run_hierarchy(
 ):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    _create_dataset("avientus", "startups")
+    _create_dataset("sampleco", "startups")
     source_relative = (
         "insights/submission_ready/20260730T221500Z/"
         "checklist-gpt-5-4-mini.json"
     )
     storage.write_text(
-        f"storage/startups/avientus/{source_relative}",
+        f"storage/startups/sampleco/{source_relative}",
         '{"status":"Pass"}',
     )
 
     selected = await dataset_from_insight(
-        "avientus-submission_ready",
-        ["avientus"],
+        "sampleco-submission_ready",
+        ["sampleco"],
         "submission_ready",
     )
 
     assert len(selected) == 1
     assert storage.read_text(
-        "storage/generated/avientus-submission_ready/datasets/"
-        f"avientus/{source_relative}"
+        "storage/generated/sampleco-submission_ready/datasets/"
+        f"sampleco/{source_relative}"
     ) == '{"status":"Pass"}'
 
 
@@ -392,25 +392,25 @@ def test_dossier_maintenance_lifecycle_cli_uses_dataset_option(mocker):
 
     activate_result = CliRunner().invoke(
         module.app,
-        ["activate", "--dataset", "Avientus, Scanvio"],
+        ["activate", "--dataset", "SampleCo, TrialCo"],
     )
     archive_result = CliRunner().invoke(
         module.app,
-        ["archive", "-d", "Avientus, Scanvio"],
+        ["archive", "-d", "SampleCo, TrialCo"],
     )
 
     assert activate_result.exit_code == 0
     assert archive_result.exit_code == 0
     assert calls == [
-        ("activate", "Avientus"),
-        ("activate", "Scanvio"),
-        ("archive", "Avientus"),
-        ("archive", "Scanvio"),
+        ("activate", "SampleCo"),
+        ("activate", "TrialCo"),
+        ("archive", "SampleCo"),
+        ("archive", "TrialCo"),
     ]
-    assert "Activated: Avientus" in activate_result.output
-    assert "Activated: Scanvio" in activate_result.output
-    assert "Archived: Avientus" in archive_result.output
-    assert "Archived: Scanvio" in archive_result.output
+    assert "Activated: SampleCo" in activate_result.output
+    assert "Activated: TrialCo" in activate_result.output
+    assert "Archived: SampleCo" in archive_result.output
+    assert "Archived: TrialCo" in archive_result.output
 
 
 def test_dossier_maintenance_create_cli_initializes_startup_dossier(mock_env):

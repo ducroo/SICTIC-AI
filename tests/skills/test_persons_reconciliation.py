@@ -194,7 +194,7 @@ async def test_returned_people_are_the_only_roster_members(reconciliation):
         {"full_name": "Christoph Muster", "linkedin_id": "", "email_addresses": ["c.muster@example.com"]},
     ]}
     reconciliation.generate_json.return_value = response
-    result = await reconciliation.reconcile_people(candidates, [], startup_context="Aion", company_names=["aion"],
+    result = await reconciliation.reconcile_people(candidates, [], startup_context="SampleCo", company_names=["sampleco"],
         config=load_repository_config("persons_in_dataset", "discovery"))
     assert len(result) == 1
     assert result[0].full_name == "Christoph Muster"

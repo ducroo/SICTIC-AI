@@ -19,13 +19,13 @@ from skills.deep_dive_invitation.deep_dive_invitation import (
 
 def test_parse_people_csv_creates_person_objects():
     people = parse_people_csv(
-        "Jane Founder <jane@example.com>, investor@example.com, FONGIT"
+        "Jane Founder <jane@example.com>, investor@example.com, SAMPLEFUND"
     )
 
     assert [(person.full_name, person.email_addresses) for person in people] == [
         ("Jane Founder", ["jane@example.com"]),
         ("", ["investor@example.com"]),
-        ("FONGIT", []),
+        ("SAMPLEFUND", []),
     ]
 
 
@@ -112,7 +112,7 @@ async def test_deep_dive_invitation_renders_review_only_draft(
                 full_name="Interested Member",
                 email_addresses=["member@gmail.com"],
             ),
-            Person(full_name="FONGIT"),
+            Person(full_name="SAMPLEFUND"),
         ],
     )
     content = insight.content()
@@ -125,7 +125,7 @@ async def test_deep_dive_invitation_renders_review_only_draft(
     assert "From:  \njoelle@sictic.ch" in email
     assert "To:  \njane@startup.ch,  \n" in email
     assert "Cc:  \nmember@gmail.com,  \n" in email
-    assert "FONGIT | <insert email here>" in email
+    assert "SAMPLEFUND | <insert email here>" in email
     assert "member@investor.sictic.ch" not in email
     assert "Bcc:  \nexpert0@investor.sictic.ch,  \n" in email
     assert "expert9@investor.sictic.ch,  \n" in email

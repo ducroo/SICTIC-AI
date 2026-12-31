@@ -63,7 +63,7 @@ async def test_harness_unknown_command_is_readable():
 
 @pytest.mark.asyncio
 async def test_harness_non_slash_input_is_rejected():
-    result = await dispatch_command("profile avientus")
+    result = await dispatch_command("profile sampleco")
 
     assert "Use slash commands" in result
 

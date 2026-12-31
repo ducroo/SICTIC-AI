@@ -22,26 +22,26 @@ def _create_indexed_dataset(name: str, domain: str, revision: str):
 
 
 def test_paths_match_existing_convention(mock_env):
-    _create_indexed_dataset("daav", "startups", "revision")
+    _create_indexed_dataset("testco", "startups", "revision")
 
     insight = InsightFile(
-        "daav",
+        "testco",
         "startup_profile",
         "ollama/gemma4:31b-nvfp4",
     )
 
-    assert insight.directory == "storage/startups/daav/insights"
-    assert insight.filename == "startup_profile-daav-gemma4-31b-nvfp4.md"
+    assert insight.directory == "storage/startups/testco/insights"
+    assert insight.filename == "startup_profile-testco-gemma4-31b-nvfp4.md"
     assert insight.path == (
-        "storage/startups/daav/insights/"
-        "startup_profile-daav-gemma4-31b-nvfp4.md"
+        "storage/startups/testco/insights/"
+        "startup_profile-testco-gemma4-31b-nvfp4.md"
     )
 
 
 def test_insufficient_context_helper_supports_mixed_results(mock_env):
-    _create_indexed_dataset("avientus", "startups", "revision")
-    insufficient = InsightFile("avientus", "startup_profile", "model-a")
-    valid = InsightFile("avientus", "startup_traction", "model-a")
+    _create_indexed_dataset("sampleco", "startups", "revision")
+    insufficient = InsightFile("sampleco", "startup_profile", "model-a")
+    valid = InsightFile("sampleco", "startup_traction", "model-a")
     insufficient.save(INSUFFICIENT_CONTEXT)
     valid.save("# Traction\n\nCustomer evidence.")
 
@@ -51,15 +51,15 @@ def test_insufficient_context_helper_supports_mixed_results(mock_env):
 
 
 def test_strip_model_tag_recognizes_manual_insight(mock_env):
-    assert strip_model_tag("persons_in_dataset-avientus-manual.md") == (
-        "persons_in_dataset-avientus"
+    assert strip_model_tag("persons_in_dataset-sampleco-manual.md") == (
+        "persons_in_dataset-sampleco"
     )
 
 
 def test_json_extension_uses_existing_naming_and_freshness(mock_env):
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "dd_checks",
         "ollama/qwen3:8b",
         identifier="Legal Due Diligence",
@@ -76,9 +76,9 @@ def test_json_extension_uses_existing_naming_and_freshness(mock_env):
 
 def test_find_with_any_selection_respects_json_extension(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/new-model")
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     generated = InsightFile(
-        "avientus",
+        "sampleco",
         "dd_checks",
         "ollama/old-model",
         identifier="Legal",
@@ -88,7 +88,7 @@ def test_find_with_any_selection_respects_json_extension(mock_env, monkeypatch):
     generated.save("{}")
 
     requested = InsightFile(
-        "avientus",
+        "sampleco",
         "dd_checks",
         "ollama/new-model",
         identifier="Legal",
@@ -101,14 +101,14 @@ def test_find_with_any_selection_respects_json_extension(mock_env, monkeypatch):
 
 def test_rejects_invalid_insight_extension(mock_env):
     with pytest.raises(ValueError, match="Invalid insight extension"):
-        InsightFile("avientus", "dd_checks", "model", extension="../json")
+        InsightFile("sampleco", "dd_checks", "model", extension="../json")
 
 
 def test_find_with_reusable_selection_uses_ranked_model(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/qwen3:8b,ollama/gpt-5.4-mini")
-    location = _create_indexed_dataset("avientus", "startups", "revision-1")
+    location = _create_indexed_dataset("sampleco", "startups", "revision-1")
     generated = InsightFile(
-        "avientus",
+        "sampleco",
         "person_profile",
         "ollama/gpt-5.4-mini",
         identifier="Jane Doe",
@@ -119,7 +119,7 @@ def test_find_with_reusable_selection_uses_ranked_model(mock_env, monkeypatch):
     generated.save("profile")
 
     requested = InsightFile(
-        "avientus",
+        "sampleco",
         "person_profile",
         "ollama/qwen3:8b",
         identifier="Jane Doe",
@@ -144,9 +144,9 @@ def test_reusable_selection_accepts_legacy_prompt_sha256_manifest(
     monkeypatch,
 ):
     monkeypatch.setenv("RANKED_LLMS", "ollama/qwen3:8b")
-    location = _create_indexed_dataset("avientus", "startups", "revision-1")
+    location = _create_indexed_dataset("sampleco", "startups", "revision-1")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "ollama/qwen3:8b",
         config_key="legacy configuration",
@@ -171,9 +171,9 @@ def test_reusable_selection_rejects_changed_dataset_or_config(
     monkeypatch,
 ):
     monkeypatch.setenv("RANKED_LLMS", "ollama/qwen3:8b")
-    location = _create_indexed_dataset("avientus", "startups", "revision-1")
+    location = _create_indexed_dataset("sampleco", "startups", "revision-1")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "ollama/qwen3:8b",
         config_key="old configuration",
@@ -181,7 +181,7 @@ def test_reusable_selection_rejects_changed_dataset_or_config(
     insight.save("profile")
 
     changed_config = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "ollama/qwen3:8b",
         config_key="new configuration",
@@ -196,9 +196,9 @@ def test_reusable_selection_rejects_changed_dataset_or_config(
 
 def test_manual_is_always_reusable_and_preferred(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/qwen3:8b")
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     manual = InsightFile(
-        "avientus",
+        "sampleco",
         "person_profile",
         "manual",
         identifier="Jane Doe",
@@ -207,7 +207,7 @@ def test_manual_is_always_reusable_and_preferred(mock_env, monkeypatch):
     manual.save("manual profile")
 
     requested = InsightFile(
-        "avientus",
+        "sampleco",
         "person_profile",
         "ollama/qwen3:8b",
         identifier="Jane Doe",
@@ -220,7 +220,7 @@ def test_manual_is_always_reusable_and_preferred(mock_env, monkeypatch):
 
 
 def test_find_rejects_unknown_selection(mock_env):
-    insight = InsightFile("avientus", "startup_profile", "manual")
+    insight = InsightFile("sampleco", "startup_profile", "manual")
 
     with pytest.raises(ValueError, match="Unsupported insight selection"):
         insight.find(selection="unknown")
@@ -235,31 +235,31 @@ def test_find_all_selects_one_version_for_each_logical_insight(
         "ollama/gpt-5.4-mini,ollama/qwen3:8b",
     )
     storage = get_storage()
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     storage.write_text(
-        "storage/startups/avientus/insights/person_profile/"
+        "storage/startups/sampleco/insights/person_profile/"
         "jasmine-kent-gpt-5-4-mini.md",
         "generated jasmine",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person_profile/"
+        "storage/startups/sampleco/insights/person_profile/"
         "jasmine-kent-manual.md",
         "manual jasmine",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person_profile/"
+        "storage/startups/sampleco/insights/person_profile/"
         "uli-muster-qwen3-8b.md",
         "generated urs",
     )
     storage.write_text(
-        "storage/startups/avientus/insights/person_profile/"
+        "storage/startups/sampleco/insights/person_profile/"
         "ada-lovelace-claude-3-7.md",
         "fallback ada",
     )
 
     insights = InsightFile.find_all(
         skill="person_profile",
-        datasets=["avientus"],
+        datasets=["sampleco"],
         selection="any",
     )
 
@@ -278,21 +278,21 @@ def test_find_all_selects_one_version_for_each_logical_insight(
 def test_find_all_supports_root_insights(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     storage.write_text(
-        "storage/startups/avientus/insights/"
-        "startup_profile-avientus-manual.md",
+        "storage/startups/sampleco/insights/"
+        "startup_profile-sampleco-manual.md",
         "manual startup",
     )
 
     insights = InsightFile.find_all(
         skill="startup_profile",
-        datasets=["avientus"],
+        datasets=["sampleco"],
         selection="any",
     )
 
     assert len(insights) == 1
-    assert insights[0].identifier == "avientus"
+    assert insights[0].identifier == "sampleco"
     assert insights[0].subdir is False
     assert insights[0].model == "manual"
 
@@ -300,17 +300,17 @@ def test_find_all_supports_root_insights(mock_env, monkeypatch):
 def test_find_all_preserves_json_run_directories(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     for run_id in ("20260730T221500Z", "20260731T081500Z"):
         storage.write_text(
-            "storage/startups/avientus/insights/submission_ready/"
+            "storage/startups/sampleco/insights/submission_ready/"
             f"{run_id}/checklist-gpt-5-4-mini.json",
             "{}",
         )
 
     insights = InsightFile.find_all(
         skill="submission_ready",
-        datasets=["avientus"],
+        datasets=["sampleco"],
         selection="any",
     )
 
@@ -330,7 +330,7 @@ def test_find_all_keeps_same_identifier_separate_across_datasets(
 ):
     monkeypatch.setenv("RANKED_LLMS", "ollama/gpt-5.4-mini")
     storage = get_storage()
-    for dataset in ("avientus", "novoviz"):
+    for dataset in ("sampleco", "samplelabs"):
         _create_indexed_dataset(dataset, "startups", f"{dataset}-revision")
         activate_dataset(dataset)
         storage.write_text(
@@ -346,17 +346,17 @@ def test_find_all_keeps_same_identifier_separate_across_datasets(
     )
 
     assert [(insight.dataset, insight.identifier) for insight in insights] == [
-        ("avientus", "jane-doe"),
-        ("novoviz", "jane-doe"),
+        ("sampleco", "jane-doe"),
+        ("samplelabs", "jane-doe"),
     ]
 
 
 def test_find_all_returns_empty_list_when_nothing_matches(mock_env):
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
 
     assert InsightFile.find_all(
         skill="startup_profile",
-        datasets=["avientus"],
+        datasets=["sampleco"],
         selection="any",
     ) == []
 
@@ -375,30 +375,30 @@ def test_find_all_rejects_reusable_selection(mock_env):
 
 def test_candidate_discovery_depends_only_on_skill_path(mock_env):
     storage = get_storage()
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     candidate = (
-        "storage/startups/avientus/insights/person_profile/"
+        "storage/startups/sampleco/insights/person_profile/"
         "jane-doe-entirely-unknown-model.md"
     )
     storage.write_text(candidate, "profile")
     storage.write_text(
-        "storage/startups/avientus/insights/investor_profile/"
+        "storage/startups/sampleco/insights/investor_profile/"
         "jane-doe-manual.md",
         "investor",
     )
 
     candidates = discover_insights(
         "person_profile",
-        datasets=["avientus"],
+        datasets=["sampleco"],
     )
 
     assert [item.path for item in candidates] == [candidate]
 
 
 def test_save_prunes_missing_manifest_entries(mock_env):
-    location = _create_indexed_dataset("avientus", "startups", "revision")
+    location = _create_indexed_dataset("sampleco", "startups", "revision")
     first = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "model-one",
         config_key="prompt",
@@ -407,7 +407,7 @@ def test_save_prunes_missing_manifest_entries(mock_env):
     get_storage().remove(first.path)
 
     second = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "model-two",
         config_key="prompt",
@@ -425,10 +425,10 @@ def test_save_prunes_missing_manifest_entries(mock_env):
 
 def test_save_without_dataset_revision_keeps_output_non_reusable(mock_env):
     storage = get_storage()
-    location = dataset_location_for_domain("avientus", "startups")
+    location = dataset_location_for_domain("sampleco", "startups")
     storage.mkdir(location.raw_rel)
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "ollama/qwen3:8b",
         config_key="prompt",
@@ -446,9 +446,9 @@ def test_save_without_dataset_revision_keeps_output_non_reusable(mock_env):
 
 def test_save_same_content_preserves_output_mtime(mock_env):
     storage = get_storage()
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "startup_profile",
         "ollama/qwen3:8b",
         config_key="prompt",
@@ -462,9 +462,9 @@ def test_save_same_content_preserves_output_mtime(mock_env):
 
 
 def test_insight_file_supports_timestamped_run_directory(mock_env):
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "submission_ready",
         "ollama/test_model:1b",
         identifier="checklist",
@@ -473,15 +473,15 @@ def test_insight_file_supports_timestamped_run_directory(mock_env):
     )
 
     assert insight.path == (
-        "storage/startups/avientus/insights/submission_ready/"
+        "storage/startups/sampleco/insights/submission_ready/"
         "20260730T221500Z/checklist-test_model-1b.md"
     )
 
 
 def test_timestamped_insight_can_be_reused_for_exact_model(mock_env):
-    _create_indexed_dataset("avientus", "startups", "revision")
+    _create_indexed_dataset("sampleco", "startups", "revision")
     insight = InsightFile(
-        "avientus",
+        "sampleco",
         "submission_ready",
         "ollama/test_model:1b",
         identifier="checklist",
@@ -493,7 +493,7 @@ def test_timestamped_insight_can_be_reused_for_exact_model(mock_env):
 
     assert insight.is_reusable() is True
     changed_config = InsightFile(
-        "avientus",
+        "sampleco",
         "submission_ready",
         "ollama/test_model:1b",
         identifier="checklist",
@@ -508,12 +508,12 @@ def test_timestamped_insight_can_be_reused_for_exact_model(mock_env):
 @pytest.mark.parametrize("identical_content", [False, True])
 def test_refreshed_tracks_successful_save_not_content_change(mock_env, mode, identical_content):
     if mode == "indexed":
-        _create_indexed_dataset("avientus", "startups", "revision")
+        _create_indexed_dataset("sampleco", "startups", "revision")
     else:
-        location = dataset_location_for_domain("avientus", "startups")
+        location = dataset_location_for_domain("sampleco", "startups")
         get_storage().mkdir(location.raw_rel)
     model = "manual" if mode == "manual" else "ollama/qwen3:8b"
-    insight = InsightFile("avientus", "startup_profile", model, config_key="prompt")
+    insight = InsightFile("sampleco", "startup_profile", model, config_key="prompt")
     assert insight.refreshed is False
     if identical_content:
         get_storage().write_text(insight.path, "profile")
@@ -522,21 +522,21 @@ def test_refreshed_tracks_successful_save_not_content_change(mock_env, mode, ide
     assert insight.refreshed is True
     if identical_content:
         assert get_storage().mtime(insight.path) == 123
-    assert InsightFile("avientus", "startup_profile", model).refreshed is False
+    assert InsightFile("sampleco", "startup_profile", model).refreshed is False
 
 
 @pytest.mark.parametrize("model", ["manual", "ollama/qwen3:8b"])
 def test_selected_insights_are_not_marked_refreshed(mock_env, monkeypatch, model):
     monkeypatch.setenv("RANKED_LLMS", "ollama/qwen3:8b")
-    _create_indexed_dataset("avientus", "startups", "revision")
-    saved = InsightFile("avientus", "startup_profile", model, config_key="prompt")
+    _create_indexed_dataset("sampleco", "startups", "revision")
+    saved = InsightFile("sampleco", "startup_profile", model, config_key="prompt")
     saved.save("profile")
     assert saved.refreshed is True
     for selection in ("any", "reusable"):
         selected = saved.find(selection=selection)
         assert selected is not None and selected.path == saved.path
         assert selected.refreshed is False
-    selected = InsightFile.find_all(skill="startup_profile", datasets=["avientus"], selection="any")
+    selected = InsightFile.find_all(skill="startup_profile", datasets=["sampleco"], selection="any")
     assert len(selected) == 1
     assert selected[0].refreshed is False
     assert saved.refreshed is True
@@ -547,8 +547,8 @@ def test_selected_insights_are_not_marked_refreshed(mock_env, monkeypatch, model
 @pytest.mark.parametrize("failure", ["write_if_changed", "save_insight_entry"])
 @pytest.mark.parametrize("previous_save", [False, True])
 def test_failed_save_does_not_set_refreshed_or_erase_previous_success(mock_env, monkeypatch, failure, previous_save):
-    _create_indexed_dataset("avientus", "startups", "revision")
-    insight = InsightFile("avientus", "startup_profile", "ollama/qwen3:8b")
+    _create_indexed_dataset("sampleco", "startups", "revision")
+    insight = InsightFile("sampleco", "startup_profile", "ollama/qwen3:8b")
     if previous_save:
         insight.save("original")
 
@@ -563,11 +563,11 @@ def test_failed_save_does_not_set_refreshed_or_erase_previous_success(mock_env, 
 
 def test_manual_selection_ignores_generated_versions(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/new-model")
-    _create_indexed_dataset("avientus", "startups", "revision")
-    generated = InsightFile("avientus", "startup_profile", "ollama/new-model", config_key="prompt")
+    _create_indexed_dataset("sampleco", "startups", "revision")
+    generated = InsightFile("sampleco", "startup_profile", "ollama/new-model", config_key="prompt")
     generated.save("generated")
     assert generated.find(selection="reusable") is not None
     assert generated.find(selection="manual") is None
 
-    InsightFile("avientus", "startup_profile", "manual").save("by hand")
+    InsightFile("sampleco", "startup_profile", "manual").save("by hand")
     assert generated.find(selection="manual").content() == "by hand"

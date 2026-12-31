@@ -73,7 +73,7 @@ def test_dealum_file_link_keeps_apostrophes_in_filename():
         "answers": {
             "pitch_deck": (
                 "https://files.dealum.com/2026-01/token/"
-                "PROUD's%20pitch%20deck.pdf"
+                "SAMPLE's%20pitch%20deck.pdf"
             )
         }
     }
@@ -81,8 +81,8 @@ def test_dealum_file_link_keeps_apostrophes_in_filename():
     links = FakeDealumAdapter(application=application).extract_file_links(application)
 
     assert len(links) == 1
-    assert links[0].url.endswith("PROUD's%20pitch%20deck.pdf")
-    assert links[0].filename == "PROUD-s pitch deck.pdf"
+    assert links[0].url.endswith("SAMPLE's%20pitch%20deck.pdf")
+    assert links[0].filename == "SAMPLE-s pitch deck.pdf"
 
 
 @pytest.mark.parametrize("filename,expected", [
@@ -508,57 +508,57 @@ async def test_ensure_startup_dataset_dealum_preflight_preserves_archive_state(
 
 
 def test_reconcile_dealum_startup_matches_normalized_name(mock_env, caplog):
-    novoviz = {
+    samplelabs = {
         **APPLICATION,
         "id": 991,
-        "name": "NovoViz",
-        "code": "NOVO-991",
+        "name": "SampleLabs",
+        "code": "SLAB-991",
         "step": "Selected for pitching",
     }
 
     match = reconcile_dealum_startup(
-        "novoviz",
-        adapter=FakeDealumAdapter(novoviz),
+        "samplelabs",
+        adapter=FakeDealumAdapter(samplelabs),
     )
 
-    assert match.matched_name == "NovoViz"
-    assert match.dataset_slug == "novoviz"
+    assert match.matched_name == "SampleLabs"
+    assert match.dataset_slug == "samplelabs"
     assert match.dealum_url == (
         "https://app.dealum.com/#/dealroom/19180?application=991"
     )
     assert match.match_method == "normalized_name"
     assert match.step == "Selected for pitching"
-    assert "Matched requested='novoviz' to name='NovoViz'" in caplog.text
+    assert "Matched requested='samplelabs' to name='SampleLabs'" in caplog.text
 
 
 def test_reconcile_dealum_startup_matches_exact_application_code(mock_env):
-    novoviz = {
+    samplelabs = {
         **APPLICATION,
         "id": 991,
-        "name": "NovoViz",
-        "code": "NOVO-991",
+        "name": "SampleLabs",
+        "code": "SLAB-991",
     }
 
     match = reconcile_dealum_startup(
-        " novo-991 ",
-        adapter=FakeDealumAdapter(novoviz),
+        " slab-991 ",
+        adapter=FakeDealumAdapter(samplelabs),
     )
 
-    assert match.matched_name == "NovoViz"
+    assert match.matched_name == "SampleLabs"
     assert match.match_method == "application_code"
 
 
 def test_reconcile_dealum_startup_rejects_substring_match(mock_env):
-    novoviz = {
+    samplelabs = {
         **APPLICATION,
-        "name": "NovoViz Medical Imaging",
-        "code": "NOVO-991",
+        "name": "SampleLabs Medical Imaging",
+        "code": "SLAB-991",
     }
 
     with pytest.raises(DealumApplicationNotFoundError, match="No exact Dealum application match"):
         reconcile_dealum_startup(
-            "novoviz",
-            adapter=FakeDealumAdapter(novoviz),
+            "samplelabs",
+            adapter=FakeDealumAdapter(samplelabs),
         )
 
 
@@ -567,28 +567,28 @@ def test_reconcile_dealum_startup_selects_latest_duplicate_name(mock_env, caplog
         {
             **APPLICATION,
             "id": 1,
-            "name": "NovoViz",
-            "code": "NOVO-1",
+            "name": "SampleLabs",
+            "code": "SLAB-1",
             "createDate": None,
             "applicationDate": "2026-01-15T09:00:00Z",
         },
         {
             **APPLICATION,
             "id": 2,
-            "name": "novoviz",
-            "code": "NOVO-2",
+            "name": "samplelabs",
+            "code": "SLAB-2",
             "createDate": None,
             "applicationDate": "2026-04-20T09:00:00Z",
         },
     ]
 
     match = reconcile_dealum_startup(
-        "novoviz",
+        "samplelabs",
         adapter=FakeDealumAdapter(applications=applications),
     )
 
     assert match.dealum_id == 2
-    assert match.application_code == "NOVO-2"
+    assert match.application_code == "SLAB-2"
     assert match.application_date == "2026-04-20T09:00:00Z"
     assert match.selection_method == "latest_application_date"
     assert "selected latest application id=2" in caplog.text
@@ -599,39 +599,39 @@ def test_reconcile_dealum_startup_selects_latest_duplicate_create_date_millis(mo
         {
             **APPLICATION,
             "id": 1,
-            "name": "NovoViz",
-            "code": "NOVO-1",
+            "name": "SampleLabs",
+            "code": "SLAB-1",
             "createDate": 1774170000000,
         },
         {
             **APPLICATION,
             "id": 2,
-            "name": "novoviz",
-            "code": "NOVO-2",
+            "name": "samplelabs",
+            "code": "SLAB-2",
             "createDate": 1776770000000,
         },
     ]
 
     match = reconcile_dealum_startup(
-        "novoviz",
+        "samplelabs",
         adapter=FakeDealumAdapter(applications=applications),
     )
 
     assert match.dealum_id == 2
-    assert match.application_code == "NOVO-2"
+    assert match.application_code == "SLAB-2"
     assert match.application_date == "1776770000000"
     assert match.selection_method == "latest_application_date"
 
 
 def test_reconcile_dealum_startup_rejects_duplicate_name_without_dates(mock_env, caplog):
     applications = [
-        {**APPLICATION, "createDate": None, "id": 1, "name": "NovoViz", "code": "NOVO-1"},
-        {**APPLICATION, "createDate": None, "id": 2, "name": "novoviz", "code": "NOVO-2"},
+        {**APPLICATION, "createDate": None, "id": 1, "name": "SampleLabs", "code": "SLAB-1"},
+        {**APPLICATION, "createDate": None, "id": 2, "name": "samplelabs", "code": "SLAB-2"},
     ]
 
     with pytest.raises(DealumApplicationAmbiguousError, match="latest cannot be determined"):
         reconcile_dealum_startup(
-            "novoviz",
+            "samplelabs",
             adapter=FakeDealumAdapter(applications=applications),
         )
 
@@ -677,13 +677,13 @@ def dated_applications():
     ]
 
 
-def test_vocating_alias_import_uses_merged_dossier(mock_env):
-    application = {**APPLICATION, "name": "Vocating.ai"}
-    result = import_startup_from_dealum("vocating", adapter=FakeDealumAdapter(application))
-    assert result.dataset_slug == "vocating-ai"
+def test_dottedco_alias_import_uses_merged_dossier(mock_env):
+    application = {**APPLICATION, "name": "DottedCo.ai"}
+    result = import_startup_from_dealum("dottedco", adapter=FakeDealumAdapter(application))
+    assert result.dataset_slug == "dottedco-ai"
     assert result.match_method == "startup_alias"
     assert get_storage().exists(result.application_path)
-    assert not get_storage().exists(dataset_location_for_domain("vocating", "startups").raw_rel)
+    assert not get_storage().exists(dataset_location_for_domain("dottedco", "startups").raw_rel)
 
 
 def test_import_all_applications_and_update_only_one(mock_env):

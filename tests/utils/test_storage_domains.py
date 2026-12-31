@@ -18,12 +18,12 @@ def _create_dataset(name: str, domain: str):
 
 
 def test_startup_dataset_is_discovered_by_name(mock_env):
-    _create_dataset("Avientus", "startups")
+    _create_dataset("SampleCo", "startups")
 
-    assert dataset_location("Avientus").domain == "startups"
-    assert dataset_raw_path("Avientus") == "storage/startups/avientus/datasets"
-    assert dataset_parsed_path("Avientus") == "docling_data/datasets2md/startups/avientus/datasets"
-    assert dataset_insights_path("Avientus") == "storage/startups/avientus/insights"
+    assert dataset_location("SampleCo").domain == "startups"
+    assert dataset_raw_path("SampleCo") == "storage/startups/sampleco/datasets"
+    assert dataset_parsed_path("SampleCo") == "docling_data/datasets2md/startups/sampleco/datasets"
+    assert dataset_insights_path("SampleCo") == "storage/startups/sampleco/insights"
 
 
 def test_community_dataset_is_discovered_by_name(mock_env):
@@ -63,7 +63,7 @@ def test_duplicate_dataset_name_is_rejected(mock_env):
 
 
 def test_all_dataset_names_are_discovered_across_domains(mock_env):
-    _create_dataset("Avientus", "startups")
+    _create_dataset("SampleCo", "startups")
     _create_dataset("sictic-members", "community")
 
-    assert list_all_dataset_names() == ["avientus", "sictic-members"]
+    assert list_all_dataset_names() == ["sampleco", "sictic-members"]

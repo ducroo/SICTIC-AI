@@ -39,7 +39,7 @@ def search_backend(mocker):
 async def test_dataset_search_fuses_dense_and_sparse_over_candidate_pool(
     search_backend,
 ):
-    await dataset_search("Avientus", "patent assignment", max_chunks=25)
+    await dataset_search("SampleCo", "patent assignment", max_chunks=25)
 
     search_backend.embeddings.return_value.embed_many.assert_awaited_once_with(
         ["patent assignment"]
@@ -60,7 +60,7 @@ async def test_dataset_search_falls_back_to_dense_for_legacy_collections(
 ):
     search_backend.adapter.return_value.sparse_enabled.return_value = False
 
-    await dataset_search("Avientus", "profile query", max_chunks=25)
+    await dataset_search("SampleCo", "profile query", max_chunks=25)
 
     search_backend.adapter.return_value.query_hybrid.assert_not_called()
     search_backend.adapter.return_value.query.assert_called_once_with(
@@ -77,7 +77,7 @@ async def test_dataset_search_normalizes_ids_from_legacy_and_current_payloads(
         _point("point-id", score=0.91)
     ]
 
-    chunks = await dataset_search("Avientus", "profile query", max_chunks=25)
+    chunks = await dataset_search("SampleCo", "profile query", max_chunks=25)
 
     assert len(chunks) == 1
     assert chunks[0].chunk_id == "point-id"
@@ -96,7 +96,7 @@ async def test_dataset_search_caps_one_document_from_filling_the_result(
         _point("other-2", document_name="patent-register.pdf"),
     ]
 
-    chunks = await dataset_search("Avientus", "ownership", max_chunks=4)
+    chunks = await dataset_search("SampleCo", "ownership", max_chunks=4)
 
     documents = [chunk.document_name for chunk in chunks]
     assert len(chunks) == 4
@@ -114,7 +114,7 @@ async def test_dataset_search_keeps_requested_count_when_one_document_matches(
         for index in range(5)
     ]
 
-    chunks = await dataset_search("Avientus", "ownership", max_chunks=4)
+    chunks = await dataset_search("SampleCo", "ownership", max_chunks=4)
 
     assert len(chunks) == 4
 
@@ -130,7 +130,7 @@ async def test_dataset_search_applies_reranked_order(search_backend, mocker):
         new=mocker.AsyncMock(side_effect=lambda _query, chunks: chunks[::-1]),
     )
 
-    chunks = await dataset_search("Avientus", "profile query", max_chunks=2)
+    chunks = await dataset_search("SampleCo", "profile query", max_chunks=2)
 
     assert [chunk.chunk_id for chunk in chunks] == ["second", "first"]
 
@@ -147,7 +147,7 @@ async def test_dataset_search_can_raise_after_logging_failures(
 
     with pytest.raises(RuntimeError, match="Semantic search failed"):
         await dataset_search(
-            "Avientus",
+            "SampleCo",
             "profile query",
             max_chunks=25,
             raise_on_error=True,
@@ -160,6 +160,6 @@ def test_parsed_filepath_keeps_markdown_source_name():
     assert parsed_filepath("docling_data/datasets2md/generated/person_profile/datasets", "uli-muster.md") == (
         "docling_data/datasets2md/generated/person_profile/datasets/uli-muster.md"
     )
-    assert parsed_filepath("docling_data/datasets2md/startups/avientus/datasets", "deck.pdf") == (
-        "docling_data/datasets2md/startups/avientus/datasets/deck.pdf.md"
+    assert parsed_filepath("docling_data/datasets2md/startups/sampleco/datasets", "deck.pdf") == (
+        "docling_data/datasets2md/startups/sampleco/datasets/deck.pdf.md"
     )

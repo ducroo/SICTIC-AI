@@ -129,7 +129,7 @@ def test_bulk_refresh_cli_uses_plural_scope_options(monkeypatch):
         module.app,
         [
             "--datasets",
-            "avientus,miraex",
+            "sampleco,democo",
             "--skills",
             "sha_review,dd_checks",
         ],
@@ -137,7 +137,7 @@ def test_bulk_refresh_cli_uses_plural_scope_options(monkeypatch):
 
     assert result.exit_code == 0
     assert captured == {
-        "dossiers": "avientus,miraex",
+        "dossiers": "sampleco,democo",
         "skills": "sha_review,dd_checks",
         "exclude": None,
     }
@@ -151,9 +151,9 @@ def test_bulk_refresh_cli_forwards_exclude_without_dataset_selector(monkeypatch)
         captured.update(kwargs)
 
     monkeypatch.setattr(module, "bulk_refresh", fake_bulk_refresh)
-    result = CliRunner().invoke(module.app, ["--exclude", "sictic-members,ovomind", "--skills", "persons_in_dataset"])
+    result = CliRunner().invoke(module.app, ["--exclude", "sictic-members,mockco", "--skills", "persons_in_dataset"])
     assert result.exit_code == 0
-    assert captured == {"dossiers": None, "skills": "persons_in_dataset", "exclude": "sictic-members,ovomind"}
+    assert captured == {"dossiers": None, "skills": "persons_in_dataset", "exclude": "sictic-members,mockco"}
 
 
 def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
@@ -206,7 +206,7 @@ def test_deep_dive_invitation_cli_accepts_plural_contact_options(monkeypatch):
             "--founders",
             "Jane Founder <jane@example.com>, John Founder",
             "--investors",
-            "member@example.com, FONGIT",
+            "member@example.com, SAMPLEFUND",
         ],
     )
 
@@ -219,7 +219,7 @@ def test_deep_dive_invitation_cli_accepts_plural_contact_options(monkeypatch):
     assert captured["founders"][0].email_addresses == ["jane@example.com"]
     assert [person.display_name for person in captured["investors"]] == [
         "member@example.com",
-        "FONGIT",
+        "SAMPLEFUND",
     ]
 
 
@@ -235,11 +235,11 @@ def test_startup_profile_cli_accepts_comma_separated_startups(monkeypatch):
 
     result = CliRunner().invoke(
         module.app,
-        ["--startup", "Avientus, , DAAV"],
+        ["--startup", "SampleCo, , TESTCO"],
     )
 
     assert result.exit_code == 0
-    assert captured == ["Avientus", "DAAV"]
+    assert captured == ["SampleCo", "TESTCO"]
 
 
 def test_startup_profile_cli_continues_after_startup_failure(monkeypatch):
@@ -248,7 +248,7 @@ def test_startup_profile_cli_continues_after_startup_failure(monkeypatch):
 
     async def fake_startup_profile(startup, *, force_refresh):
         captured.append(startup)
-        if startup == "Scanvio":
+        if startup == "TrialCo":
             raise RuntimeError("dataset sync timed out")
         return []
 
@@ -256,10 +256,10 @@ def test_startup_profile_cli_continues_after_startup_failure(monkeypatch):
 
     result = CliRunner().invoke(
         module.app,
-        ["--startup", "Scanvio, Unisers"],
+        ["--startup", "TrialCo, PilotCo"],
     )
 
-    assert captured == ["Scanvio", "Unisers"]
+    assert captured == ["TrialCo", "PilotCo"]
     assert result.exit_code == 1
     assert "Failed startups:" in result.output
-    assert "Scanvio: dataset sync timed out" in result.output
+    assert "TrialCo: dataset sync timed out" in result.output

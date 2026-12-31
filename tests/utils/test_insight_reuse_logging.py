@@ -14,7 +14,7 @@ def cached_insight(mock_env, monkeypatch, caplog):
     monkeypatch.setenv("RANKED_LLMS", "ollama/test-model")
     caplog.set_level(logging.INFO, logger="lib.insights.selection")
     manifests = {}
-    for dataset, domain in [("ovomind", "startups"), ("sictic-members", "community")]:
+    for dataset, domain in [("mockco", "startups"), ("sictic-members", "community")]:
         location = dataset_location_for_domain(dataset, domain)
         get_storage().mkdir(location.raw_rel)
         manifest = IngestionManifest(get_storage(), location.parsed_rel)
@@ -22,8 +22,8 @@ def cached_insight(mock_env, monkeypatch, caplog):
         manifest.save()
         manifests[dataset] = manifest
     insight = InsightFile(
-        "ovomind", "expert_search", "ollama/test-model",
-        source_datasets=["ovomind", "sictic-members"],
+        "mockco", "expert_search", "ollama/test-model",
+        source_datasets=["mockco", "sictic-members"],
         config_key="private prompt and contacts",
     )
     insight.save("Stored result")
@@ -61,7 +61,7 @@ def test_cache_miss_reasons(cached_insight, caplog, change, reason):
     assert insight.find(selection="reusable") is None
     messages = [record.getMessage() for record in caplog.records if record.name == "lib.insights.selection"]
     assert len(messages) == 1
-    assert messages[0].startswith("[ovomind/expert_search] Cache miss")
+    assert messages[0].startswith("[mockco/expert_search] Cache miss")
     assert reason in messages[0]
     assert "private prompt and contacts" not in caplog.text
 
@@ -70,7 +70,7 @@ def test_missing_candidates(cached_insight, caplog, monkeypatch):
     insight, _ = cached_insight
     monkeypatch.setenv("RANKED_LLMS", "ollama/absent-model")
     assert insight.find(selection="reusable") is None
-    assert "[ovomind/expert_search] Cache miss: no existing candidate files" in caplog.text
+    assert "[mockco/expert_search] Cache miss: no existing candidate files" in caplog.text
 
 
 def test_manual_hit_precedes_revision_checks(cached_insight, caplog):
@@ -83,14 +83,14 @@ def test_manual_hit_precedes_revision_checks(cached_insight, caplog):
     caplog.clear()
 
     assert insight.find(selection="reusable").path == manual.path
-    assert "[ovomind/expert_search] Reusing manual version" in caplog.text
+    assert "[mockco/expert_search] Reusing manual version" in caplog.text
     assert "Cache miss" not in caplog.text
 
 
 def test_rejected_model_does_not_prevent_lower_ranked_reuse(cached_insight, caplog, monkeypatch):
     insight, _ = cached_insight
     stale = InsightFile(
-        "ovomind", "expert_search", "ollama/stale-model",
+        "mockco", "expert_search", "ollama/stale-model",
         source_datasets=insight.source_datasets, config_key="old prompt",
     )
     stale.save("Stale result")
@@ -122,4 +122,4 @@ def test_reports_all_changed_dataset_names(cached_insight, caplog):
         manifest.save()
 
     assert insight.find(selection="reusable") is None
-    assert "dataset changed: ovomind, sictic-members" in caplog.text
+    assert "dataset changed: mockco, sictic-members" in caplog.text

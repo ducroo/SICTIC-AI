@@ -1,10 +1,16 @@
 import os
 import asyncio
 import inspect
+import json
 import pytest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+TEST_STARTUP_ALIASES = {
+    "aliasco-ai": "aliasco",
+    "dottedco": "dottedco-ai",
+    "legalform-ag": "legalform",
+}
 
 # Application logs remain available to pytest capture, but must not be written
 # into the operational sictic-ai.log file.
@@ -69,7 +75,7 @@ def pytest_pyfunc_call(pyfuncitem):
 
 
 @pytest.fixture
-def mock_env(monkeypatch, tmp_path):
+def mock_env(monkeypatch, tmp_path, request):
     """
     Sets up a safe, isolated environment for tests.
     It overrides REPO_PATH and INSTALLED_SKILLS_PATH to point to temporary directories
@@ -106,6 +112,18 @@ def mock_env(monkeypatch, tmp_path):
 
     from lib.storage import reset_storage_singleton
     reset_storage_singleton()
+
+    # Use invented aliases instead of config/startup_aliases.json. The loader caches
+    # its first result, so load them once from a temporary repository folder.
+    from lib.startups.identity import startup_aliases
+    alias_repository = tmp_path / "alias_repository"
+    (alias_repository / "config").mkdir(parents=True)
+    (alias_repository / "config" / "startup_aliases.json").write_text(json.dumps(TEST_STARTUP_ALIASES))
+    request.addfinalizer(startup_aliases.cache_clear)
+    startup_aliases.cache_clear()
+    with monkeypatch.context() as patched:
+        patched.setenv("REPO_PATH", str(alias_repository))
+        startup_aliases()
 
     # Bulk collection must never inspect or mutate operational actor requests.
     monkeypatch.setattr(
