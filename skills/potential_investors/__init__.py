@@ -1,1 +1,0 @@
-# Potential Investors Skill

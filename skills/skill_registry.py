@@ -11,11 +11,12 @@ from skills.dd_checks.dd_checks import dd_checks
 from skills.dd_priorities.dd_priorities import dd_priorities
 from skills.sha_review.sha_review import sha_review
 from skills.submission_ready.submission_ready import submission_ready
-from skills.expert_search.expert_search import expert_search
+from skills.expert_search.definition import DEFINITION as EXPERT_SEARCH
 from skills.investor_profile.investor_profile import investor_profile
 from skills.person_profile.person_profile import person_profile
 from skills.persons_in_dataset.persons_in_dataset import persons_in_dataset
-from skills.potential_investors.potential_investors import potential_investors
+from skills.potential_investors.definition import DEFINITION as POTENTIAL_INVESTORS
+from skills.skill_definition import SkillDefinition
 from skills.startup_profile.startup_profile import startup_profile
 from skills.startup_sector import startup_sector
 from skills.startup_traction.startup_traction import startup_traction
@@ -37,6 +38,14 @@ class SkillSpec:
     prepares_sources: bool = False
     # Suppress wildcard defaults for these stages, never explicit selection.
     excluded_mandatory_stages: frozenset[str] = frozenset()
+
+
+def _defined_spec(definition: SkillDefinition) -> SkillSpec:
+    return SkillSpec(
+        func=definition.load(),
+        domains=definition.domains,
+        depends_on=definition.depends_on,
+    )
 
 
 SKILL_REGISTRY = {
@@ -127,16 +136,8 @@ SKILL_REGISTRY = {
         domains=frozenset({"community"}),
         depends_on=("person_profile",),
     ),
-    "expert_search": SkillSpec(
-        func=expert_search,
-        domains=frozenset({"startups"}),
-        depends_on=("startup_profile", "investor_profile"),
-    ),
-    "potential_investors": SkillSpec(
-        func=potential_investors,
-        domains=frozenset({"startups"}),
-        depends_on=("startup_profile", "investor_profile"),
-    ),
+    EXPERT_SEARCH.name: _defined_spec(EXPERT_SEARCH),
+    POTENTIAL_INVESTORS.name: _defined_spec(POTENTIAL_INVESTORS),
     "suggested_startups": SkillSpec(
         func=suggested_startups,
         domains=frozenset({"community"}),

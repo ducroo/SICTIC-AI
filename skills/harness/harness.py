@@ -7,6 +7,9 @@ from typing import Awaitable, Callable, Dict, List
 from lib.cli import format_insights
 from lib.insights import InsightFile
 from lib.infrastructure.logging import get_logger
+from skills.expert_search.definition import DEFINITION as EXPERT_SEARCH
+from skills.potential_investors.definition import DEFINITION as POTENTIAL_INVESTORS
+from skills.skill_definition import SkillDefinition
 
 logger = get_logger(__name__)
 
@@ -173,24 +176,6 @@ async def _investor_profile(args: List[str]) -> str:
     from skills.investor_profile.investor_profile import investor_profile
 
     return _format_result(await investor_profile(source_dataset=ns.source_dataset))
-
-
-async def _expert_search(args: List[str]) -> str:
-    parser = _parser("/expert_search")
-    parser.add_argument("startup")
-    ns = parser.parse_args(args)
-    from skills.expert_search.expert_search import expert_search
-
-    return _format_result(await expert_search(ns.startup))
-
-
-async def _potential_investors(args: List[str]) -> str:
-    parser = _parser("/potential_investors")
-    parser.add_argument("startup")
-    ns = parser.parse_args(args)
-    from skills.potential_investors.potential_investors import potential_investors
-
-    return _format_result(await potential_investors(ns.startup))
 
 
 async def _member_preferences(args: List[str]) -> str:
@@ -398,6 +383,25 @@ async def _import_companyresearch(args: List[str]) -> str:
     return json.dumps([asdict(result) for result in results], ensure_ascii=False, indent=2)
 
 
+def _defined_command(definition: SkillDefinition) -> HarnessCommand:
+    """Expose a skill that has a definition as a slash command."""
+    async def handler(args: List[str]) -> str:
+        parser = _parser(f"/{definition.name}")
+        for item in definition.inputs:
+            if item.required:
+                parser.add_argument(item.name, type=item.cli_type)
+            else:
+                parser.add_argument(item.option, dest=item.name, type=item.cli_type, default=item.default)
+        values = vars(parser.parse_args(args))
+        try:
+            arguments = definition.arguments(values)
+        except ValueError as error:
+            raise HarnessUsageError(f"{error}\nUsage: {definition.usage}") from error
+        return _format_result(await definition.load()(**arguments))
+
+    return HarnessCommand(f"/{definition.name}", definition.usage, definition.summary, handler)
+
+
 def build_registry() -> Dict[str, HarnessCommand]:
     commands = [
         HarnessCommand("/config", "/config", "Load config cache.", _config),
@@ -411,8 +415,8 @@ def build_registry() -> Dict[str, HarnessCommand]:
         HarnessCommand("/team_profile", "/team_profile <startup>", "Generate a team profile.", _team_profile),
         HarnessCommand("/team_profile_revised", "/team_profile_revised <startup>", "Assess team checklists and synthesize each category.", _team_profile_revised),
         HarnessCommand("/investor_profile", "/investor_profile [--dataset dataset]", "Build investor profiles.", _investor_profile),
-        HarnessCommand("/expert_search", "/expert_search <startup>", "Rank relevant experts.", _expert_search),
-        HarnessCommand("/potential_investors", "/potential_investors <startup>", "Rank potential investors.", _potential_investors),
+        _defined_command(EXPERT_SEARCH),
+        _defined_command(POTENTIAL_INVESTORS),
         HarnessCommand(
             "/member_preferences",
             "/member_preferences [--dataset sictic-members]",

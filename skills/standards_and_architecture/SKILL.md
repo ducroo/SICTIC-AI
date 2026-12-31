@@ -784,6 +784,18 @@ Insight-producing APIs return `list[InsightFile]`, including cached
 results. Explicit adapters may return domain objects while sharing
 the same underlying workflow.
 
+### Skill definitions
+
+A skill with a `definition.py` declares its summary, inputs, supported domains
+and prerequisites there, once, as a `SkillDefinition` from
+`skills/skill_definition.py`. Its direct CLI, its harness command and its
+bulk-refresh entry are built from that definition: do not parse its inputs or
+repeat its description elsewhere. The definition names the workflow in `run`
+rather than importing it, and the package's `__init__.py` does not import the
+workflow either, so that listing the harness commands stays fast.
+`expert_search` and `potential_investors` use this format; other skills still
+declare their inputs in `__main__.py` and `skills/harness/harness.py`.
+
 ### CLI and harness
 
 Name user-facing parameters by subject: `startup` for startup-specific workflows

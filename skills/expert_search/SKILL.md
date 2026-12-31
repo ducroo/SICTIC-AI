@@ -49,13 +49,17 @@ Missing indexed revisions prevent verified cache reuse.
 
 ```bash
 conda run -n sictic-env python -m skills.harness '/expert_search "<STARTUP_NAME>"'
+conda run -n sictic-env python -m skills.harness -- /expert_search "<STARTUP_NAME>" --exclude "Jane Doe,John Doe" --top-k 8
+conda run -n sictic-env python -m skills.expert_search --startup "<STARTUP_NAME>" --top-k 8
 ```
 
-The direct CLI accepts `--startup`, comma-separated `--include` and `--exclude`,
-and `--top-k` (default 16). The harness accepts only the startup argument.
+The harness and the direct CLI accept the same comma-separated `--include` and
+`--exclude`, and `--top-k` (default 16). The harness takes the startup by
+position and the direct CLI as `--startup`.
 
 ## References
 
+- [Definition: inputs, summary and prerequisites](definition.py)
 - [Implementation](expert_search.py)
 - [Objective](../../config/expert_search/objective.md)
 - [Shared ranking contracts](../ranking/SKILL.md)
