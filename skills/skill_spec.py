@@ -42,8 +42,10 @@ class SkillInput:
     label: str | None = None
     # The harness takes the value by position. Default: when it is required.
     positional: bool | None = None
-    # The harness needs the value although the direct CLI may omit it.
-    harness_required: bool = False
+    # The caller must give a value although the workflow has a default.
+    explicit: bool = False
+    # The harness also takes the value as words by position, an older syntax.
+    also_positional: bool = False
     # The harness joins several unquoted words into one value. Not for an option of a
     # skill with a value by position: the option would take that value as well.
     words: bool = False
@@ -69,7 +71,7 @@ class SkillInput:
     @property
     def usage(self) -> str:
         """How the harness usage text shows this input."""
-        required = self.required or self.harness_required
+        required = self.required or self.explicit
         if self.by_position:
             return f"<{self.name}>" if required else f"[{self.name}]"
         text = f"{self.flags[0]} {self.label or self.placeholder}"
@@ -184,13 +186,20 @@ class NameList(SkillInput):
 
     # Treat a blank value as omitted instead.
     allow_blank: bool = False
+    # "all" selects everyone; the workflow receives None.
+    allow_all: bool = False
 
     placeholder: ClassVar[str] = "x,y"
 
     def convert(self, value: str | None) -> list[str] | None:
         if value is None or (self.allow_blank and not value.strip()):
             return None
-        return _split_names(self, [value])
+        names = _split_names(self, [value])
+        if self.allow_all and "all" in [name.casefold() for name in names]:
+            if len(names) > 1:
+                raise ValueError(f"{self.flags[0]} takes either 'all' or names.")
+            return None
+        return names
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -265,6 +274,8 @@ class SkillSpec:
         named: dict[str, Any] = {}
         given: dict[str, SkillInput] = {}
         for item in self.declared_inputs():
+            if item.explicit and values[item.name] is None:
+                raise ValueError(f"{item.flags[0]} is required. {item.help}")
             value = item.convert(values[item.name])
             if item.required:
                 positional.append(value)

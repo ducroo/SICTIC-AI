@@ -94,7 +94,7 @@ SWALLOWED_EXCEPTION_BASELINE: dict[str, int] = {
     "skills/bulk_refresh/acquisition.py": 4,
     "skills/bulk_refresh/bulk_refresh.py": 2,
     "skills/bulk_refresh/datasets.py": 4,
-    "skills/dataset_maintenance/migrations/qdrant_layout.py": 1,
+    "skills/dossier_maintenance/migrations/qdrant_layout.py": 1,
     "skills/dd_checks/dd_checks.py": 1,
     "skills/dealum_import/__main__.py": 1,
     "skills/import_companyresearch/import_companyresearch.py": 1,

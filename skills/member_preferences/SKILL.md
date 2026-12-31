@@ -35,7 +35,7 @@ list; missing or malformed rosters raise through the shared reader.
 conda run -n sictic-env python -m skills.harness /member_preferences
 ```
 
-Both harness and direct CLI accept `--dataset`.
+Both harness and direct CLI accept `--dossier`.
 
 ## References
 

@@ -13,13 +13,14 @@ app = typer.Typer(help=SKILL_REGISTRY["bulk_refresh"].description)
 def main(
     datasets: Optional[str] = typer.Option(
         None,
-        "--datasets",
+        "--dossiers",
         "-d",
+        "--datasets",
         help=(
-            "Comma-separated source datasets, or 'all'. "
+            "Comma-separated startup and community dossiers, or 'all'. "
             "Named missing startups are created for Application or always-active Dealum stages. "
-            "Defaults to active datasets, plus open unarchived applications when skills are omitted; "
-            "all source datasets when --exclude is supplied."
+            "Defaults to active dossiers, plus open unarchived applications when skills are omitted; "
+            "all of them when --exclude is supplied."
         ),
     ),
     skills: Optional[str] = typer.Option(
@@ -28,14 +29,14 @@ def main(
         "-s",
         help=(
             "Comma-separated root skills, or 'all'. "
-            "Defaults to mandatory skills for each dataset's stage. "
+            "Defaults to mandatory skills for each dossier's stage. "
             "Required dependencies are included automatically."
         ),
     ),
     exclude: Optional[str] = typer.Option(
         None,
         "--exclude",
-        help="Comma-separated source datasets to exclude. Unknown names are rejected.",
+        help="Comma-separated dossiers to exclude. Unknown names are rejected.",
     ),
 ):
     run_command(

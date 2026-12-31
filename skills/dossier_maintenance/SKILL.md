@@ -1,11 +1,11 @@
 ---
-name: dataset_maintenance
-description: Diagnose, reset and reconcile dataset indexes and storage layouts. Inventory and apply versioned migrations for insight skill names, roster LinkedIn-ID formatting and the legacy Qdrant layout.
+name: dossier_maintenance
+description: Diagnose, reset and reconcile dossier indexes and storage layouts. Inventory and apply versioned migrations for insight skill names, roster LinkedIn-ID formatting and the legacy Qdrant layout.
 ---
 
-# Dataset maintenance
+# Dossier maintenance
 
-Operate on dataset indexes and storage through the existing shared abstractions.
+Operate on dossier indexes and storage through the existing shared abstractions.
 
 ## Operations and effects
 
@@ -13,14 +13,14 @@ Operate on dataset indexes and storage through the existing shared abstractions.
 |---|---|
 | `diagnose` | List present/orphaned tenants for the selected embedding model. Adapter initialization may reconcile legacy layouts. |
 | `prune` | List orphaned tenants; delete them only with `--apply`. |
-| `delete --dataset D` | Immediately delete D's tenant across shared model collections **and its parsed directory**. Raw sources and insights remain. |
-| `delete --dataset D --embeddings M` | Immediately delete one tenant/model and reset matching index metadata; preserve parsed files. |
-| `delete --embeddings M` | Immediately delete the entire shared model collection and reset affected dataset manifests. |
-| `rebuild-index --datasets D` | Reset that tenant for the configured embedding model, preserving parsing checkpoints; then synchronize by default. `--no-sync` stops after reset. |
-| `activate` / `archive` | Set/remove refresh eligibility markers; do not delete the dataset. |
+| `delete --dossier D` | Immediately delete D's tenant across shared model collections **and its parsed directory**. Raw sources and insights remain. |
+| `delete --dossier D --embeddings M` | Immediately delete one tenant/model and reset matching index metadata; preserve parsed files. |
+| `delete --embeddings M` | Immediately delete the entire shared model collection and reset affected dossier manifests. |
+| `rebuild-index --dossiers D` | Reset that tenant for the configured embedding model, preserving parsing checkpoints; then synchronize by default. `--no-sync` stops after reset. |
+| `activate` / `archive` | Set/remove refresh eligibility markers; do not delete the dossier. |
 | `archive-by-stage` | Preview startup dossiers absent from Dealum, rejected or not selected to pitch. Pass `--apply` to archive them immediately. |
 | `create` | Create the standard startup dossier and activate it. |
-| `dataset-from-insight` | Reconcile selected insights into a generated dataset; can remove obsolete target files. Writes by default; `--dry-run` previews. Does not index. |
+| `dataset-from-insight` | Reconcile selected insights into a generated dossier; can remove obsolete target files. Writes by default; `--dry-run` previews. Does not index. |
 | `migrate` | Inventory registered migrations and save a JSON plan. `--apply --plan PATH` revalidates and applies that saved plan with file backups and a progress journal. See [migration workflow](references/migrations.md). |
 | `migrate-startup-dossiers` | Plan layout changes and write a JSON manifest; `--apply` performs them. Conflicts produce an unsuccessful CLI exit. |
 | `migrate-insight-manifests` | Preview reconstructable freshness metadata; `--apply` writes it. Skip manual/dynamic or unknown cases. |
@@ -41,7 +41,7 @@ Dealum application list using the shared matching, alias and latest-application
 rules. It groups candidates by absence, `Not selected to pitch`, `Rejected by Jury`
 and `Rejected for other reason`. A name miss with a live stored Dealum ID is
 reported separately for review. Already archived, community and generated
-datasets are excluded.
+dossiers are excluded.
 
 Each invocation checks current data. Lookup errors, an empty application list,
 ambiguous matches or unknown matched stages stop classification before any
@@ -52,21 +52,21 @@ an archive. No dossier content is deleted.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.dataset_maintenance archive-by-stage
-conda run -n sictic-env python -m skills.dataset_maintenance archive-by-stage --apply
-conda run -n sictic-env python -m skills.dataset_maintenance diagnose
-conda run -n sictic-env python -m skills.dataset_maintenance prune
-conda run -n sictic-env python -m skills.dataset_maintenance rebuild-index --datasets example-startup --no-sync
-conda run -n sictic-env python -m skills.dataset_maintenance dataset-from-insight --target-dataset example-generated --skill person_profile --dry-run
-conda run -n sictic-env python -m skills.dataset_maintenance migrate
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --only skill_names
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --only roster_linkedin_ids
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --apply --plan /absolute/path/to/inventory.json
+conda run -n sictic-env python -m skills.dossier_maintenance archive-by-stage
+conda run -n sictic-env python -m skills.dossier_maintenance archive-by-stage --apply
+conda run -n sictic-env python -m skills.dossier_maintenance diagnose
+conda run -n sictic-env python -m skills.dossier_maintenance prune
+conda run -n sictic-env python -m skills.dossier_maintenance rebuild-index --dossiers example-startup --no-sync
+conda run -n sictic-env python -m skills.dossier_maintenance dataset-from-insight --target-dossier example-generated --skill person_profile --dry-run
+conda run -n sictic-env python -m skills.dossier_maintenance migrate
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --only skill_names
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --only roster_linkedin_ids
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --apply --plan /absolute/path/to/inventory.json
 ```
 
 Read [the migration workflow](references/migrations.md) before applying a plan.
 The default inventories `skill_names`, `roster_linkedin_ids` and `qdrant_layout`; `--only` selects a
-comma-separated subset. Preview does not initialize a dataset Qdrant adapter,
+comma-separated subset. Preview does not initialize a dossier Qdrant adapter,
 scrape profiles, run models or change active data. An unavailable Qdrant server
 is reported as a conflict; use `--only skill_names` or `--only roster_linkedin_ids`
 for the respective file-only maintenance operation.
@@ -77,11 +77,12 @@ remaining work; required index rebuilds still happen through normal synchronizat
 These operations are not harness or bulk_refresh jobs. Use command `--help`
 for selectors; `delete` has no dry-run flag.
 
-`rebuild-index`, `activate` and `archive` accept comma-separated `--datasets`,
-with `--dataset` retained as a compatibility alias. `delete --dataset` selects
-one dataset. `create STARTUP` accepts one positional startup.
-`dataset-from-insight` uses one `--target-dataset` and comma-separated
-`--source-datasets`; its older `--source-dataset` alias remains supported.
+`rebuild-index`, `activate` and `archive` accept comma-separated `--dossiers`,
+with `--dossier` as an alias. `delete --dossier` selects one dossier. `create STARTUP` accepts one positional startup.
+`dataset-from-insight` uses one `--target-dossier` and comma-separated
+`--source-dossiers`. The older spellings with `dataset`, such as `--datasets` and
+`--source-dataset`, and the older command `python -m skills.dataset_maintenance`
+keep working.
 
 ## References
 

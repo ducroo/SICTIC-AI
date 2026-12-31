@@ -34,16 +34,16 @@ def _startup(argument: str = "startup", **options: Any) -> Text:
     return Text(name="startup", argument=argument, short="s", required=True, help="Name of the startup.", **options)
 
 
-def _dataset(argument: str = "dataset_name", **options: Any) -> Text:
+def _dossier(argument: str = "dataset_name", *, aliases: tuple[str, ...] = (), **options: Any) -> Text:
     return Text(**{
-        "name": "dataset", "argument": argument, "short": "d", "required": True,
-        "help": "Name of the dataset.", "label": "dataset", **options,
+        "name": "dossier", "argument": argument, "short": "d", "aliases": ("--dataset", *aliases), "required": True,
+        "help": "Name of the dossier.", "label": "dossier", **options,
     })
 
 
 def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
     return (
-        NameList(name="include", argument=f"target_{people}", short="i", allow_blank=True, help=f"Comma-separated {people} to restrict the ranking to."),
+        NameList(name="include", argument=f"target_{people}", short="i", allow_blank=True, allow_all=True, help=f"Comma-separated {people} to restrict the ranking to; 'all' or omitted ranks everyone."),
         NameList(name="exclude", argument=f"exclude_{people}", short="x", allow_blank=True, help=f"Comma-separated {people} to leave out."),
         Number(name="top_k", short="k", default=16, minimum=1, help=f"Number of {people} to return."),
     )
@@ -91,7 +91,7 @@ SKILL_REGISTRY = {
     "persons_in_dataset": SkillSpec(
         summary="Discover the editable person roster.",
         func="skills.persons_in_dataset.persons_in_dataset:persons_in_dataset",
-        inputs=(_dataset(), FORCE_REFRESH),
+        inputs=(_dossier(), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=frozenset({"startups", "community"}),
         mandatory_stages=frozenset({"*"}),
@@ -101,11 +101,11 @@ SKILL_REGISTRY = {
         summary="Generate person profiles.",
         func="skills.person_profile.person_profile:person_profile",
         inputs=(
-            _dataset(),
+            _dossier(),
             NameList(
-                name="persons", argument="names", short="p", aliases=("--person",),
-                positional=True, harness_required=True, words=True,
-                help="Comma-separated person names; the direct CLI profiles everyone without it.",
+                name="include", argument="names", short="i", aliases=("--persons", "--person", "-p"),
+                explicit=True, allow_all=True, also_positional=True, label="names|all",
+                help="Comma-separated person names, or 'all' for everyone in the roster.",
             ),
             FORCE_REFRESH,
         ),
@@ -225,7 +225,7 @@ SKILL_REGISTRY = {
         summary="Build investor profiles.",
         func="skills.investor_profile.investor_profile:investor_profile",
         inputs=(
-            _dataset("source_dataset", required=False, default="sictic-members", aliases=("--source-dataset",)),
+            _dossier("source_dataset", required=False, default="sictic-members", aliases=("--source-dataset",)),
             NameList(name="persons", argument="names", short="p", aliases=("--person",), help="Comma-separated person names; omit for all members."),
         ),
         domains=COMMUNITY,
@@ -249,9 +249,15 @@ SKILL_REGISTRY = {
         summary="Suggest startups for investors.",
         func="skills.suggested_startups.suggested_startups:suggested_startups",
         inputs=(
-            RepeatedNameList(name="startups", short="s", label="a,b", help="Comma-separated or repeated startup names; omit for all startup datasets."),
-            NameList(name="investors", short="i", aliases=("--investor",), help="Comma-separated names or LinkedIn IDs; omit for everyone eligible in the roster."),
-            Number(name="max_startups", short="m", default=16, minimum=1, help="Maximum number of startups per investor."),
+            RepeatedNameList(name="startups", short="s", label="a,b", help="Comma-separated or repeated startup names; omit to rank all startup dossiers."),
+            NameList(
+                name="include", argument="investors", short="i", aliases=("--investors", "--investor"), allow_all=True,
+                help="Comma-separated names or LinkedIn IDs of the investors to suggest startups for; 'all' or omitted selects everyone eligible.",
+            ),
+            Number(
+                name="top_k", argument="max_startups", short="k", aliases=("--max-startups", "-m"), default=16, minimum=1,
+                help="Number of startups to return per investor.",
+            ),
         ),
         domains=COMMUNITY,
         depends_on=("startup_profile", "investor_profile"),
@@ -263,7 +269,7 @@ SKILL_REGISTRY = {
         inputs=(
             Text(name="event", argument="event_name", short="e", required=True, help="Short name of the event."),
             Text(
-                name="description", argument="event_description", short="d", required=True, positional=False,
+                name="description", argument="event_description", required=True, positional=False,
                 help="Description of the event and the skills it needs.",
             ),
             *_ranking_filters("members"),
@@ -274,7 +280,7 @@ SKILL_REGISTRY = {
         summary="Assess recruitment applicants.",
         func="skills.recruiting.recruiting:recruiting",
         inputs=(
-            _dataset(),
+            _dossier(),
             Text(name="criteria", help="Job advert or criteria text."),
             TextFile(name="criteria_file", argument="criteria", help="UTF-8 text or Markdown file with the job advert or criteria."),
             FORCE_REFRESH,
@@ -285,7 +291,7 @@ SKILL_REGISTRY = {
     "member_preferences": SkillSpec(
         summary="Return member communication preferences.",
         func="skills.member_preferences.member_preferences:member_preferences",
-        inputs=(_dataset(required=False, default="sictic-members"),),
+        inputs=(_dossier(required=False, default="sictic-members"),),
         render="skills.member_preferences.member_preferences:render_member_preferences",
         bulk_refresh=False,
     ),
@@ -309,13 +315,13 @@ SKILL_REGISTRY = {
     "pitch_deck_review": SkillSpec(
         summary="Review a pitch deck against the published SICTIC criteria.",
         func="skills.pitch_deck_review.pitch_deck_review:pitch_deck_review",
-        inputs=(_dataset(), FORCE_REFRESH),
+        inputs=(_dossier(), FORCE_REFRESH),
         bulk_refresh=False,
     ),
     "dataroom_review": SkillSpec(
         summary="Review a data-room dossier against SICTIC due-diligence document topics.",
         func="skills.dataroom_review.dataroom_review:dataroom_review",
-        inputs=(_dataset(), FORCE_REFRESH),
+        inputs=(_dossier(), FORCE_REFRESH),
         bulk_refresh=False,
     ),
     "dealum_import": SkillSpec(
@@ -338,17 +344,17 @@ SKILL_REGISTRY = {
         bulk_refresh=False,
     ),
     # These skills have their own command line.
-    "dataset_chat": SkillSpec(summary="Search a dataset or ask it a question.", bulk_refresh=False),
+    "dataset_chat": SkillSpec(summary="Search a dossier's datasets or ask them a question.", bulk_refresh=False),
     "ranking": SkillSpec(summary="Rank people against an objective.", bulk_refresh=False),
     "llm_chat": SkillSpec(summary="Send one prompt to the configured model.", bulk_refresh=False),
     "harness": SkillSpec(summary="Run skills through slash commands.", bulk_refresh=False),
     "captable_analysis": SkillSpec(summary="Compatibility alias for /captable.", bulk_refresh=False),
     "bulk_refresh": SkillSpec(
-        summary="Update dataset states and incrementally refresh stage-mandatory or selected skills.",
+        summary="Update dossier states and incrementally refresh stage-mandatory or selected skills.",
         side_effects="those of the skills it runs, which can include email to reviewers and LinkedIn orders.",
         bulk_refresh=False,
     ),
-    "dataset_maintenance": SkillSpec(summary="Maintain dataset storage and the search index.", bulk_refresh=False),
+    "dossier_maintenance": SkillSpec(summary="Maintain dossier storage and the search index.", bulk_refresh=False),
     "linkedin_maintenance": SkillSpec(summary="Maintain stored LinkedIn profiles.", bulk_refresh=False),
     "send_gmail": SkillSpec(
         summary="Convert a Markdown insight to email HTML.",

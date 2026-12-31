@@ -38,7 +38,7 @@ def missing() -> None:
 @app.command("import")
 def import_command(
     file_path: str = typer.Argument(...),
-    dataset: Optional[str] = typer.Option(None, "--dataset", "-d"),
+    dataset: Optional[str] = typer.Option(None, "--dossier", "-d", "--dataset"),
 ) -> None:
     count = run_command(
         lambda: import_profiles(file_path, dataset),

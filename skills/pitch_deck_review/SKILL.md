@@ -5,17 +5,17 @@ description: Review a startup pitch deck against SICTIC's published jury criteri
 
 # Pitch deck review
 
-Read one dataset's pitch deck and report how it sits against the published SICTIC criteria.
+Read one dossier's pitch deck and report how it sits against the published SICTIC criteria.
 
 ## Inputs and outputs
 
-The async `pitch_deck_review(dataset_name)` accepts any existing dataset that contains the deck, including an uploaded ephemeral dataset. It returns one Markdown report in `list[InsightFile]`. The canonical JSON audit stays internal.
+The async `pitch_deck_review(dataset_name)` accepts any existing dossier that contains the deck, including an uploaded ephemeral dossier. It returns one Markdown report in `list[InsightFile]`. The canonical JSON audit stays internal.
 
-There is no startup-name requirement and no Dealum import. A missing dataset raises `FileNotFoundError` before any model call.
+There is no startup-name requirement and no Dealum import. A missing dossier raises `FileNotFoundError` before any model call.
 
 ## Workflow and dependencies
 
-Synchronize the dataset, then reuse a fresh report through `InsightFile.find(selection="reusable")`. Freshness follows the indexed revision, this skill's configuration, and structured_output configuration.
+Synchronize the dossier, then reuse a fresh report through `InsightFile.find(selection="reusable")`. Freshness follows the indexed revision, this skill's configuration, and structured_output configuration.
 
 On a cache miss, run the single checklist in `config/pitch_deck_review/` through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits). The checklist covers the four published jury criteria (business potential, product innovation, team potential, document quality) and the published investment criteria. The wording of the investment checks matches [the screening policy](../../config/submission_ready/policy.md), which cites https://www.sictic.ch/startups/. Whether a founder submitted the application themselves is a channel fact, not a deck fact, so that policy bullet is not a check.
 
@@ -34,11 +34,11 @@ This is a document check. It is not a jury decision.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness '/pitch_deck_review "<DATASET>"'
-conda run -n sictic-env python -m skills.pitch_deck_review --dataset "<DATASET>"
+conda run -n sictic-env python -m skills.harness '/pitch_deck_review "<DOSSIER>"'
+conda run -n sictic-env python -m skills.pitch_deck_review --dossier "<DOSSIER>"
 ```
 
-The harness command takes one dataset name. The direct CLI uses `--dataset`.
+The harness command takes one dossier name. The direct CLI uses `--dossier`.
 
 ## References
 

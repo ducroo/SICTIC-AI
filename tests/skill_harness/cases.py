@@ -22,7 +22,7 @@ SKILL_COVERAGE = {
     "comparison_benchmarks": "docs-only",
     "submission_ready": "local-smoke",
     "dataset_chat": "harness-smoke",
-    "dataset_maintenance": "utility-smoke",
+    "dossier_maintenance": "utility-smoke",
     "deep_dive_invitation": "local-smoke",
     "dd_checks": "local-smoke",
     "dd_priorities": "local-smoke",
@@ -67,10 +67,10 @@ HARNESS_SMOKE_COMMANDS = {
     "/startup_sector": "/startup_sector example-startup",
     "/startup_traction": "/startup_traction example-startup",
     "/persons_in_dataset": "/persons_in_dataset sictic-members",
-    "/person_profile": "/person_profile sictic-members Jane Doe",
+    "/person_profile": "/person_profile sictic-members --include all",
     "/team_profile": "/team_profile example-startup",
     "/team_profile_revised": "/team_profile_revised example-startup",
-    "/investor_profile": "/investor_profile --dataset sictic-members",
+    "/investor_profile": "/investor_profile --dossier sictic-members",
     "/expert_search": "/expert_search example-startup",
     "/potential_investors": "/potential_investors example-startup",
     "/member_preferences": "/member_preferences",
@@ -81,7 +81,7 @@ HARNESS_SMOKE_COMMANDS = {
     "/advocates": '/advocates fixture-event --description "Fixture event"',
     "/suggested_startups": (
         "/suggested_startups --startups example-startup "
-        '--investors "Jane Doe" --max-startups 1'
+        '--include "Jane Doe" --top-k 1'
     ),
     "/dd_checks": "/dd_checks example-startup",
     "/dd_priorities": "/dd_priorities example-startup",

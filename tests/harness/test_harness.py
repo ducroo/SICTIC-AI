@@ -71,7 +71,7 @@ async def test_harness_non_slash_input_is_rejected():
 def test_harness_help_lists_core_commands():
     text = help_text()
 
-    assert "/dataset_chat <dataset> <question>" in text
+    assert "/dataset_chat <dossier> <question>" in text
     assert "/startup_profile <startup>" in text
     assert "/submission_ready [startups ...]" in text
     assert "/dd_checks <startup>" in text

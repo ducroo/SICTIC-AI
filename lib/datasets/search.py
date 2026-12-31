@@ -87,7 +87,7 @@ async def dataset_search(
         if not hybrid and qdrant.collection_exists():
             logger.info(
                 "Collection %s has no BM25 vectors; using dense-only search. "
-                "Run 'dataset_maintenance rebuild-index --dataset %s' to "
+                "Run 'dossier_maintenance rebuild-index --dossier %s' to "
                 "enable hybrid search.",
                 qdrant.collection_name,
                 dataset_slug,

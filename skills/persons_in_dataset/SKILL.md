@@ -185,10 +185,11 @@ boundaries and never restores unselected candidate fragments as roster entries.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.harness /persons_in_dataset "<DATASET>"
+conda run -n sictic-env python -m skills.harness /persons_in_dataset "<DOSSIER>"
 ```
 
-The direct CLI accepts `--dataset` instead of a positional dataset.
+The direct CLI accepts `--dossier` instead of a positional dossier.
+`--dataset` remains an older spelling.
 
 ## References
 

@@ -1,6 +1,6 @@
 # Dataset migrations
 
-`dataset_maintenance migrate` is the common entry point for inventorying and
+`dossier_maintenance migrate` is the common entry point for inventorying and
 applying versioned data migrations. It uses configured storage domains and routed
 storage; application data and local parsed/cache data may live on different disks.
 It is an operational command, outside the harness and `bulk_refresh` registry.
@@ -9,17 +9,17 @@ It is an operational command, outside the harness and `bulk_refresh` registry.
 
 ```bash
 # Inventory all registered migrations; save the printed plan path.
-conda run -n sictic-env python -m skills.dataset_maintenance migrate
+conda run -n sictic-env python -m skills.dossier_maintenance migrate
 
 # Or inventory only skill naming, without connecting to Qdrant.
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --only skill_names
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --only skill_names
 
 # Inventory Qdrant for another model, if required on this installation.
-conda run -n sictic-env python -m skills.dataset_maintenance migrate \
+conda run -n sictic-env python -m skills.dossier_maintenance migrate \
   --only qdrant_layout --embeddings ollama/qwen3-embedding:8b
 
 # Apply the exact reviewed inventory. Do not repeat selectors here.
-conda run -n sictic-env python -m skills.dataset_maintenance migrate \
+conda run -n sictic-env python -m skills.dossier_maintenance migrate \
   --apply --plan /absolute/path/to/inventory.json
 ```
 
@@ -72,8 +72,8 @@ a different handle from a person's name, an ASCII filename, or another cached
 profile. For example, `egl%c4%97-…` becomes `eglė-…`.
 
 ```bash
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --only roster_linkedin_ids
-conda run -n sictic-env python -m skills.dataset_maintenance migrate --apply --plan PATH
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --only roster_linkedin_ids
+conda run -n sictic-env python -m skills.dossier_maintenance migrate --apply --plan PATH
 ```
 
 The saved inventory lists each old/new cell and its line number. Apply uses the
