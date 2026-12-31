@@ -8,9 +8,9 @@ Paths have three roots, which may be different directories:
 
 | Root | Contents |
 |---|---|
-| `REPO_PATH` | Source code, `config/` prompts/settings, and the LinkedIn request registry, run journals and alias index in `cache/`. Keep these files. |
+| `REPO_PATH` | Source code, `config/` prompts/settings, and the LinkedIn records in `cache/`. |
 | `LOCAL_STORAGE_PATH` | Application data under `storage/`, including source datasets and insights. |
-| `LOCAL_DATA_PATH` | Machine-local `docling_data/` and disposable `cache/`. |
+| `LOCAL_DATA_PATH` | Machine-local `docling_data/` and `cache/`. |
 
 Domain paths come from `<REPO_PATH>/config/storage_domains.json`.
 Use the shared dataset-path APIs.
@@ -36,7 +36,24 @@ Under **`LOCAL_STORAGE_PATH`**:
 Under **`LOCAL_DATA_PATH`**:
 
 *   `docling_data/datasets2md/<domain>/<dataset_name>/datasets/` — durable machine-local parsed Markdown. It is not disposable cache and is outside the synchronized application-storage tree.
-*   `cache/` — disposable runtime cache and temporary operational state.
+*   `cache/` — local runtime state and records. Some of it cannot be rebuilt; see below.
+
+### What to keep in `cache/`
+
+By default `REPO_PATH` and `LOCAL_DATA_PATH` are the same directory, so there is
+one `cache/` directory with both kinds of files. Never delete it as a whole.
+
+| Path under `cache/` | Root | Keep or rebuild |
+|---|---|---|
+| `linkedin_missing_profiles.json` | `REPO_PATH` | Keep. Registry of outstanding and failed LinkedIn requests. |
+| `linkedin_runs/` | `REPO_PATH` | Keep. Journals with the scrape results and the evidence for aliases. |
+| `linkedin_aliases.json` | `REPO_PATH` | Can be rebuilt. When it is absent, the next lookup builds it from `linkedin_runs/`. |
+| `import_companyresearch/requests.json` | `LOCAL_DATA_PATH` | Keep. Request IDs and keys needed to collect submitted research. |
+| `dataset_migrations/runs/`, `linkedin_profile_migration/runs/` | `LOCAL_DATA_PATH` | Keep until the migration is verified. File backups and progress journals. |
+| `dataset_migrations/previews/`, `linkedin_profile_migration/previews/` | `LOCAL_DATA_PATH` | Can be rebuilt by running the preview again. |
+| `config-<id>.json` | `LOCAL_DATA_PATH` | Can be rebuilt. Compiled from `config/` when needed. |
+| `scheduler.json` | `LOCAL_DATA_PATH` | Can be rebuilt, but holds the live leases. Delete it only when no skill is running. |
+| Lock files, including `dealum_import/` and `startup_website_import/` | Both | Created again when needed. Delete them only when no skill is running. |
 
 ## Architecture
 

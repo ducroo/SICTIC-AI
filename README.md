@@ -228,7 +228,7 @@ Running `startup_profile` writes its report to that dossier’s `insights/` fold
 | `<LOCAL_STORAGE_PATH>/storage/generated/<dossier>/` | Dossiers assembled from existing insights, plus their associated reports and operational records such as email delivery receipts. |
 | `<LOCAL_DATA_PATH>/docling_data/` | Parsed documents and ingestion records used to build the search index. |
 | `<LOCAL_DATA_PATH>/cache/` | Local runtime state, including the compiled configuration, scheduler state, and CompanyResearch requests. |
-| `<REPO_PATH>/cache/` | LinkedIn request registry, scrape journals, and the verified alias index. With the default setup, `REPO_PATH` and `LOCAL_DATA_PATH` point to the same folder. |
+| `<REPO_PATH>/cache/` | LinkedIn request registry, scrape journals, and the verified alias index. With the default setup, `REPO_PATH` and `LOCAL_DATA_PATH` point to the same folder. [Which cache files to keep](skills/standards_and_architecture/references/architecture.md#what-to-keep-in-cache) |
 | `<REPO_PATH>/qdrant_data/` | Search indexes when Qdrant is started with the repository launcher. |
 
 **Keep source files, manual insights, and operational records.** Manual rosters
