@@ -42,6 +42,7 @@ from lib.infrastructure.ai_text_generation.json import copy_schema, validate_jso
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile
+from lib.insights.held import save_when_finished
 from lib.model_config import llm_model
 from lib.slugify import slugify
 from lib.startups.sources import ensure_startup_dataset
@@ -828,7 +829,8 @@ async def cla_review(
     ``insights/batch_audit/`` because ``batch_audit`` owns them. Every
     intermediate carries the document identity in its identifier.
     ``force_refresh`` regenerates the intermediates, the audits and the report;
-    manual files still take precedence. ``fresh`` is its older name.
+    they are saved only when all of them succeeded. Manual files still take
+    precedence. ``fresh`` is its older name.
     """
     force_refresh = force_refresh or fresh
     if ticket is not None and ticket <= 0:
@@ -845,6 +847,14 @@ async def cla_review(
     dataset_location(dataset)
     await sync_datasets([dataset], raise_on_error=True)
 
+    with save_when_finished(force_refresh):
+        return await _review(dataset, repository, document=document, ticket=ticket, force_refresh=force_refresh)
+
+
+async def _review(
+    dataset: str, repository: dict[str, Any], *, document: str | None, ticket: float | None, force_refresh: bool,
+) -> list[InsightFile]:
+    config, captable_config = repository[SKILL_NAME], repository["captable_build"]
     source_path, identification = await _identify(dataset, config, document=document, force_refresh=force_refresh)
     logger.info("[%s] Reviewing term sheet %s (%s selection)", dataset, source_path, "explicit" if document else "automatic")
     report = InsightFile(
