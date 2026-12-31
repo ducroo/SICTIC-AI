@@ -11,6 +11,7 @@ from lib.batch_audit.schema import (
     validate_audit_document,
     validate_response_schema,
 )
+from lib.datasets.chat import dataset_chat_json
 from lib.infrastructure.configuration import (
     config_cache_key,
     load_repository_config,
@@ -20,7 +21,6 @@ from lib.infrastructure.ai_text_generation import generate_json
 from lib.insights import InsightFile
 from lib.model_config import llm_model
 from lib.slugify import slugify
-from skills.dataset_chat.dataset_chat import dataset_chat_json
 
 logger = get_logger(__name__)
 

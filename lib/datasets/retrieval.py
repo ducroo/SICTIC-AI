@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import os
 from collections import Counter
 
 from lib.datasets.models import Chunk
+from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
@@ -16,7 +16,7 @@ _MAX_CANDIDATES = 400
 
 
 def _env_float(name: str, default: float) -> float:
-    raw = os.environ.get(name, "").strip()
+    raw = get_env_var(name, required=False)
     if not raw:
         return default
     try:

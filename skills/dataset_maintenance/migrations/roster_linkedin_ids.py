@@ -6,9 +6,9 @@ from pathlib import Path, PurePosixPath
 
 from lib.datasets.paths import dataset_location, list_all_dataset_names
 from lib.insights.locking import atomic_write
-from lib.people.discovery import _parse_manual_persons_table, rewrite_roster_linkedin_cells
+from lib.people.discovery import parse_manual_persons_table, rewrite_roster_linkedin_cells
 from lib.people.linkedin.identity import extract_linkedin_id
-from lib.people.markdown import _markdown_link_target
+from lib.people.markdown import markdown_link_target
 
 
 def _normalize_cells(content: str) -> tuple[str, list[dict], list[dict]]:
@@ -16,7 +16,7 @@ def _normalize_cells(content: str) -> tuple[str, list[dict], list[dict]]:
     changes, warnings = [], []
 
     def normalize(raw: str, number: int) -> str | None:
-        canonical = extract_linkedin_id(_markdown_link_target(raw))
+        canonical = extract_linkedin_id(markdown_link_target(raw))
         if not canonical or "%" in canonical:
             warnings.append({"line": number, "id": raw, "reason": "ID cannot be normalized safely; preserved for review"})
             return None
@@ -54,7 +54,7 @@ def inventory(storage, **_kwargs) -> dict:
                 if legacy:
                     raise ValueError("Run skill_names migration first, then inventory roster_linkedin_ids again")
                 content = storage.read_bytes(full).decode("utf-8")
-                if _parse_manual_persons_table(content) is None:
+                if parse_manual_persons_table(content) is None:
                     raise ValueError("Unsupported roster table")
                 rewritten, changes, warnings = _normalize_cells(content)
                 step["warnings"].extend({"path": full, **warning} for warning in warnings)

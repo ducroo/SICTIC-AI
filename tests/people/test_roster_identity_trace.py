@@ -22,7 +22,7 @@ import pytest
 
 from lib.datasets.models import Chunk
 from lib.insights import InsightFile
-from lib.people.discovery import _parse_manual_persons_table
+from lib.people.discovery import parse_manual_persons_table
 from lib.people.linkedin.service import LinkedInResolver
 from lib.storage import reset_storage_singleton, get_storage
 from lib.datasets.paths import dataset_location
@@ -114,7 +114,7 @@ async def test_trace_identity_from_model_to_roster(repeat, monkeypatch):
     def capture_save(self, body):
         assert self.dataset == dataset and self.skill == "persons_in_dataset", "Unexpected artifact write during replay"
         (output / "roster.md").write_text(body)
-        trace["saved_people"] = [_identity(p) for p in _parse_manual_persons_table(body)]
+        trace["saved_people"] = [_identity(p) for p in parse_manual_persons_table(body)]
 
     monkeypatch.setattr(InsightFile, "save", capture_save)
     original_request = generation._request_text_waiting_out_rate_limits

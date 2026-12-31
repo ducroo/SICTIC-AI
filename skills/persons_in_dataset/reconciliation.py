@@ -8,13 +8,12 @@ from copy import deepcopy
 from functools import partial
 from itertools import combinations
 
-from litellm import token_counter
-
 from lib.model_config import llm_model
 from lib.infrastructure.ai_text_generation.json import schema_prompt_block, json_schema_response_format
 
 from lib.datasets.models import Chunk
 from lib.infrastructure.ai_text_generation import Review, generate_json
+from lib.infrastructure.ai_text_generation.tokens import token_counter
 from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import get_logger
 from lib.people.extraction import merge_person, rank_people_by_document_weight

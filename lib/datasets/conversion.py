@@ -26,7 +26,6 @@ from lib.datasets.source import (
     parsed_filepath,
     snapshot_source_files,
 )
-from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.errors import InfrastructureError
 from lib.infrastructure.logging import get_logger
 from lib.slugify import slugify

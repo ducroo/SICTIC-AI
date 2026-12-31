@@ -1,5 +1,5 @@
 import pytest
-from lib.people.discovery import _parse_manual_persons_table, _render_manual_persons_table
+from lib.people.discovery import parse_manual_persons_table, render_manual_persons_table
 
 from lib.people import Person, markdown_table_to_person_objects
 
@@ -15,19 +15,19 @@ def test_roster_writer_stores_canonical_readable_linkedin_ids(raw_id, expected):
     person = Person(full_name="Original Name", linkedin_id=raw_id,
                     email_addresses=["person@example.com"])
     original_id = person.linkedin_id
-    markdown = _render_manual_persons_table("example", [person])
+    markdown = render_manual_persons_table("example", [person])
     assert markdown.splitlines()[-1] == f"| Original Name | {expected} | person@example.com |"
-    assert _parse_manual_persons_table(markdown)[0].linkedin_id == expected
+    assert parse_manual_persons_table(markdown)[0].linkedin_id == expected
     assert person.linkedin_id == original_id
 
 
 def test_roster_writer_keeps_accented_and_ascii_identities_distinct():
     people = [Person(full_name="Jérôme Exemple", linkedin_id="j%C3%A9r%C3%B4me-exemple"),
               Person(full_name="Jerome Exemple", linkedin_id="jerome-exemple")]
-    markdown = _render_manual_persons_table("example", people)
+    markdown = render_manual_persons_table("example", people)
     assert "| Jérôme Exemple | jérôme-exemple |" in markdown
     assert "| Jerome Exemple | jerome-exemple |" in markdown
-    assert [p.linkedin_id for p in _parse_manual_persons_table(markdown)] == ["jérôme-exemple", "jerome-exemple"]
+    assert [p.linkedin_id for p in parse_manual_persons_table(markdown)] == ["jérôme-exemple", "jerome-exemple"]
 
 
 def test_markdown_table_to_people_preserves_identity_adhoc_data_and_order():
@@ -87,7 +87,7 @@ def test_person_merge_combines_preferences_and_namespaced_adhoc_data():
 def test_person_table_parser_matches_roster_identity_headers(headers):
     markdown = f"| {headers} |\n|---|---|---|\n| Jane Doe | jane-123 | jane@example.com |"
     people = markdown_table_to_person_objects(markdown, tag="review")
-    assert people == _parse_manual_persons_table(markdown)
+    assert people == parse_manual_persons_table(markdown)
     assert people == [Person(full_name="Jane Doe", linkedin_id="jane-123", email_addresses=["jane@example.com"])]
 
 

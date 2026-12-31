@@ -14,6 +14,10 @@ logger = get_logger(__name__)
 Handler = Callable[[List[str]], Awaitable[str]]
 
 
+class HarnessError(Exception):
+    """A slash command that could not run or failed; the message is ready to show to the user."""
+
+
 @dataclass(frozen=True)
 class HarnessCommand:
     name: str
@@ -58,12 +62,12 @@ def _parse_csv(value: str | None) -> list[str] | None:
 
 async def _config(_: List[str]) -> str:
     from lib.infrastructure.configuration import (
-        _local_cache_paths,
+        local_cache_paths,
         load_repository_config,
     )
 
     config = load_repository_config()
-    _, cache_file = _local_cache_paths()
+    _, cache_file = local_cache_paths()
     return f"Loaded {len(config)} config sections.\nRESULT_PATH: {cache_file}"
 
 
@@ -451,8 +455,12 @@ def help_text(registry: Dict[str, HarnessCommand] | None = None) -> str:
     return "\n".join(lines)
 
 
-async def dispatch_command(line: str | list[str], registry: Dict[str, HarnessCommand] | None = None) -> str:
-    """Dispatch command text or shell-parsed tokens without reparsing tokens."""
+async def execute_command(line: str | list[str], registry: Dict[str, HarnessCommand] | None = None) -> str:
+    """Run command text or shell-parsed tokens without reparsing tokens.
+
+    Raises:
+        HarnessError: The command is unknown, cannot be parsed or failed.
+    """
     registry = registry or build_registry()
     if isinstance(line, list):
         parts = list(line)
@@ -468,7 +476,7 @@ async def dispatch_command(line: str | list[str], registry: Dict[str, HarnessCom
             lexer.commenters = ""
             parts = list(lexer)
         except ValueError as e:
-            return f"Parse error: {e}"
+            raise HarnessError(f"Parse error: {e}") from e
     if not parts:
         return ""
     if stripped in {"/help", "help"}:
@@ -476,20 +484,33 @@ async def dispatch_command(line: str | list[str], registry: Dict[str, HarnessCom
     if stripped in {"/exit", "exit", "quit"}:
         return "__EXIT__"
     if not parts[0].startswith("/"):
-        return "Use slash commands. Type /help for available commands."
+        raise HarnessError("Use slash commands. Type /help for available commands.")
 
     command_name, args = parts[0], parts[1:]
     command = registry.get(command_name)
     if not command:
-        return f"Unknown command: {command_name}\nType /help for available commands."
+        raise HarnessError(f"Unknown command: {command_name}\nType /help for available commands.")
 
     try:
         return await command.handler(args)
     except SystemExit as e:
-        return f"Invalid arguments for {command_name}. Exit code: {e.code}\nUsage: {command.usage}"
+        raise HarnessError(
+            f"Invalid arguments for {command_name}. Exit code: {e.code}\nUsage: {command.usage}"
+        ) from e
     except Exception as e:
         logger.error(f"Harness command failed ({command_name}): {e}")
-        return f"Error: {e}"
+        raise HarnessError(f"Error: {e}") from e
+
+
+async def dispatch_command(line: str | list[str], registry: Dict[str, HarnessCommand] | None = None) -> str:
+    """Run a command like execute_command, but return a failure as readable text.
+
+    For interactive use. Callers that must detect failures use execute_command.
+    """
+    try:
+        return await execute_command(line, registry)
+    except HarnessError as error:
+        return str(error)
 
 
 async def run_repl() -> None:

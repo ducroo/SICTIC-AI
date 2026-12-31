@@ -28,7 +28,6 @@ from lib.infrastructure.configuration import (
 from lib.infrastructure.dealum import DealumAdapter
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile, InsightResult
-from lib.insights.paths import model_slug
 from lib.model_config import llm_model
 from lib.slugify import slugify
 from lib.startups.dealum import (

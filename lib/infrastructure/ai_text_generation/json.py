@@ -251,11 +251,11 @@ def _loads_with_repairs(json_text: str) -> dict | list:
         if without_trailing_commas != repaired:
             repairs.append("trailing commas")
         if not repairs:
-            raise first_error
+            raise first_error from None
         try:
             parsed = json.loads(without_trailing_commas)
         except json.JSONDecodeError:
-            raise first_error
+            raise first_error from None
         logger.warning(
             "Repaired malformed JSON output (%s)",
             ", ".join(repairs),

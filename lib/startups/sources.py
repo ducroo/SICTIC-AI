@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import time
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -11,10 +10,10 @@ from lib.startups.dealum.manifest import (
     LAST_SUCCESSFUL_PULL_AT,
     read_manifest,
 )
+from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import get_logger
 from lib.startups.identity import canonical_startup_slug
 from lib.startups.dealum.session import current_session
-from lib.storage import get_storage
 from lib.datasets.paths import (
     find_dataset_location,
 )
@@ -44,7 +43,6 @@ async def ensure_startup_dataset(
 ) -> StartupDataStatus:
     """Optionally hydrate a startup dataset from Dealum."""
     dataset_slug = canonical_startup_slug(startup)
-    storage = get_storage()
     existing_location = find_dataset_location(dataset_slug)
     dataset_exists = existing_location is not None
     adapter = DealumAdapter()
@@ -119,7 +117,7 @@ def _dealum_sync_due(dataset_slug: str) -> bool:
     if not isinstance(last_successful_pull, (int, float)):
         return True
     try:
-        ttl = int(os.environ.get("DEALUM_SYNC_TTL_SECONDS", "21600"))
+        ttl = int(get_env_var("DEALUM_SYNC_TTL_SECONDS", required=False) or "21600")
     except ValueError:
         ttl = 21600
     return (time.time() - last_successful_pull) >= ttl

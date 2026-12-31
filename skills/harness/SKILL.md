@@ -9,15 +9,18 @@ Dispatch supported slash commands to their existing Python workflows.
 
 ## Operations and effects
 
-`dispatch_command(line)` accepts command text or a list of already-parsed tokens
-and returns formatted output text. The command registry
+`execute_command(line)` accepts command text or a list of already-parsed tokens
+and returns formatted output text. It raises `HarnessError` when a command is
+unknown, has invalid arguments or fails. `dispatch_command(line)` does the same for
+interactive use, but returns the failure as readable text. The command registry
 in `harness.py` owns exposure and argument parsing; it is separate from the bulk
 registry. Individual skills own business logic and side effects.
 
 Interactive mode needs terminal stdin. One-shot mode runs one command and closes
 model sessions. `/help` lists routes; `/exit` ends interactive use.
-The dispatcher converts ordinary command exceptions into `Error:` text, so
-a one-shot process exit code alone does not prove business success.
+A failed one-shot command writes its message to stderr and exits with code 1.
+Exit code 0 means the command finished; a skill can still document limitations in
+its output.
 
 ## Usage
 

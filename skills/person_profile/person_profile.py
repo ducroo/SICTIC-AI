@@ -230,7 +230,7 @@ async def _generate_single_profile(
         except KeyError:
             query = f"{query_template}\nPerson Name: {display_name}"
     except KeyError as e:
-        raise ValueError(f"Missing configuration for person_profile: {e}")
+        raise ValueError(f"Missing configuration for person_profile: {e}") from e
 
     # Generation settings affect freshness, never the standard profile filename.
     effective_config_key = config_cache_key(

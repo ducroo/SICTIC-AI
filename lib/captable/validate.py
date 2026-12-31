@@ -6,8 +6,6 @@ silent corrections (design §2.1 stage 6).
 
 from __future__ import annotations
 
-from typing import Any
-
 from lib.captable.data import field_value, parse_extraction_date
 
 from lib.captable.aggregation import names_match, normalize_lender_name

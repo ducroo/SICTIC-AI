@@ -9,7 +9,7 @@ async def test_dataset_chat_basic(mocker):
     """
     # Mock dataset_search
     from lib.datasets.models import Chunk
-    mock_search = mocker.patch("skills.dataset_chat.dataset_chat.dataset_search")
+    mock_search = mocker.patch("lib.datasets.chat.dataset_search")
     
     # Since dataset_search is an async function, we must mock it to return a coroutine
     async def mock_search_coro(*args, **kwargs):
@@ -19,7 +19,7 @@ async def test_dataset_chat_basic(mocker):
 
     # Mock llm_chat
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_markdown"
+        "lib.datasets.chat.generate_markdown"
     )
     async def mock_llm_coro(*args, **kwargs):
         return "This is the LLM response."
@@ -46,7 +46,7 @@ async def test_dataset_chat_basic(mocker):
 async def test_dataset_chat_separates_search_queries_from_prompt(mocker):
     from lib.datasets.models import Chunk
 
-    mock_search = mocker.patch("skills.dataset_chat.dataset_chat.dataset_search")
+    mock_search = mocker.patch("lib.datasets.chat.dataset_search")
     mock_search.return_value = [
         Chunk(
             chunk_id="1",
@@ -58,7 +58,7 @@ async def test_dataset_chat_separates_search_queries_from_prompt(mocker):
         )
     ]
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_markdown",
+        "lib.datasets.chat.generate_markdown",
         return_value="This is the LLM response.",
     )
     queries = ["What is testing?", "testing validation quality"]
@@ -86,7 +86,7 @@ async def test_dataset_chat_json_forwards_schema(mocker):
     from lib.datasets.models import Chunk
 
     mocker.patch(
-        "skills.dataset_chat.dataset_chat.dataset_search",
+        "lib.datasets.chat.dataset_search",
         return_value=[
             Chunk(
                 chunk_id="1",
@@ -99,7 +99,7 @@ async def test_dataset_chat_json_forwards_schema(mocker):
         ],
     )
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_json",
+        "lib.datasets.chat.generate_json",
         return_value={"answer": "yes"},
     )
     schema = {
@@ -124,7 +124,7 @@ async def test_dataset_chat_separates_cacheable_prefix_from_dynamic_context(mock
     from lib.datasets.models import Chunk
 
     mocker.patch(
-        "skills.dataset_chat.dataset_chat.dataset_search",
+        "lib.datasets.chat.dataset_search",
         return_value=[
             Chunk(
                 chunk_id="1",
@@ -137,7 +137,7 @@ async def test_dataset_chat_separates_cacheable_prefix_from_dynamic_context(mock
         ],
     )
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_markdown",
+        "lib.datasets.chat.generate_markdown",
         return_value="ok",
     )
 
@@ -162,13 +162,13 @@ async def test_dataset_chat_separates_cacheable_prefix_from_dynamic_context(mock
 
 @pytest.mark.asyncio
 async def test_dataset_chat_refuses_empty_context(mocker):
-    mock_search = mocker.patch("skills.dataset_chat.dataset_chat.dataset_search")
+    mock_search = mocker.patch("lib.datasets.chat.dataset_search")
     mock_search.return_value = []
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_markdown"
+        "lib.datasets.chat.generate_markdown"
     )
     mock_config = mocker.patch(
-        "skills.dataset_chat.dataset_chat.load_repository_config"
+        "lib.datasets.chat.load_repository_config"
     )
     mock_config.return_value = {"fallback_trigger": "INSUFFICIENT_CONTEXT"}
 
@@ -200,13 +200,13 @@ async def test_dataset_chat_budgets_context_for_ollama_only(mocker, monkeypatch,
         )
         for i in range(10)
     ]
-    mocker.patch("skills.dataset_chat.dataset_chat.dataset_search", return_value=chunks)
+    mocker.patch("lib.datasets.chat.dataset_search", return_value=chunks)
     mock_config = mocker.patch(
-        "skills.dataset_chat.dataset_chat.load_repository_config"
+        "lib.datasets.chat.load_repository_config"
     )
     mock_config.return_value = {"fallback_trigger": "INSUFFICIENT_CONTEXT"}
     mock_llm = mocker.patch(
-        "skills.dataset_chat.dataset_chat.generate_markdown",
+        "lib.datasets.chat.generate_markdown",
         return_value="grounded",
     )
 
@@ -236,8 +236,8 @@ async def test_dataset_chat_budgets_context_for_ollama_only(mocker, monkeypatch,
 async def test_json_empty_retrieval_requires_explicit_shared_evidence_mode(
     mocker, prefix, allow_empty, generates,
 ):
-    mocker.patch("skills.dataset_chat.dataset_chat.dataset_search", return_value=[])
-    generate = mocker.patch("skills.dataset_chat.dataset_chat.generate_json", return_value={"answer": "documented"})
+    mocker.patch("lib.datasets.chat.dataset_search", return_value=[])
+    generate = mocker.patch("lib.datasets.chat.generate_json", return_value={"answer": "documented"})
     result = await dataset_chat_json(
         "test", "founder experience", "Assess experience", {"type": "object"},
         cacheable_prompt_prefix=prefix,

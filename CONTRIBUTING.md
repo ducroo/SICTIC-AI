@@ -43,7 +43,17 @@ repository root, run the non-live suite with:
 python -m pytest -q -m "not live"
 ```
 
-GitHub Actions runs this suite on pull requests and pushes to `main`.
+GitHub Actions runs this suite on pull requests and pushes to `main`, and lints
+the production code with the rules in `ruff.toml`. To run the linter locally:
+
+```sh
+pipx run ruff==0.17.8 check
+```
+
+The suite includes [checks of the code standards](tests/architecture/test_code_standards.py).
+Known violations are recorded there per file and can only decrease: when you fix
+one, lower its entry. Do not raise an entry to make a change pass.
+
 Live service or paid model runs are not required for every change. State what
 was checked, what was not checked, and any remaining uncertainty; mocked tests
 alone do not establish model output quality. Do not weaken tests to hide failures.

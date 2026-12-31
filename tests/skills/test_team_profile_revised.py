@@ -59,7 +59,7 @@ def test_revised_checklists_account_for_all_supplied_ids(mock_env):
 def revised_runtime(mock_env, monkeypatch):
     monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
     module = importlib.import_module("skills.team_profile_revised.team_profile_revised")
-    chat = importlib.import_module("skills.dataset_chat.dataset_chat")
+    chat = importlib.import_module("lib.datasets.chat")
     _indexed_dataset()
     startup = InsightFile("acme", "startup_profile", "manual")
     startup.save("Hardware startup. Source: deck.pdf — page 2.")

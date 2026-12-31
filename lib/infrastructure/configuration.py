@@ -80,7 +80,7 @@ def _local_data_root() -> Path:
     return root
 
 
-def _local_cache_paths() -> tuple[Path, Path]:
+def local_cache_paths() -> tuple[Path, Path]:
     """Return the directory and file used for compiled configuration.
 
     Several checkouts, for example git worktrees, can share one local data
@@ -156,7 +156,7 @@ def _build_tree_from_local_files(
 
 def _load_configuration_tree() -> dict[str, Any]:
     source_dir = _source_dir()
-    cache_dir, cache_file = _local_cache_paths()
+    cache_dir, cache_file = local_cache_paths()
 
     if not source_dir.is_dir():
         raise _configuration_error(
