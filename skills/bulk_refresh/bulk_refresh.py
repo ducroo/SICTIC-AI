@@ -125,7 +125,20 @@ def _resolve_targets(
     return _DatasetScope(tuple(domains), domains, stages), errors
 
 
+def _reject_blocked_prerequisites() -> None:
+    """Refuse a skill table in which a bulk skill needs one kept out of bulk refresh."""
+    blocked = [
+        f"{name} depends on {dependency}"
+        for name, spec in SKILL_REGISTRY.items() if spec.bulk_refresh
+        for dependency in spec.depends_on
+        if dependency in SKILL_REGISTRY and not SKILL_REGISTRY[dependency].bulk_refresh
+    ]
+    if blocked:
+        raise ValueError(f"Prerequisites are not allowed in bulk refresh: {'; '.join(blocked)}")
+
+
 def _select_skills(skills: str | None) -> tuple[str, ...]:
+    _reject_blocked_prerequisites()
     requested = _parse_selector(skills, label="skills")
     if not requested:
         return ()

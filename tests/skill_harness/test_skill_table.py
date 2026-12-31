@@ -2,10 +2,11 @@
 
 import importlib
 import inspect
+from dataclasses import replace
 from pathlib import Path
 import subprocess
 import sys
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from typer.main import get_command
@@ -151,7 +152,7 @@ def test_cli_keeps_its_options(workflow, name, people, flags):
     })
 
 
-@pytest.mark.parametrize("options", [["--include", ","], ["--top-k", "many"], ["--unknown", "x"]])
+@pytest.mark.parametrize("options", [["--include", ","], ["--top-k", "many"], ["--top-k", "0"], ["--top-k", "-1"], ["--unknown", "x"]])
 @pytest.mark.asyncio
 async def test_invalid_input_never_starts_the_workflow(workflow, options):
     mock = workflow("expert_search")
@@ -180,6 +181,16 @@ async def test_blank_names_never_select_everyone(workflow, name, before, option,
     mock.assert_not_awaited()
 
 
+@pytest.mark.asyncio
+async def test_max_startups_below_one_never_starts_the_workflow(workflow):
+    mock = workflow("suggested_startups")
+    app = importlib.import_module("skills.suggested_startups.__main__").app
+    assert CliRunner().invoke(app, ["--max-startups", "0"]).exit_code == 2
+    with pytest.raises(HarnessUsageError, match="must be at least 1"):
+        await execute_command("/suggested_startups --max-startups 0")
+    mock.assert_not_awaited()
+
+
 def test_cli_reports_a_failed_workflow(workflow):
     workflow("expert_search").side_effect = RuntimeError("fixture failure")
     app = importlib.import_module("skills.expert_search.__main__").app
@@ -203,3 +214,16 @@ def test_bulk_refresh_leaves_out_skills_that_do_not_allow_it(monkeypatch):
         assert ("acme", "example") not in available | planned
     with pytest.raises(ValueError, match="not allowed in bulk refresh: example"):
         bulk._plan_jobs(scope, "example")
+
+
+@pytest.mark.parametrize("skills", [None, "all", "startup_profile"])
+@pytest.mark.asyncio
+async def test_bulk_refresh_refuses_a_prerequisite_that_does_not_allow_it(monkeypatch, skills):
+    bulk = importlib.import_module("skills.bulk_refresh.bulk_refresh")
+    monkeypatch.setitem(SKILL_REGISTRY, "startup_sector", replace(SKILL_REGISTRY["startup_sector"], bulk_refresh=False))
+    resolve = Mock()
+    monkeypatch.setattr(bulk, "_resolve_targets", resolve)
+
+    with pytest.raises(ValueError, match="startup_profile depends on startup_sector"):
+        await bulk.bulk_refresh(datasets="example", skills=skills)
+    resolve.assert_not_called()

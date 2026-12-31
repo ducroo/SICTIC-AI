@@ -577,7 +577,8 @@ def test_registry_contract_unchanged():
     from skills.skill_registry import SKILL_REGISTRY, expand_skill_dependencies
     spec = SKILL_REGISTRY['startup_sector']
     assert spec.domains == frozenset({'startups', 'generated'})
-    assert not spec.mandatory_stages
+    assert spec.mandatory_stages == frozenset({'*'})
+    assert not spec.excluded_mandatory_stages
     assert expand_skill_dependencies(['startup_sector']) == ['startup_sector']
     assert 'startup_sector' in expand_skill_dependencies(['startup_profile'])
     assert 'startup_sector' not in SKILL_REGISTRY['dd_checks'].depends_on

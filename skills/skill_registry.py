@@ -44,7 +44,7 @@ def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
     return (
         NameList(name="include", argument=f"target_{people}", short="i", allow_blank=True, help=f"Comma-separated {people} to restrict the ranking to."),
         NameList(name="exclude", argument=f"exclude_{people}", short="x", allow_blank=True, help=f"Comma-separated {people} to leave out."),
-        Number(name="top_k", short="k", default=16, help=f"Number of {people} to return."),
+        Number(name="top_k", short="k", default=16, minimum=1, help=f"Number of {people} to return."),
     )
 
 
@@ -78,6 +78,7 @@ SKILL_REGISTRY = {
             Text(name="provider", default="dealum", label="dealum", help="dealum, dealroom, pitchbook or startupticker."),
         ),
         domains=frozenset({"startups", "generated"}),
+        mandatory_stages=frozenset({"*"}),
     ),
     "persons_in_dataset": SkillSpec(
         summary="Discover the editable person roster.",
@@ -237,7 +238,7 @@ SKILL_REGISTRY = {
         inputs=(
             RepeatedNameList(name="startups", short="s", label="a,b", help="Comma-separated or repeated startup names; omit for all startup datasets."),
             NameList(name="investors", short="i", aliases=("--investor",), help="Comma-separated names or LinkedIn IDs; omit for everyone eligible in the roster."),
-            Number(name="max_startups", short="m", default=16, help="Maximum number of startups per investor."),
+            Number(name="max_startups", short="m", default=16, minimum=1, help="Maximum number of startups per investor."),
         ),
         domains=COMMUNITY,
         depends_on=("startup_profile", "investor_profile"),
