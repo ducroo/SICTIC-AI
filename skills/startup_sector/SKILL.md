@@ -162,16 +162,16 @@ on startup_profile is introduced; dd_checks retains its own product classifier.
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.startup_sector --startup avientus
-conda run -n sictic-env python -m skills.startup_sector --startup avientus --provider pitchbook
-conda run -n sictic-env python -m skills.harness '/startup_sector "avientus"'
+conda run -n sictic-env python -m skills.startup_sector --startup example
+conda run -n sictic-env python -m skills.startup_sector --startup example --provider pitchbook
+conda run -n sictic-env python -m skills.harness '/startup_sector "example"'
 ```
 
 ```python
 from skills.startup_sector import startup_sector, startup_sector_as_dict
-insights = await startup_sector("avientus")
-classification = await startup_sector_as_dict("avientus")  # Reuses Dealum.
-pitchbook = await startup_sector("avientus", provider="pitchbook")
+insights = await startup_sector("example")
+classification = await startup_sector_as_dict("example")  # Reuses Dealum.
+pitchbook = await startup_sector("example", provider="pitchbook")
 ```
 
 ## References

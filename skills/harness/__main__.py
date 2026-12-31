@@ -33,7 +33,7 @@ async def _dispatch_one_shot(command: str | list[str]) -> str:
 def main(
     command: Optional[List[str]] = typer.Argument(
         None,
-        help='Optional one-shot slash command, for example: /help or /startup_profile avientus.'
+        help='Optional one-shot slash command, for example: /help or /startup_profile example.'
     )
 ):
     if command:

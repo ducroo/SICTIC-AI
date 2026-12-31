@@ -106,9 +106,9 @@ not an LLM schema. The endpoint and timeout are configuration, not skill constan
 ## Usage
 
 ```bash
-conda run -n sictic-env python -m skills.import_companyresearch avientus
-conda run -n sictic-env python -m skills.import_companyresearch avientus --uid CHE-123.456.789
-conda run -n sictic-env python -m skills.import_companyresearch avientus --company-name "Avientus AG"
+conda run -n sictic-env python -m skills.import_companyresearch example
+conda run -n sictic-env python -m skills.import_companyresearch example --uid CHE-123.456.789
+conda run -n sictic-env python -m skills.import_companyresearch example --company-name "Example AG"
 # Collect accepted requests and submit locally held requests:
 conda run -n sictic-env python -m skills.import_companyresearch
 ```

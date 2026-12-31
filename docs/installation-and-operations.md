@@ -373,7 +373,7 @@ free of initialization side effects. A rebuild uses the configured
 embedding model:
 
 ```bash
-conda run -n sictic-env python -m skills.dossier_maintenance rebuild-index --dossier avientus
+conda run -n sictic-env python -m skills.dossier_maintenance rebuild-index --dossier example
 ```
 
 This resets the selected dossier's tenant and its indexing checkpoints, then runs
@@ -389,7 +389,7 @@ python -m skills.dossier_maintenance diagnose
 python -m skills.dossier_maintenance prune
 python -m skills.dossier_maintenance prune --apply
 python -m skills.dossier_maintenance migrate-startup-dossiers
-python -m skills.dossier_maintenance rebuild-index --dossier avientus
+python -m skills.dossier_maintenance rebuild-index --dossier example
 ```
 
 Pruning is a dry run unless `--apply` is supplied. Deletion and generated-dossier
