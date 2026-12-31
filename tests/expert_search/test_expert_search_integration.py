@@ -1,5 +1,7 @@
 import os
+from types import SimpleNamespace
 import pytest
+from lib.datasets.models import Chunk
 from skills.startup_profile.startup_profile import startup_profile
 from lib.datasets.paths import find_dataset_location
 from lib.datasets.search import dataset_search
@@ -14,7 +16,7 @@ TEST_CASES = [
 @pytest.mark.asyncio
 @pytest.mark.live
 @pytest.mark.parametrize("startup_name, target_expert", TEST_CASES)
-async def test_expert_search_semantic_and_ranking(startup_name, target_expert):
+async def test_expert_search_semantic_and_ranking(startup_name, target_expert, live_env):
     for dossier in ("sictic-members", startup_name):
         if find_dataset_location(dossier) is None:
             pytest.skip(f"Dossier {dossier} not found.")
@@ -52,3 +54,27 @@ async def test_expert_search_semantic_and_ranking(startup_name, target_expert):
 
     finally:
         pass
+
+
+@pytest.mark.asyncio
+async def test_live_check_reads_the_live_storage(monkeypatch, tmp_path, request):
+    """The live check must find dossiers in the named storage folder, not skip."""
+    for dossier in ("startups/sampleco", "community/sictic-members"):
+        (tmp_path / "live" / "storage" / dossier / "datasets").mkdir(parents=True)
+    monkeypatch.setenv("SICTIC_LIVE_STORAGE", str(tmp_path / "live"))
+    monkeypatch.setenv("SICTIC_LIVE_RUNTIME", str(tmp_path / "live"))
+    request.getfixturevalue("live_env")
+
+    async def profile(startup):
+        return [SimpleNamespace(content=lambda: f"Profile of {startup}")]
+
+    searched = []
+
+    async def search(**kwargs):
+        searched.append((kwargs["dataset_name"], kwargs["query"]))
+        return [Chunk(chunk_id="1", document_name="linkedin/jane-doe.json", page_number=1, last_modified=0.0, text="", score=1.0)]
+
+    monkeypatch.setattr(f"{__name__}.startup_profile", profile)
+    monkeypatch.setattr(f"{__name__}.dataset_search", search)
+    await test_expert_search_semantic_and_ranking("sampleco", "jane doe", None)
+    assert searched == [("sictic-members", "Profile of sampleco")]

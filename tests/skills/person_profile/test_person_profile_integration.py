@@ -6,7 +6,7 @@ from skills.person_profile.person_profile import person_profile_as_person_object
 
 @pytest.mark.asyncio
 @pytest.mark.live
-async def test_person_profile_integration():
+async def test_person_profile_integration(live_env):
     """Profile one person of a local dossier, with LinkedIn and data-room mentions.
 
     Set SICTIC_LIVE_PERSON_DOSSIER, SICTIC_LIVE_PERSON_NAME, SICTIC_LIVE_PERSON_LINKEDIN_ID

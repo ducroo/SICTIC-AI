@@ -19,28 +19,34 @@ os.environ["SICTIC_TESTING"] = "1"
 # Import once so configuration loads any local .env before tests force safe values.
 import lib.infrastructure.configuration  # noqa: E402,F401
 
+# Models and services. Live tests that use live_env get the configured values back.
+TEST_SERVICES = {
+    "LLM_MODEL": "ollama/test_model:1b",
+    "LLM_BASE_URL": "http://localhost:11434",
+    "LLM_API_KEY": "",
+    "EMBEDDING_MODEL": "ollama/test-embedding:8b",
+    "EMBEDDING_BASE_URL": "http://localhost:11434",
+    "EMBEDDING_API_KEY": "",
+    "RERANK_MODEL": "",
+    "RERANK_BASE_URL": "",
+    "RERANK_API_KEY": "",
+    "VLM_MODEL": "ollama/test-vlm:1b",
+    "VLM_BASE_URL": "http://localhost:11434",
+    "VLM_API_KEY": "",
+    "OLLAMA_HOST": "http://localhost:11434",
+    "QDRANT_HOST": "http://localhost:6333",
+    "OLLAMA_CONTEXT_LENGTH": "4096",
+    "OLLAMA_CONTEXT_LENGTH_MAX": "8192",
+    "OLLAMA_NUM_PARALLEL": "10",
+    "OLLAMA_MAX_LOADED_MODELS": "2",
+}
+CONFIGURED_SERVICES = {name: os.environ.get(name) for name in TEST_SERVICES}
+
+os.environ.update(TEST_SERVICES)
 os.environ["REPO_PATH"] = str(REPO_ROOT)
 os.environ["INSTALLED_SKILLS_PATH"] = str(REPO_ROOT / "skills")
 os.environ["LOCAL_STORAGE_PATH"] = str(REPO_ROOT / ".pytest-storage")
 os.environ["LOCAL_DATA_PATH"] = str(REPO_ROOT / ".pytest-storage")
-os.environ["LLM_MODEL"] = "ollama/test_model:1b"
-os.environ["LLM_BASE_URL"] = "http://localhost:11434"
-os.environ["LLM_API_KEY"] = ""
-os.environ["EMBEDDING_MODEL"] = "ollama/test-embedding:8b"
-os.environ["EMBEDDING_BASE_URL"] = "http://localhost:11434"
-os.environ["EMBEDDING_API_KEY"] = ""
-os.environ["RERANK_MODEL"] = ""
-os.environ["RERANK_BASE_URL"] = ""
-os.environ["RERANK_API_KEY"] = ""
-os.environ["VLM_MODEL"] = "ollama/test-vlm:1b"
-os.environ["VLM_BASE_URL"] = "http://localhost:11434"
-os.environ["VLM_API_KEY"] = ""
-os.environ["OLLAMA_HOST"] = "http://localhost:11434"
-os.environ["QDRANT_HOST"] = "http://localhost:6333"
-os.environ["OLLAMA_CONTEXT_LENGTH"] = "4096"
-os.environ["OLLAMA_CONTEXT_LENGTH_MAX"] = "8192"
-os.environ["OLLAMA_NUM_PARALLEL"] = "10"
-os.environ["OLLAMA_MAX_LOADED_MODELS"] = "2"
 os.environ["APIFY_KEY"] = "test-apify-key"
 os.environ["DEALUM_API_KEY"] = ""
 os.environ["DEALUM_DEALROOM_ID"] = ""
@@ -72,6 +78,42 @@ def pytest_pyfunc_call(pyfuncitem):
     }
     asyncio.run(testfunction(**funcargs))
     return True
+
+
+@pytest.fixture
+def live_env(monkeypatch, tmp_path):
+    """Give one live test real dossiers and the configured models and services.
+
+    The storage folders must be named explicitly, so that no test run reaches real
+    dossiers by accident. The test can write there like the skills it runs.
+    LinkedIn requests go to a temporary registry, and the Dealum and Apify keys are
+    empty, so a live test never imports applications or starts a paid scrape.
+    """
+    storage = os.environ.get("SICTIC_LIVE_STORAGE", "").strip()
+    runtime = os.environ.get("SICTIC_LIVE_RUNTIME", "").strip()
+    if not storage or not runtime:
+        pytest.skip("Set SICTIC_LIVE_STORAGE and SICTIC_LIVE_RUNTIME to the storage folders to test against")
+    for folder in (storage, runtime):
+        assert os.path.isdir(folder), f"Live test folder {folder} does not exist"
+
+    from lib.storage import reset_storage_singleton
+
+    for name, value in CONFIGURED_SERVICES.items():
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    monkeypatch.setenv("LOCAL_STORAGE_PATH", storage)
+    monkeypatch.setenv("LOCAL_DATA_PATH", runtime)
+    monkeypatch.setenv("APIFY_KEY", "")
+    monkeypatch.setenv("DEALUM_API_KEY", "")
+    monkeypatch.setattr(
+        "lib.people.linkedin.registry.default_registry_path",
+        lambda: tmp_path / "cache" / "linkedin_missing_profiles.json",
+    )
+    reset_storage_singleton()
+    yield
+    reset_storage_singleton()
 
 
 @pytest.fixture

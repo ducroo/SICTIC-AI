@@ -19,15 +19,14 @@ def _discover_dataset(storage):
 
 
 @pytest.mark.live
-def test_live_storage_discovers_dataset():
-    from lib.storage import get_storage, reset_storage_singleton
+def test_live_storage_discovers_dataset(live_env):
+    from lib.storage import get_storage
 
-    reset_storage_singleton()
     storage = get_storage()
     dataset = _discover_dataset(storage)
 
     if not dataset:
-        pytest.skip("No dataset available in configured storage.")
+        pytest.skip("No dataset available in the live storage folder.")
     assert storage.is_dir(dataset_raw_path(dataset))
 
 
