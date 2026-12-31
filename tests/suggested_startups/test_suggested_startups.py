@@ -4,10 +4,12 @@ from importlib import import_module
 
 import pytest
 
-from lib.datasets.paths import dataset_location_for_domain
+from lib.datasets.paths import dataset_location_for_domain, list_dataset_names
+from lib.datasets.state import activate_dataset
 from lib.insights import InsightFile
 from lib.people.model import Person
 from lib.storage import get_storage
+from skills.bulk_refresh.bulk_refresh import _select_skills
 from skills.suggested_startups import inputs
 
 
@@ -150,3 +152,53 @@ async def test_reports_keep_linkedin_identity_for_same_names_and_name_edits(
 
     assert [item.path for item in updated] == [item.path for item in results]
     assert "Suggestions for Alexandra Smith" in updated[0].content()
+
+
+@pytest.fixture
+def startup_dossiers(mock_env):
+    """Startups with and without an active marker and a stored profile."""
+    for name, active, profile in (
+        ("active", True, True),
+        ("active-no-profile", True, False),
+        ("inactive", False, True),
+        ("inactive-no-profile", False, False),
+    ):
+        get_storage().mkdir(dataset_location_for_domain(name, "startups").raw_rel)
+        if active:
+            activate_dataset(name)
+        if profile:
+            InsightFile(name, "startup_profile", "manual").save("Startup evidence")
+    get_storage().mkdir(dataset_location_for_domain("sictic-members", "community").raw_rel)
+    activate_dataset("sictic-members")
+
+
+@pytest.mark.parametrize("requested,expected,skipped", [
+    (None, ["active"], ["active-no-profile"]),
+    (["all"], ["active", "inactive"], ["active-no-profile", "inactive-no-profile"]),
+    (["ALL"], ["active", "inactive"], ["active-no-profile", "inactive-no-profile"]),
+])
+def test_unnamed_startups_need_a_stored_profile(startup_dossiers, caplog, requested, expected, skipped):
+    available = sorted(list_dataset_names("startups"))
+
+    assert inputs._resolve_startups(requested, available) == expected
+    [warning] = [r.getMessage() for r in caplog.records if "without a stored startup profile" in r.getMessage()]
+    assert warning.endswith(": " + ", ".join(skipped))
+
+
+@pytest.mark.asyncio
+async def test_named_startups_include_inactive_ones_and_need_a_profile(startup_dossiers):
+    named = inputs._resolve_startups(["inactive", "inactive-no-profile"], [])
+
+    assert named == ["inactive", "inactive-no-profile"]
+    with pytest.raises(ValueError, match="No stored startup profile available for: inactive-no-profile"):
+        await inputs.load_startup_profiles(named)
+
+
+def test_no_active_startup_selects_nothing(mock_env):
+    assert inputs._resolve_startups(None, []) == []
+
+
+def test_bulk_refresh_never_runs_the_skill():
+    assert "suggested_startups" not in _select_skills("all")
+    with pytest.raises(ValueError, match="not allowed in bulk refresh: suggested_startups"):
+        _select_skills("suggested_startups")

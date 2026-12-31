@@ -23,7 +23,6 @@ from skills.skill_spec import (
 )
 
 STARTUPS = frozenset({"startups"})
-COMMUNITY = frozenset({"community"})
 SCREENING_STAGES = frozenset({"Application", "Under Review"})
 LINKEDIN_REQUESTS = "can order missing LinkedIn profiles from Apify."
 
@@ -236,11 +235,12 @@ SKILL_REGISTRY = {
         depends_on=("startup_profile",),
         depends_on_community=("person_profile",),
     ),
+    # The skills below never run in bulk refresh.
     "suggested_startups": SkillSpec(
         summary="Suggest startups for investors.",
         func="skills.suggested_startups.suggested_startups:suggested_startups",
         inputs=(
-            RepeatedNameList(name="startups", short="s", label="a,b", help="Comma-separated or repeated startup names; omit to rank all startup dossiers."),
+            RepeatedNameList(name="startups", short="s", label="all|a,b", help="Comma-separated or repeated startup names, or 'all' for every startup; omit to rank the active startups."),
             NameList(
                 name="include", short="i", aliases=("--investors", "--investor"), allow_all=True,
                 help="Comma-separated names or LinkedIn IDs of the investors to suggest startups for; 'all' or omitted selects everyone eligible.",
@@ -250,10 +250,8 @@ SKILL_REGISTRY = {
                 help="Number of startups to return per investor.",
             ),
         ),
-        domains=COMMUNITY,
-        depends_on=("startup_profile", "person_profile"),
+        bulk_refresh=False,
     ),
-    # The skills below never run in bulk refresh.
     "advocates": SkillSpec(
         summary="Rank event advocates.",
         func="skills.advocates.advocates:advocates",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from lib.datasets.state import is_active_dataset
 from lib.insights import InsightFile, select_insights
 from lib.linkedin_ids import normalize_linkedin_id
 from lib.infrastructure.logging import get_logger
@@ -63,7 +64,6 @@ def resolve_request(
     investors: list[str] | None,
     max_startups: int,
     *,
-    config: dict,
     available_startups: list[str],
 ) -> SuggestedStartupsRequest:
     if max_startups < 1:
@@ -72,7 +72,6 @@ def resolve_request(
     dataset = slugify(dataset_name)
     resolved_startups = _resolve_startups(
         startups,
-        config,
         available_startups,
     )
     resolved_investors = _resolve_investors(dataset, investors)
@@ -91,26 +90,28 @@ def resolve_request(
 
 def _resolve_startups(
     requested: list[str] | None,
-    config: dict,
     available: list[str],
 ) -> list[str]:
-    if requested:
-        return list(dict.fromkeys(slugify(item) for item in requested))
+    """Return the named startups, or all or the active ones with a stored profile."""
+    named = list(dict.fromkeys(slugify(item) for item in requested or []))
+    if named and named != ["all"]:
+        return named
 
-    bulk_config = config.get("bulk_refresh", {})
-    excluded = {
-        slugify(item)
-        for key, fallback in (
-            ("community_datasets", ["sictic-members"]),
-            ("ignore_datasets", ["investor-profile", "person-profile"]),
-        )
-        for item in bulk_config.get(key, fallback)
-    }
-    return [
-        slugify(item)
-        for item in available
-        if slugify(item) not in excluded
+    selected = [
+        slugify(item) for item in available if named or is_active_dataset(item)
     ]
+    stored = {
+        slugify(profile.dataset)
+        for profile in select_insights(selected, "startup_profile")
+    }
+    missing = [startup for startup in selected if startup not in stored]
+    if missing:
+        logger.warning(
+            "Skipping %d startups without a stored startup profile: %s",
+            len(missing),
+            ", ".join(missing),
+        )
+    return [startup for startup in selected if startup in stored]
 
 
 def _resolve_investors(
