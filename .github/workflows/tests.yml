@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Check production code with Ruff
         run: pipx run ruff==0.17.8 check
@@ -26,13 +26,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: conda-incubator/setup-miniconda@v4.1.0
+        env:
+          CONDA_PLUGINS_CONDA_PYPI_PIP_WARNING: "false"
         with:
           environment-file: environment.yml
           activate-environment: sictic-env
-          auto-activate-base: false
+          auto-activate: false
+          # Set the action's channels explicitly so it skips its nodefaults fallback.
+          channels: conda-forge
+          conda-remove-defaults: true
 
       - name: Run the test suite
         shell: bash -el {0}
