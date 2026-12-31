@@ -25,7 +25,6 @@ from lib.insights.selection import (
     find,
     is_reusable,
     ranked_models,
-    stored_versions,
 )
 from lib.infrastructure.logging import get_logger
 from lib.storage import get_storage
@@ -231,10 +230,6 @@ class InsightFile:
             len(selected),
         )
         return selected
-
-    def stored_versions(self) -> list[InsightFile]:
-        """Return the stored files of this insight that a save could replace or hide."""
-        return stored_versions(self)
 
     def is_reusable(self) -> bool:
         return is_reusable(self)

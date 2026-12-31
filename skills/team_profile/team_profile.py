@@ -4,7 +4,6 @@ from lib.infrastructure.ai_text_generation import generate_markdown
 from lib.datasets.search import dataset_search
 from lib.model_config import llm_model
 from lib.insights import InsightFile, InsightResult
-from lib.insights.refresh import keep_better_version
 from lib.datasets.ingestion import sync_datasets
 from lib.slugify import slugify
 from lib.infrastructure.logging import get_logger
@@ -58,13 +57,9 @@ async def team_profile(startup_name: str, *, force_refresh: bool = False) -> Ins
     if resume_queries:
         logger.info(f"[{dataset_name}] Fetching collective set of resume/CV chunks via semantic search...")
         try:
-            resume_chunks = await dataset_search(
-                dataset_name=dataset_name, query=resume_queries, raise_on_error=True,
-            )
+            resume_chunks = await dataset_search(dataset_name=dataset_name, query=resume_queries)
         except Exception as e:
             logger.error(f"[{dataset_name}] Collective resume semantic search failed: {e}")
-            if force_refresh:
-                keep_better_version(insight, f"the CV search failed ({e})")
 
     # 2. Team Assessment Generation
     logger.info(f"[{dataset_name}] Generating final team profile report via LLM {default_llm}...")
