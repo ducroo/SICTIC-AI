@@ -604,13 +604,15 @@ async def test_slot_releases_lease_after_cancellation(clean_scheduler):
 async def test_active_slot_heartbeats_prevent_lease_expiry(tmp_path):
     scheduler = Scheduler(
         state_path=tmp_path / "scheduler.json",
-        lease_max_age=0.09,
-        poll_interval=0.01,
+        lease_max_age=1.5,
     )
 
-    async with scheduler.slot("llm"):
-        await asyncio.sleep(0.15)
-        assert len(_leases(scheduler, "llm")) == 1
+    async with scheduler.slot("llm") as lease:
+        # Cross the original expiry while giving the dispatcher time to run on CI.
+        await asyncio.sleep(scheduler.lease_max_age)
+        active_lease, = _leases(scheduler, "llm")
+        assert active_lease["lease_id"] == lease.lease_id
+        assert active_lease["heartbeat_at"] > lease.heartbeat_at
 
     assert _leases(scheduler, "llm") == []
 
