@@ -5,6 +5,8 @@ import sys
 from skills.dataset_maintenance.__main__ import app
 from skills.dataset_maintenance.startup_dossiers import apply_plan, build_plan
 
+__all__ = ["app", "apply_plan", "build_plan"]
+
 
 if __name__ == "__main__":
     app(

@@ -72,9 +72,9 @@ class LinkedInProfileStore:
                 previous = json.loads(
                     self.storage.read_text(f"{self.profile_path}/{existing}")
                 )
-            except (ValueError, OSError):
+            except (ValueError, OSError) as error:
                 if filename_matches:
-                    raise ValueError(f"Cannot establish LinkedIn filename owner: {existing!r}")
+                    raise ValueError(f"Cannot establish LinkedIn filename owner: {existing!r}") from error
                 continue
             previous_id = profile_linkedin_id(previous) if isinstance(previous, dict) else ""
             if not filename_matches and (not previous_id or slugify(previous_id) != slug):

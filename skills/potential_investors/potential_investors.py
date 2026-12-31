@@ -30,7 +30,7 @@ async def potential_investors(startup_name: str, target_investors: Optional[List
         objective_template = config['potential_investors']['objective']
     except Exception as e:
         logger.error(f"[{startup_slug}] Failed to load configuration: {e}")
-        raise RuntimeError(f"Failed to load configuration: {e}")
+        raise RuntimeError(f"Failed to load configuration: {e}") from e
     insight = InsightFile(
         dataset=startup_slug,
         skill="potential_investors",
@@ -58,7 +58,7 @@ async def potential_investors(startup_name: str, target_investors: Optional[List
         profile_content = profile_insight.content()
     except Exception as e:
         logger.error(f"[{startup_slug}] Failed to generate/fetch startup profile: {e}")
-        raise RuntimeError(f"Failed to generate/fetch startup profile: {e}")
+        raise RuntimeError(f"Failed to generate/fetch startup profile: {e}") from e
 
     # Indexed dataset revisions do not track edits to profile insights.
     insight.config_key = config_cache_key(

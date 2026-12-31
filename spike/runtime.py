@@ -128,9 +128,9 @@ def parse_skill_call(*, skill: str, args: str) -> SkillCall:
 
 
 async def run_skill(call: SkillCall) -> SkillResult:
-    from skills.harness.harness import dispatch_command
+    from skills.harness.harness import execute_command
 
-    output = await dispatch_command(call.command)
+    output = await execute_command(call.command)
     if output == "__EXIT__":
         raise ValueError("That command is not runnable here.")
     return SkillResult(
@@ -253,7 +253,7 @@ async def review_dataroom_upload(*, filename: str, payload: bytes, on_progress=N
     """Extract an uploaded ZIP, review the dossier, and remove the temporary dataset."""
     from lib.zip_extract import extract_dataroom_zip
 
-    safe_name = check_dataroom_upload(filename, payload)
+    check_dataroom_upload(filename, payload)
 
     def progress(step: str) -> None:
         if on_progress is not None:

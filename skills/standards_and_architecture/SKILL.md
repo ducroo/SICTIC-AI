@@ -13,6 +13,17 @@ approval, implementation review and verification procedures.
 See [Architecture and layout reference](references/architecture.md)
 for the storage layout, module map and skill-directory example.
 
+## Automatic checks
+
+[tests/architecture](../../tests/architecture/test_code_standards.py) enforces these
+rules on every pull request: `lib/` does not import `skills/`, provider libraries
+stay in their owning modules, settings use `get_env_var`, logging uses
+`get_logger`, private names stay in their module, core code does not exit the
+process, and the bulk registry has no dependency cycle. It also stops the number
+of handlers that swallow every exception from growing. Known violations are
+recorded per file and may only decrease; raising a count or adding an exception
+needs maintainer agreement. `ruff.toml` defines the lint rules.
+
 ## Environment and common conventions
 
 - Execute Python through the `sictic-env` Conda environment, bootstrapped
@@ -528,7 +539,8 @@ are requested. Document those existing side effects without adding new imports.
 
 ### Search and evidence
 
-Use `dataset_search` for semantic retrieval. It synchronizes the dataset
+Use `lib.datasets.chat` for one model answer grounded in retrieved evidence;
+`skills.dataset_chat` exposes the same functions. Use `dataset_search` for semantic retrieval. It synchronizes the dataset
 before searching, so it is not read-only—even for an empty query.
 
 Use `raise_on_error=True` when retrieval failures must remain distinct
@@ -795,7 +807,10 @@ belongs in the implementation.
 Use `lib.cli.run_command` and `format_insights` where applicable.
 Programmatic callers import the public API rather than invoking a CLI.
 
-Slash-command exposure belongs to `skills.harness`.
+Slash-command exposure belongs to `skills.harness`. Code that must detect failures
+calls its `execute_command`, which raises `HarnessError`
+(`HarnessUsageError` for invalid input); `dispatch_command` returns
+failures as text for interactive use. One-shot commands exit with code 1 on failure.
 Document supported commands in the skill's Usage section.
 Harness registration does not imply bulk_refresh registration.
 

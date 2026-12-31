@@ -34,7 +34,7 @@ def _cell(value: str) -> str:
     return value.replace(r"\|", "|").strip()
 
 
-def _markdown_link_target(value: str) -> str:
+def markdown_link_target(value: str) -> str:
     match = re.fullmatch(r"\s*\[[^]]*]\(([^)]+)\)\s*", value)
     return match.group(1) if match else value
 
@@ -104,7 +104,7 @@ def markdown_table_to_person_objects(
                     identity[identity_key] = normalize_email_addresses(value)
                 elif identity_key == "linkedin_id":
                     identity[identity_key] = extract_linkedin_id(
-                        _markdown_link_target(value)
+                        markdown_link_target(value)
                     )
                 elif header:
                     adhoc_values[header] = value

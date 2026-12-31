@@ -9,7 +9,7 @@ configure_runtime_noise()
 
 from lib.infrastructure.logging import get_logger
 from lib.litellm_cleanup import close_litellm_sessions
-from skills.harness.harness import dispatch_command, run
+from skills.harness.harness import execute_command, run
 
 logger = get_logger(__name__)
 app = typer.Typer(help="Lightweight slash-command CLI harness for SICTIC-AI skills.")
@@ -23,7 +23,7 @@ INTERACTIVE_CONDA_HINT = (
 
 async def _dispatch_one_shot(command: str | list[str]) -> str:
     try:
-        return await dispatch_command(command)
+        return await execute_command(command)
     finally:
         await close_litellm_sessions()
 
@@ -39,7 +39,6 @@ def main(
         output = run_command(
             lambda: _dispatch_one_shot(command[0] if len(command) == 1 else command),
             logger=logger,
-            error_prefix="Harness failed",
         )
         if output and output != "__EXIT__":
             typer.echo(output)

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import platform
 import threading
 from pathlib import Path
@@ -37,16 +36,16 @@ def build_converter(*, force_full_page_ocr: bool = False):
 
     vlm_model = get_env_var("VLM_MODEL")
     vlm_base_url = (
-        os.environ.get("VLM_BASE_URL")
-        or os.environ.get("LLM_BASE_URL")
-        or os.environ.get("OLLAMA_HOST")
+        get_env_var("VLM_BASE_URL", required=False)
+        or get_env_var("LLM_BASE_URL", required=False)
+        or get_env_var("OLLAMA_HOST", required=False)
         or "http://localhost:11434"
     ).rstrip("/")
     vlm_model = chat_completions_model(vlm_base_url, vlm_model)
     api_key = (
-        os.environ.get("VLM_API_KEY")
-        or os.environ.get("LLM_API_KEY")
-        or os.environ.get("OPENAI_API_KEY")
+        get_env_var("VLM_API_KEY", required=False)
+        or get_env_var("LLM_API_KEY", required=False)
+        or get_env_var("OPENAI_API_KEY", required=False)
         or ""
     )
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}

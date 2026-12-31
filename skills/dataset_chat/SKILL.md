@@ -62,6 +62,6 @@ Direct `search` and `chat` take one positional `DATASET`; `chat` takes one
 
 ## References
 
-- [Implementation](dataset_chat.py), [direct CLI](__main__.py)
+- [Implementation](../../lib/datasets/chat.py), [direct CLI](__main__.py)
 - [Retrieval and synchronization](../standards_and_architecture/SKILL.md#search-and-evidence)
 - [Generation contracts](../standards_and_architecture/SKILL.md#model-calls)

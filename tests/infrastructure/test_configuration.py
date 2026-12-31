@@ -5,7 +5,7 @@ import time
 import pytest
 
 from lib.infrastructure.configuration import (
-    _local_cache_paths,
+    local_cache_paths,
     config_cache_key,
     get_env_var,
     load_repository_config,
@@ -47,7 +47,7 @@ def test_configuration_cache_uses_local_data_path(monkeypatch, tmp_path):
 
     config = load_repository_config("demo")
 
-    cache_file = _local_cache_paths()[1]
+    cache_file = local_cache_paths()[1]
     assert config["prompt"] == "hello"
     assert cache_file.parent == local_data_root / "cache"
     assert cache_file.is_file()

@@ -2,7 +2,7 @@ import pytest
 
 from lib.datasets.paths import dataset_location_for_domain
 from lib.insights.paths import insight_manifest_path
-from lib.people.discovery import _parse_manual_persons_table
+from lib.people.discovery import parse_manual_persons_table
 from lib.storage import get_storage
 from skills.dataset_maintenance.migrations import build_migration_plan, apply_migration_plan
 
@@ -41,7 +41,7 @@ def test_saved_migration_changes_only_id_cells_and_preserves_manual_content(rost
     result = apply_migration_plan(plan, storage=storage)
     assert result["phase"] == "complete"
     assert storage.read_bytes(path) == expected.encode()
-    assert _parse_manual_persons_table(expected) == _parse_manual_persons_table(original)
+    assert parse_manual_persons_table(expected) == parse_manual_persons_table(original)
     assert storage.mtime(path) == 1700000000
     assert storage.read_bytes(result["backups"][path]) == original.encode()
     assert storage.read_text(metadata_path) == metadata

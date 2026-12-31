@@ -19,7 +19,7 @@ Semantics (design doc §2.1 stage 4 + 2026-09-04 review):
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any, Iterable
 
 from lib.captable.data import field_value, parse_extraction_date

@@ -51,7 +51,7 @@ async def test_batch_audit_assesses_available_context_when_search_has_no_hits(
 ):
     """Zero hits must not bypass assessment of supplied documentary evidence."""
     _indexed_dataset()
-    chat = importlib.import_module("skills.dataset_chat.dataset_chat")
+    chat = importlib.import_module("lib.datasets.chat")
     searches = []
     generations = []
 
@@ -433,7 +433,7 @@ async def test_flexible_audit_uses_generate_json_schema_correction(mock_env, mon
     from lib.batch_audit.rendering import json_to_markdown_table
 
     _indexed_dataset()
-    chat = importlib.import_module("skills.dataset_chat.dataset_chat")
+    chat = importlib.import_module("lib.datasets.chat")
     monkeypatch.setattr(chat, "dataset_search", AsyncMock(return_value=[]))
     request = AsyncMock(side_effect=[
         json.dumps(invalid),

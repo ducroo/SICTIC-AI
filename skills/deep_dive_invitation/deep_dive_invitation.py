@@ -15,7 +15,6 @@ from lib.datasets.paths import find_dataset_location
 from lib.insights import InsightFile, InsightResult
 from lib.model_config import llm_model
 from lib.people import Person, markdown_table_to_person_objects
-from lib.slugify import slugify
 from lib.startups.identity import canonical_startup_slug
 from lib.storage import get_storage
 from skills.dealum_import.dealum_import import dealum_import

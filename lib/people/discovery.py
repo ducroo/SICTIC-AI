@@ -67,7 +67,7 @@ def rewrite_roster_linkedin_cells(
     return "".join(lines)
 
 
-def _parse_manual_persons_table(content: str) -> List[Person] | None:
+def parse_manual_persons_table(content: str) -> List[Person] | None:
     persons: List[Person] = []
     seen = set()
     header = None
@@ -127,7 +127,7 @@ def _parse_manual_persons_table(content: str) -> List[Person] | None:
     return persons if header is not None or persons else None
 
 
-def _render_manual_persons_table(dataset_name: str, persons: List[Person], *, generated: InsightFile | None = None) -> str:
+def render_manual_persons_table(dataset_name: str, persons: List[Person], *, generated: InsightFile | None = None) -> str:
     reminder = "Deal leads, feel free to add or remove employees - SICTIC-AI will remember the edits; this file will never be overwritten."
     if generated is not None:
         manual = InsightFile(dataset=generated.dataset, skill="persons_in_dataset", model="manual")
@@ -161,7 +161,7 @@ def manual_persons_in_dataset(dataset_name: str) -> List[Person] | None:
     storage = get_storage()
     if not storage.exists(insight.path):
         return None
-    persons = _parse_manual_persons_table(storage.read_text(insight.path))
+    persons = parse_manual_persons_table(storage.read_text(insight.path))
     if persons is None:
         raise ValueError(f"Unsupported manual persons roster: {insight.path}")
     logger.info("[%s] Loaded %d persons from manual roster %s", dataset_name, len(persons), insight.path)
@@ -184,7 +184,7 @@ def persons_in_dataset(dataset_name: str) -> List[Person]:
 
 def read_persons_roster(insight: InsightFile) -> List[Person]:
     """Parse the exact selected roster, without selecting a different model."""
-    persons = _parse_manual_persons_table(insight.content())
+    persons = parse_manual_persons_table(insight.content())
     if persons is None:
         raise ValueError(f"Unsupported persons roster: {insight.path}")
     return persons

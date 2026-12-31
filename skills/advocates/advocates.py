@@ -24,7 +24,7 @@ async def advocates(event_name: str, event_description: str, target_members: Opt
         objective_template = config['advocates']['objective']
     except Exception as e:
         logger.error(f"[{event_name_slug}] Failed to load configuration: {e}")
-        raise RuntimeError(f"Failed to load configuration: {e}")
+        raise RuntimeError(f"Failed to load configuration: {e}") from e
 
     insight = InsightFile(
         dataset="sictic-members",

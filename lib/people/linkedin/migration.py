@@ -18,7 +18,7 @@ from lib.people.discovery import rewrite_roster_linkedin_cells
 from lib.people.linkedin.acquisition import acquisition_lock
 from lib.people.linkedin.identity import extract_linkedin_id, linkedin_profile_not_found, profile_linkedin_id
 from lib.people.linkedin.registry import LinkedInRegistry
-from lib.people.markdown import _markdown_link_target
+from lib.people.markdown import markdown_link_target
 from lib.slugify import slugify
 from lib.storage import get_storage
 
@@ -105,7 +105,7 @@ def _roster_changes(content: str, profiles: list[dict]) -> list[dict]:
     changes = []
 
     def resolve(raw: str, line: int) -> str | None:
-        identity = extract_linkedin_id(_markdown_link_target(raw))
+        identity = extract_linkedin_id(markdown_link_target(raw))
         matches = by_id.get(identity) or by_stem.get(identity, {})
         if len(matches) != 1:
             return None

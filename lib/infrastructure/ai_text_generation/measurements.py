@@ -9,6 +9,7 @@ from numbers import Real
 from threading import Lock
 from typing import Any
 
+from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import LOG_DIR, get_logger
 
 
@@ -27,7 +28,7 @@ _OLLAMA_DURATION_FIELDS = (
 
 def measurements_enabled() -> bool:
     """Return whether operational measurement records should be written."""
-    return os.environ.get("SICTIC_TESTING") != "1"
+    return get_env_var("SICTIC_TESTING", required=False) != "1"
 
 
 def active_local_jobs(snapshot: dict[str, Any]) -> int:

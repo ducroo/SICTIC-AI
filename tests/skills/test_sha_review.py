@@ -86,7 +86,7 @@ async def test_sha_checks_assess_full_agreement_without_search_hits(
     mock_env, monkeypatch,
 ):
     module = importlib.import_module("skills.sha_review.sha_review")
-    chat = importlib.import_module("skills.dataset_chat.dataset_chat")
+    chat = importlib.import_module("lib.datasets.chat")
     _create_startup_dataset("acme")
     calls = []
 

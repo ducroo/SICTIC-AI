@@ -15,7 +15,7 @@ from dotenv import dotenv_values
 
 from lib.datasets.models import Chunk
 from lib.people.model import Person
-from lib.people.discovery import _render_manual_persons_table
+from lib.people.discovery import render_manual_persons_table
 from skills.persons_in_dataset.reconciliation import reconcile_people
 
 
@@ -55,7 +55,7 @@ async def test_cached_evidence_reconciliation(dataset, monkeypatch):
         "dataset": dataset, "seconds": round(time.monotonic() - started, 2),
         "model": os.environ["LLM_MODEL"], "persons": rows,
     }, indent=2, ensure_ascii=False))
-    rendered = _render_manual_persons_table(dataset, accepted)
+    rendered = render_manual_persons_table(dataset, accepted)
     rendered = rendered.replace(
         "Deal leads, feel free to add or remove employees - SICTIC-AI will remember the edits; this file will never be overwritten.",
         "Evaluation output for review only. This is not the production roster. Affiliations and identity matches still need review.",

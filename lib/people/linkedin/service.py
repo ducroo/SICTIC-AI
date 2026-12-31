@@ -17,7 +17,7 @@ from lib.people.linkedin.identity import (
     sanitize_name,
 )
 from lib.people.linkedin.acquisition import (
-    LINKEDIN_PROFILE_ACTOR, LinkedInAcquisitionCoordinator, acquisition_lock,
+    LinkedInAcquisitionCoordinator, acquisition_lock,
 )
 from lib.people.linkedin.journal import LinkedInRunJournal, resolve_linkedin_id
 from lib.people.linkedin.registry import (

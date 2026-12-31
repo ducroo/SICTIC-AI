@@ -99,7 +99,7 @@ async def team_profile(startup_name: str) -> InsightResult:
         report_md = await generate_markdown(full_prompt)
     except Exception as e:
         logger.error(f"[{dataset_name}] Failed to generate LLM report: {e}")
-        raise RuntimeError(f"LLM Generation error: {e}")
+        raise RuntimeError(f"LLM Generation error: {e}") from e
     
     # 3. Output Generation
     insight.save(report_md)

@@ -17,6 +17,16 @@ from lib.datasets.paths import list_all_dataset_names
 from lib.people.discovery import persons_in_dataset
 from lib.people.linkedin import LinkedInResolver
 
+__all__ = [
+    "apply_migration_plan",
+    "build_migration_plan",
+    "diagnose_registry",
+    "import_profiles",
+    "missing_profile_urls",
+    "missing_profiles",
+    "retry_profiles",
+]
+
 logger = get_logger(__name__)
 ACTIONABLE_STATUSES = {STATUS_OPEN, STATUS_FAILED}
 

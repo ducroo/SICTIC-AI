@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -8,6 +7,7 @@ from urllib.parse import unquote, urlparse
 
 import requests
 
+from lib.infrastructure.configuration import get_env_var
 from lib.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
@@ -34,8 +34,8 @@ class DealumAdapter:
         base_url: str = DEALUM_BASE_URL,
         timeout: int = 30,
     ):
-        self.api_key = api_key if api_key is not None else os.environ.get("DEALUM_API_KEY")
-        self.dealroom_id = dealroom_id if dealroom_id is not None else os.environ.get("DEALUM_DEALROOM_ID")
+        self.api_key = api_key if api_key is not None else get_env_var("DEALUM_API_KEY", required=False)
+        self.dealroom_id = dealroom_id if dealroom_id is not None else get_env_var("DEALUM_DEALROOM_ID", required=False)
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
 

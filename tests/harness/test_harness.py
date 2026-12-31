@@ -1,6 +1,6 @@
 import pytest
 
-from skills.harness.harness import HarnessCommand, dispatch_command, help_text
+from skills.harness.harness import HarnessCommand, HarnessError, dispatch_command, execute_command, help_text
 
 
 @pytest.mark.asyncio
@@ -135,3 +135,40 @@ def test_harness_cli_rejects_interactive_mode_without_tty():
 
     assert result.exit_code == 2
     assert "--no-capture-output" in result.output
+
+
+def _failing_registry():
+    async def handler(args):
+        raise ValueError("Dataset 'missing' was not found")
+
+    return {"/fail": HarnessCommand("/fail", "/fail", "Fail.", handler)}
+
+
+@pytest.mark.asyncio
+async def test_harness_failure_is_text_for_interactive_use_and_an_error_for_callers():
+    registry = _failing_registry()
+
+    assert await dispatch_command("/fail", registry) == "Error: Dataset 'missing' was not found"
+    with pytest.raises(HarnessError, match="Dataset 'missing' was not found") as raised:
+        await execute_command("/fail", registry)
+    assert isinstance(raised.value.__cause__, ValueError)
+
+
+@pytest.mark.parametrize(("command", "message"), [
+    ("/fail", "Error: Dataset 'missing' was not found"),
+    ("/missing", "Unknown command: /missing"),
+    ("/dd_checks", "Invalid arguments for /dd_checks"),
+])
+def test_harness_cli_exits_with_an_error_when_a_command_fails(monkeypatch, command, message):
+    from typer.testing import CliRunner
+    from skills.harness import harness
+    from skills.harness.__main__ import app
+
+    registry = harness.build_registry() | _failing_registry()
+    monkeypatch.setattr(harness, "build_registry", lambda: registry)
+
+    result = CliRunner().invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert message in result.stderr
+    assert message not in result.stdout

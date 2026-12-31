@@ -19,7 +19,7 @@ import pytest
 
 from lib.datasets.models import Chunk
 from lib.infrastructure.ai_text_generation import Review
-from lib.people.discovery import _render_manual_persons_table
+from lib.people.discovery import render_manual_persons_table
 from lib.people.markdown import markdown_table_to_person_objects
 from lib.people.model import Person
 from skills.persons_in_dataset import reconciliation
@@ -122,7 +122,7 @@ async def test_roster_prompt_against_frozen_evidence(case_id, repeat, variant, m
     problems = []
     try:
         accepted = await reconciliation.reconcile_people(people, chunks, startup_context=case["startup_context"], company_names=[case["company"]], config=config)
-        rendered = _render_manual_persons_table(case["company"], accepted)
+        rendered = render_manual_persons_table(case["company"], accepted)
         (output / f"{case_id}-{variant}-{repeat}-roster.md").write_text(rendered)
         rows = [{"full_name": p.full_name, "linkedin_id": p.linkedin_id, "email_addresses": p.email_addresses} for p in markdown_table_to_person_objects(rendered, tag="roster_prompt_evaluation")]
         problems = _problems(rows, case["expected"])

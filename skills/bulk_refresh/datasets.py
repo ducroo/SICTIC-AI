@@ -75,9 +75,9 @@ def update_dataset_states(
                 match = reconcile_dealum_startup(
                     name, adapter=adapter, applications=applications, archived=archived,
                 )
-            except DealumApplicationNotFoundError:
+            except DealumApplicationNotFoundError as error:
                 if location is None:
-                    raise ValueError(f"Missing dossier '{name}' has no matching Dealum application")
+                    raise ValueError(f"Missing dossier '{name}' has no matching Dealum application") from error
                 stages[name] = None
                 update_dataset_inactivity(name, months=months)
             else:

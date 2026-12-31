@@ -1,0 +1,11 @@
+# Lint rules for production code, run on GitHub for every pull request.
+# Formatting is deliberately not checked. Tests are not linted yet.
+target-version = "py313"
+include = ["lib/**/*.py", "skills/**/*.py", "spike/**/*.py", "scripts/**/*.py"]
+
+[lint]
+select = [
+    "E9",   # Syntax errors.
+    "F",    # Unused imports and variables, undefined names.
+    "B904", # An exception raised in an except block names its cause.
+]

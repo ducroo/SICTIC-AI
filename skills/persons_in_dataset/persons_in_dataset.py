@@ -15,7 +15,7 @@ from lib.infrastructure.logging import get_logger
 from lib.infrastructure.web_search import WebSearchAdapter
 from lib.insights import InsightFile, InsightResult
 from lib.model_config import llm_model
-from lib.people.discovery import _render_manual_persons_table, manual_persons_in_dataset, read_persons_roster
+from lib.people.discovery import render_manual_persons_table, manual_persons_in_dataset, read_persons_roster
 from lib.people.extraction import PersonExtractor, merge_person
 from lib.people.linkedin import LinkedInResolver
 from lib.people.linkedin.search import search_people
@@ -67,7 +67,7 @@ async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
         for person in await asyncio.to_thread(LinkedInResolver(dataset).get_cached_persons):
             merge_person(people, person)
         if people:
-            manual_file.save(_render_manual_persons_table(dataset_name, people))
+            manual_file.save(render_manual_persons_table(dataset_name, people))
         return ([manual_file] if people else []), people
 
     complete = True
@@ -164,7 +164,7 @@ async def _workflow(dataset_name: str) -> tuple[InsightResult, list[Person]]:
     if not people:
         logger.info("[%s] No supported people; leaving existing artifacts unchanged", dataset)
         return [], []
-    content = _render_manual_persons_table(dataset_name, people, generated=insight)
+    content = render_manual_persons_table(dataset_name, people, generated=insight)
     if not complete:
         content = config["incomplete_notice"] + "\n\n" + content
     insight.save(content)
