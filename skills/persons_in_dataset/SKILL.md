@@ -197,4 +197,4 @@ The direct CLI accepts `--dossier` instead of a positional dossier.
 - [Discovery configuration](../../config/persons_in_dataset/discovery.json)
 - [Local person extraction](../../lib/people/extraction.py)
 - [LinkedIn condensation](../../lib/people/linkedin/evidence.py)
-- [Shared roster and parsing contracts](../standards_and_architecture/SKILL.md#authoritative-roster-and-table-parsing)
+- [Shared roster and parsing contracts](../standards_and_architecture/references/people.md#authoritative-roster-and-table-parsing)

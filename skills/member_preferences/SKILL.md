@@ -40,4 +40,4 @@ Both harness and direct CLI accept `--dossier`.
 ## References
 
 - [Implementation](member_preferences.py)
-- [Person and roster contracts](../standards_and_architecture/SKILL.md#people-identity-evidence-and-workflows)
+- [Person and roster contracts](../standards_and_architecture/references/people.md#people-identity-evidence-and-workflows)

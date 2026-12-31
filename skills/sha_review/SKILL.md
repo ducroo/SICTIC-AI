@@ -28,7 +28,7 @@ filename similarity must not promote an alternative candidate.
 
 Load the complete parsed agreement. Rank all configured reference SHAs in one
 direct model call and select the closest. Run every configured checklist through
-[batch audit](../standards_and_architecture/SKILL.md#checklist-audits), supplying
+[batch audit](../standards_and_architecture/references/assessments.md#checklist-audits), supplying
 both complete documents before check-specific retrieval. The skill supplies its
 own audit instructions and
 `audit_response_schema.json`, including the status enum.
@@ -64,4 +64,4 @@ The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility alias
 
 - [Implementation](sha_review.py)
 - [Configuration, reference SHAs and checklists](../../config/sha_review/)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)

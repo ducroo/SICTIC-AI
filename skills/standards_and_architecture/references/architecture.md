@@ -70,21 +70,21 @@ freshness logic.
 
 1. **Runtime and Storage Foundation**
    * Configuration, provider access, model calls, scheduling, logging and
-     error contracts are defined in [Infrastructure](../SKILL.md#infrastructure).
+     error contracts are defined in [Infrastructure](infrastructure.md#infrastructure).
    * `lib.slugify` supplies shared slugification; domain objects choose identity
      and `lib.insights.paths` formats insight filenames.
    * `lib.storage` owns relative-path storage routing; follow
-     [Datasets and storage](../SKILL.md#datasets-and-storage).
+     [Datasets and storage](datasets.md#datasets-and-storage).
 
 2. **Dataset Domain (`lib.datasets`)**
    * Owns dataset locations, source discovery, conversion, chunking,
      embeddings, indexing, retrieval and refresh-status markers. Follow
-     [Datasets and storage](../SKILL.md#datasets-and-storage).
+     [Datasets and storage](datasets.md#datasets-and-storage).
 
 3. **Insight Domain (`lib.insights`)**
    * Owns insight paths, filenames, selection, freshness metadata and
      generated-dataset reconciliation. Follow
-     [Insights: artifacts and freshness](../SKILL.md#insights-artifacts-and-freshness).
+     [Insights: artifacts and freshness](insights.md#insights-artifacts-and-freshness).
    * Do not use legacy `insight_filepath` or `insight_refresh` patterns.
 
 4. **Startup Domain (`lib.startups`)**
@@ -104,7 +104,7 @@ freshness logic.
    * Owns the canonical `Person` model, person identity matching/merging,
      editable person roster parsing, and person dossier assembly.
    * Identity, matching, roster parsing and profile contracts are defined in
-     [People: identity, evidence and workflows](../SKILL.md#people-identity-evidence-and-workflows).
+     [People: identity, evidence and workflows](people.md#people-identity-evidence-and-workflows).
    * `dossier.py` builds a person's document dossier and incidental mentions
      from parsed dataset content and semantic search.
    * `linkedin/` owns LinkedIn identifier parsing, dataset-local profile files,
@@ -115,7 +115,7 @@ freshness logic.
 
 6. **Checklist Audits (`lib.batch_audit`)**
    * Owns checklist parsing, concurrent assessment, canonical JSON validation
-     and deterministic table rendering. See [Checklist audits](../SKILL.md#checklist-audits).
+     and deterministic table rendering. See [Checklist audits](assessments.md#checklist-audits).
      Domain synthesis stays in the calling skill.
 
 7. **Small Utilities**

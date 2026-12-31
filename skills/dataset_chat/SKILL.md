@@ -63,5 +63,5 @@ Direct `search` and `chat` take one positional `DOSSIER`; `chat` takes one
 ## References
 
 - [Implementation](../../lib/datasets/chat.py), [direct CLI](__main__.py)
-- [Retrieval and synchronization](../standards_and_architecture/SKILL.md#search-and-evidence)
-- [Generation contracts](../standards_and_architecture/SKILL.md#model-calls)
+- [Retrieval and synchronization](../standards_and_architecture/references/datasets.md#search-and-evidence)
+- [Generation contracts](../standards_and_architecture/references/infrastructure.md#model-calls)

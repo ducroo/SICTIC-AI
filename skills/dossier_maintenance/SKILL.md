@@ -89,4 +89,4 @@ keep working.
 - [Index operations](maintenance.py), [CLI](__main__.py)
 - [Dossier migration](startup_dossiers.py), [insight metadata migration](insight_manifests.py)
 - [Migration workflow and extension contract](references/migrations.md), [migration implementation](migrations/__init__.py)
-- [Shared storage contracts](../standards_and_architecture/SKILL.md#datasets-and-storage)
+- [Shared storage contracts](../standards_and_architecture/references/datasets.md#datasets-and-storage)

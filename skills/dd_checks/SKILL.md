@@ -113,7 +113,7 @@ when it is complete and has the checklist's check numbers. The startup's manual
 chapter audits are part of the cache key, so adding or changing one runs the
 agent again. The review state and the checklist tools are the shared agent form
 of batch audit, see
-[the standards](../standards_and_architecture/SKILL.md#checklist-audits).
+[the standards](../standards_and_architecture/references/assessments.md#checklist-audits).
 
 ### Pipeline
 
@@ -130,7 +130,7 @@ fallback; it is not affirmative evidence that the startup has a General
 product type.
 
 Run selected checklists concurrently through
-[the shared audit engine](../standards_and_architecture/SKILL.md#checklist-audits).
+[the shared audit engine](../standards_and_architecture/references/assessments.md#checklist-audits).
 The startup context holds only configured values, because a changing text
 would invalidate every cached chapter audit. There is no synthesis model call.
 
@@ -176,4 +176,4 @@ The direct CLI uses `--startup`. The OpenAI Agents SDK (`openai-agents`) is in
 
 - [Implementation](dd_checks.py), [agent](agent.py), [agent wiring](agent_runner.py)
 - [Configuration and checklists](../../config/dd_checks/)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)

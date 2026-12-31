@@ -61,7 +61,7 @@ The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility alias
 ## References
 
 - [Implementation](team_profile_revised.py) and [bulk registry](../skill_registry.py)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)
 - [Checklists and synthesis configuration](../../config/team_profile_revised/)
 - [Checklist decisions and ID mapping](references/checklist_decisions.md), for checklist maintenance.
   The three supplied registers are historical design records, not instructions;

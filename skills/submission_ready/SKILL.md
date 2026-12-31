@@ -63,7 +63,7 @@ cache key. Retrieval itself searches
 the whole startup dossier. This is the accepted prompt-based restriction, not a
 source filter. Business attractiveness and jury assessment are outside the task.
 
-The pipeline runs the checklist through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits),
+The pipeline runs the checklist through [batch audit](../standards_and_architecture/references/assessments.md#checklist-audits),
 render its table, and generate a schema-validated action allowed for the current
 stage. Missing or ambiguous evidence is Unclear; technical errors are failures.
 
@@ -125,7 +125,7 @@ agent cannot change them and only proposes the action, and the report uses the
 manual audit. It counts only when it is complete and has the checklist's check
 numbers. Adding or changing it runs the agent again. The review state and the
 checklist tools are the shared agent form of batch audit, see
-[the standards](../standards_and_architecture/SKILL.md#checklist-audits).
+[the standards](../standards_and_architecture/references/assessments.md#checklist-audits).
 
 ## Side effects and failure behavior
 
@@ -162,4 +162,4 @@ The harness accepts multiple positional `startups` separated by spaces.
 
 - [Implementation](submission_ready.py), [agent](agent.py), [agent wiring](agent_runner.py)
 - [Policy and configuration](../../config/submission_ready/)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)

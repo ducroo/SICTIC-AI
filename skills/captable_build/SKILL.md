@@ -38,7 +38,7 @@ saves its stages only when all of them succeeded.
 
 ## Validation convention
 
-Follow the shared [JSON validation rule](../standards_and_architecture/SKILL.md#model-calls).
+Follow the shared [JSON validation rule](../standards_and_architecture/references/infrastructure.md#model-calls).
 Classification and extraction use `generate_json`, which already validates
 their response schemas. Do not duplicate those structural checks immediately
 after generation. Loaded artifacts and assembled outputs use

@@ -25,8 +25,8 @@ MAINTAINED_DOCS = SKILL_DOCS + [
     ROOT / "README.md",
     ROOT / "docs/installation-and-operations.md",
     ROOT / "docs/reviews/documentation-closeout-2026-09-06.md",
-    ROOT / "skills/standards_and_architecture/references/architecture.md",
 ]
+MAINTAINED_DOCS += sorted((ROOT / "skills/standards_and_architecture/references").glob("*.md"))
 
 
 def _without_fences(text):

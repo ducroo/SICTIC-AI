@@ -17,7 +17,7 @@ There is no startup-name requirement and no Dealum import. A missing dossier rai
 
 Synchronize the dossier, then reuse a fresh report through `InsightFile.find(selection="reusable")`. Freshness follows the indexed revision, this skill's configuration, and structured_output configuration.
 
-On a cache miss, run the single checklist in `config/pitch_deck_review/` through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits). The checklist covers the four published jury criteria (business potential, product innovation, team potential, document quality) and the published investment criteria. The wording of the investment checks matches [the screening policy](../../config/submission_ready/policy.md), which cites https://www.sictic.ch/startups/. Whether a founder submitted the application themselves is a channel fact, not a deck fact, so that policy bullet is not a check.
+On a cache miss, run the single checklist in `config/pitch_deck_review/` through [batch audit](../standards_and_architecture/references/assessments.md#checklist-audits). The checklist covers the four published jury criteria (business potential, product innovation, team potential, document quality) and the published investment criteria. The wording of the investment checks matches [the screening policy](../../config/submission_ready/policy.md), which cites https://www.sictic.ch/startups/. Whether a founder submitted the application themselves is a channel fact, not a deck fact, so that policy bullet is not a check.
 
 `audit_response_schema.json` defines the status enum. `audit_instructions.md` defines the missing-evidence policy. Render the validated audit with `json_to_markdown_table` and save it under a short status legend. There is no second synthesis call.
 
@@ -45,4 +45,4 @@ The harness command takes one dossier name. The direct CLI uses `--dossier`.
 - [Implementation](pitch_deck_review.py)
 - [Checklist, instructions, and schema](../../config/pitch_deck_review/)
 - [Published criteria as used for screening](../../config/submission_ready/policy.md)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)
