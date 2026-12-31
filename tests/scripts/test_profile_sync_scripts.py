@@ -17,14 +17,14 @@ def test_select_insights_does_not_materialize_dataset(mock_env, monkeypatch):
     _create_dataset("sictic-members", "community")
     storage.write_text(
         "storage/community/sictic-members/insights/person_profile/"
-        "urs-gubser-gpt-5-4-mini.md",
+        "uli-muster-gpt-5-4-mini.md",
         "preferred profile",
     )
 
     selected = select_insights(["sictic-members"], "person_profile")
 
     assert len(selected) == 1
-    assert selected[0].identifier == "urs-gubser"
+    assert selected[0].identifier == "uli-muster"
     assert not storage.exists("storage/generated/sictic-members-person-profile")
 
 
@@ -42,16 +42,16 @@ async def test_dataset_from_insight_selects_ranked_profile_and_removes_stale_fil
     _create_dataset("sictic-members", "community")
 
     storage.write_text(
-        "storage/community/sictic-members/insights/person_profile/urs-gubser-qwen3-8b.md",
+        "storage/community/sictic-members/insights/person_profile/uli-muster-qwen3-8b.md",
         "old qwen profile",
     )
     storage.write_text(
-        "storage/community/sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md",
+        "storage/community/sictic-members/insights/person_profile/uli-muster-gpt-5-4-mini.md",
         "preferred gpt profile",
     )
     storage.write_text(
         "storage/generated/sictic-members-person-profile/datasets/"
-        "sictic-members/insights/person_profile/urs-gubser-qwen3-8b.md",
+        "sictic-members/insights/person_profile/uli-muster-qwen3-8b.md",
         "stale derived profile",
     )
 
@@ -66,10 +66,10 @@ async def test_dataset_from_insight_selects_ranked_profile_and_removes_stale_fil
         "storage/generated/sictic-members-person-profile/datasets/"
         "sictic-members/insights/person_profile/"
     )
-    assert storage.exists(f"{target}urs-gubser-gpt-5-4-mini.md")
-    assert not storage.exists(f"{target}urs-gubser-qwen3-8b.md")
+    assert storage.exists(f"{target}uli-muster-gpt-5-4-mini.md")
+    assert not storage.exists(f"{target}uli-muster-qwen3-8b.md")
     assert storage.read_text(
-        f"{target}urs-gubser-gpt-5-4-mini.md"
+        f"{target}uli-muster-gpt-5-4-mini.md"
     ) == "preferred gpt profile"
 
 
@@ -103,11 +103,11 @@ async def test_dataset_from_insight_dry_run_does_not_write_or_remove(mock_env, m
     _create_dataset("sictic-members", "community")
 
     storage.write_text(
-        "storage/community/sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md",
+        "storage/community/sictic-members/insights/person_profile/uli-muster-gpt-5-4-mini.md",
         "preferred gpt profile",
     )
     storage.write_text(
-        "storage/generated/sictic-members-person-profile/datasets/urs-gubser-qwen3-8b.md",
+        "storage/generated/sictic-members-person-profile/datasets/uli-muster-qwen3-8b.md",
         "stale derived profile",
     )
 
@@ -121,9 +121,9 @@ async def test_dataset_from_insight_dry_run_does_not_write_or_remove(mock_env, m
     assert len(selected) == 1
     assert not storage.exists(
         "storage/generated/sictic-members-person-profile/datasets/"
-        "sictic-members/insights/person_profile/urs-gubser-gpt-5-4-mini.md"
+        "sictic-members/insights/person_profile/uli-muster-gpt-5-4-mini.md"
     )
-    assert storage.exists("storage/generated/sictic-members-person-profile/datasets/urs-gubser-qwen3-8b.md")
+    assert storage.exists("storage/generated/sictic-members-person-profile/datasets/uli-muster-qwen3-8b.md")
 
 
 @pytest.mark.asyncio
@@ -304,7 +304,7 @@ def test_find_all_returns_selected_insight_files(mock_env, monkeypatch):
     _create_dataset("sictic-members", "community")
     storage.write_text(
         "storage/community/sictic-members/insights/person_profile/"
-        "urs-gubser-gpt-5-4-mini.md",
+        "uli-muster-gpt-5-4-mini.md",
         "profile",
     )
 
@@ -317,7 +317,7 @@ def test_find_all_returns_selected_insight_files(mock_env, monkeypatch):
     assert len(insights) == 1
     assert insights[0].dataset == "sictic-members"
     assert insights[0].skill == "person_profile"
-    assert insights[0].identifier == "urs-gubser"
+    assert insights[0].identifier == "uli-muster"
     assert insights[0].subdir is True
 
 
@@ -330,7 +330,7 @@ def test_dataset_from_insight_cli_uses_explicit_contract(mocker):
             "sictic-members",
             "person_profile",
             "manual",
-            identifier="urs-gubser",
+            identifier="uli-muster",
             subdir=True,
         )
     ]
@@ -371,7 +371,7 @@ def test_dataset_from_insight_cli_uses_explicit_contract(mocker):
         )
     ]
     assert "Selected insights: 1" in result.output
-    assert "urs-gubser-manual.md" in result.output
+    assert "uli-muster-manual.md" in result.output
 
 
 def test_dossier_maintenance_lifecycle_cli_uses_dataset_option(mocker):

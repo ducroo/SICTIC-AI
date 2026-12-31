@@ -103,14 +103,14 @@ def test_person_profile_cli_accepts_comma_separated_people(monkeypatch):
             "--dataset",
             "sictic-members",
             "--person",
-            "Thomas Dübendorfer, , Bolko Hohaus",
+            "Thomas Müster, , Bolko Beispiel",
         ],
     )
 
     assert result.exit_code == 0
     assert captured == {
         "dossier": "sictic-members",
-        "include": ["Thomas Dübendorfer", "Bolko Hohaus"],
+        "include": ["Thomas Müster", "Bolko Beispiel"],
     }
 
 
@@ -172,7 +172,7 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
         module.app,
         [
             "--investor",
-            "Lucas du Croo de Jongh, , Bolko Hohaus",
+            "Lucas du Bois de Monte, , Bolko Beispiel",
             "--max-startups",
             "10",
         ],
@@ -181,7 +181,7 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
     assert result.exit_code == 0
     assert captured == {
         "startups": None,
-        "include": ["Lucas du Croo de Jongh", "Bolko Hohaus"],
+        "include": ["Lucas du Bois de Monte", "Bolko Beispiel"],
         "top_k": 10,
     }
 

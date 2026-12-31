@@ -95,8 +95,8 @@ def test_parsed_scan_uses_source_inventory_and_page_markers(mock_env):
 def test_spacy_multilingual_model_extracts_documented_people():
     pytest.importorskip("xx_ent_wiki_sm")
     examples = [
-        ("employment.md", "Employment agreement: Patrick Schuler is employed by Acme AG as Chief Technology Officer.", "Patrick Schuler"),
-        ("team.md", "Our founders are Urs Gubser and Samuel Cheng.", "Urs Gubser"),
+        ("employment.md", "Employment agreement: Patrick Tester is employed by Acme AG as Chief Technology Officer.", "Patrick Tester"),
+        ("team.md", "Our founders are Uli Muster and Samuel Sample.", "Uli Muster"),
         ("vertrag.md", "Arbeitsvertrag: Anna Müller arbeitet als Ingenieurin bei Acme AG.", "Anna Müller"),
         ("contrat.md", "Marie Dupont est ingénieure chez Acme SA.", "Marie Dupont"),
     ]

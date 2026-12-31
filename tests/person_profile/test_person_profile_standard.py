@@ -117,7 +117,7 @@ async def test_identifier_named_document_is_attached_to_person_dossier_and_promp
     filename = "track-record/account-123.md"
     full_text = "Complete investment history, including details absent from individual chunks."
     InsightFile("acme", "persons_in_dataset", "manual").save(
-        "| full-name | linkedin-id |\n|---|---|\n| Eloïse Casartelli | account-123 |\n"
+        "| full-name | linkedin-id |\n|---|---|\n| Eloïse Exemple | account-123 |\n"
     )
     chunk = Chunk(chunk_id="account-page", document_name=filename, page_number=1,
                   last_modified=0.0, text="Unnamed investment history.", score=1.0)
@@ -209,10 +209,10 @@ async def test_manual_roster_overrides_existing_json_discovery(local_profiles):
     roster.save(
         "| full-name | linkedin-id | email-addresses |\n"
         "|---|---|---|\n"
-        "| Takuya Takahashi | takuya | takuya@example.com |\n"
+        "| Takuya Sample | takuya | takuya@example.com |\n"
     )
     people = local_profiles.persons_in_dataset("acme")
-    assert [person.full_name for person in people] == ["Takuya Takahashi"]
+    assert [person.full_name for person in people] == ["Takuya Sample"]
     assert people[0].linkedin_id == "takuya"
     local_profiles.discovery_test_module.reconcile_people.assert_not_awaited()
     local_profiles.LinkedInResolver.assert_not_called()

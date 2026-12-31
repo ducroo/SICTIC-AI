@@ -26,21 +26,21 @@ async def test_ranking_rationale_only_uses_id_and_rationale(mocker):
     mock_llm = mocker.patch(
         "skills.ranking.ranking_rationale.generate_json",
         return_value={
-            "results": [{"id": "urs-gubser", "rationale": "Strong fit."}]
+            "results": [{"id": "uli-muster", "rationale": "Strong fit."}]
         },
     )
 
-    ranked_items = [{"id": "urs-gubser", "text": "Profile text", "rank": 1}]
+    ranked_items = [{"id": "uli-muster", "text": "Profile text", "rank": 1}]
 
     result = await ranking_rationale(ranked_items, objective="Find experts")
 
-    assert result == [{"id": "urs-gubser", "text": "Profile text", "rank": 1, "rationale": "Strong fit."}]
+    assert result == [{"id": "uli-muster", "text": "Profile text", "rank": 1, "rationale": "Strong fit."}]
     assert "profile_name" not in result[0]
     assert "balanced_rationale_for_ranking" not in result[0]
     schema = mock_llm.await_args.args[1]
     assert schema["properties"]["results"]["minItems"] == 1
     result_id = schema["properties"]["results"]["items"]["properties"]["id"]
-    assert result_id["enum"] == ["urs-gubser"]
+    assert result_id["enum"] == ["uli-muster"]
 
 
 @pytest.mark.asyncio
@@ -59,7 +59,7 @@ async def test_ranking_rationale_propagates_invalid_response(mocker):
 
     with pytest.raises(RuntimeError, match="failed after 3 attempts"):
         await ranking_rationale(
-            [{"id": "urs-gubser", "text": "Profile", "rank": 1}],
+            [{"id": "uli-muster", "text": "Profile", "rank": 1}],
             objective="Find experts",
         )
 
@@ -79,18 +79,18 @@ async def test_ranking_rationale_supplies_business_reviewer(mocker):
         "skills.ranking.ranking_rationale.generate_json",
         return_value={
             "results": [
-                {"id": "urs-gubser", "rationale": "Strong fit."}
+                {"id": "uli-muster", "rationale": "Strong fit."}
             ]
         },
     )
 
     result = await ranking_rationale(
-        [{"id": "urs-gubser", "text": "Profile", "rank": 1}],
+        [{"id": "uli-muster", "text": "Profile", "rank": 1}],
         objective="Find experts",
     )
 
     assert result[0]["rationale"] == "Strong fit."
     reviewer = mock_llm.await_args.args[2]
     assert reviewer({"results": []}).problems == (
-        "Missing rationale IDs: urs-gubser",
+        "Missing rationale IDs: uli-muster",
     )

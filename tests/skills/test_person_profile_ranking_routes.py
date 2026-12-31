@@ -153,8 +153,8 @@ async def test_ranking_skills_pass_person_references_without_slugifying(
     )
 
     await getattr(module, func_name)(
-        *args, include=["Urs Gubser"], exclude=["jane@sictic.ch"],
+        *args, include=["Uli Muster"], exclude=["jane@sictic.ch"],
     )
 
-    assert ranking.await_args.kwargs["candidates"] == ["Urs Gubser"]
+    assert ranking.await_args.kwargs["candidates"] == ["Uli Muster"]
     assert ranking.await_args.kwargs["optout"] == ["jane@sictic.ch"]

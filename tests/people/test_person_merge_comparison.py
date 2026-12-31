@@ -118,14 +118,14 @@ def test_derived_names_are_symmetric_but_not_compared_to_each_other():
     assert full.name_match_score(linkedin) == linkedin.name_match_score(full) == 100
     assert email.name_match_score(linkedin) == 0
     assert len(Person.merge_all_alternative([email, linkedin])) == 2
-    assert Person(full_name='lucas').name_match_score(Person(full_name='lucas du croo de jongh')) == pytest.approx(37.037037)
+    assert Person(full_name='lucas').name_match_score(Person(full_name='lucas du bois de monte')) == pytest.approx(37.037037)
 
 
 def test_strict_threshold_and_no_substring_shortcut():
     first, second = 'abcdefghijklmnopqrst', 'abcdefghijklmnopqxyz'
     assert fuzz.token_sort_ratio(first, second) == 85
     assert len(Person.merge_all_alternative([Person(full_name=first), Person(full_name=second)])) == 2
-    assert len(Person.merge_all_alternative([Person(full_name='Lucas'), Person(full_name='Lucas du Croo de Jongh')])) == 2
+    assert len(Person.merge_all_alternative([Person(full_name='Lucas'), Person(full_name='Lucas du Bois de Monte')])) == 2
 
 
 @pytest.mark.parametrize('name, variant', [

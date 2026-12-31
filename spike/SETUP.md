@@ -253,13 +253,13 @@ GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file
 sudo systemctl restart spike-web.service
 ```
 
-6. Smoke test (From: `ai@sictic.ch`, To: your inbox, e.g. `urs@gubser.ch`):
+6. Smoke test (From: `ai@sictic.ch`, To: your inbox, e.g. `you@example.com`):
 
 ```bash
 export PATH="$HOME/bin:$PATH"
 export GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE=/home/ubuntu/.config/gws/credentials.export.json
 export GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file
-gws gmail +send --to 'urs@gubser.ch' --subject 'gws test' --body 'hello from ai@sictic.ch'
+gws gmail +send --to 'you@example.com' --subject 'gws test' --body 'hello from ai@sictic.ch'
 ```
 
 Mail is always sent **as `ai@sictic.ch`**. The review API recipient is the

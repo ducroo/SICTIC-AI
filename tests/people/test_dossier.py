@@ -12,14 +12,14 @@ from lib.people.dossier import (
 @pytest.fixture(autouse=True)
 def parsed_dataset_path(mocker, mock_env):
     from lib.people.model import Person
-    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[Person(full_name="Stefan Klauser")])
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[Person(full_name="Stefan Muster")])
     mocker.patch(
         "lib.people.dossier.dataset_parsed_path",
         return_value="docling_data/datasets2md/aisot",
     )
 
 
-def _chunk(document_name: str, text: str = "Stefan Klauser is mentioned.") -> Chunk:
+def _chunk(document_name: str, text: str = "Stefan Muster is mentioned.") -> Chunk:
     return Chunk(
         chunk_id=f"{document_name}-1",
         document_name=document_name,
@@ -31,10 +31,10 @@ def _chunk(document_name: str, text: str = "Stefan Klauser is mentioned.") -> Ch
 
 
 def test_person_in_filename_requires_name_tokens():
-    assert person_in_filename("CV Stefan Klauser.pdf", "Stefan Klauser")
-    assert person_in_filename("S Klauser passport.pdf", "Stefan Klauser")
+    assert person_in_filename("CV Stefan Muster.pdf", "Stefan Muster")
+    assert person_in_filename("S Muster passport.pdf", "Stefan Muster")
     assert not person_in_filename("Beekee Investor Pitch.pdf", "Bee Kee")
-    assert not person_in_filename("Klauser customer contract.pdf", "Stefan Klauser")
+    assert not person_in_filename("Muster customer contract.pdf", "Stefan Muster")
 
 
 def test_personal_document_uses_precise_phrases():
@@ -51,7 +51,7 @@ def test_personal_document_uses_precise_phrases():
 async def test_personal_document_expands_once(mocker):
     chunks = [
         _chunk("CVs of founders.pdf"),
-        _chunk("CVs of founders.pdf", "Stefan Klauser has another mention."),
+        _chunk("CVs of founders.pdf", "Stefan Muster has another mention."),
     ]
     mocker.patch(
         "lib.people.dossier.get_filtered_chunks",
@@ -63,8 +63,8 @@ async def test_personal_document_expands_once(mocker):
 
     dossier, mentions = await build_person_dossier(
         "aisot",
-        "Stefan Klauser",
-        "Who is Stefan Klauser?",
+        "Stefan Muster",
+        "Who is Stefan Muster?",
     )
 
     assert len(dossier) == 1
@@ -75,7 +75,7 @@ async def test_personal_document_expands_once(mocker):
 
 @pytest.mark.asyncio
 async def test_cv_with_en_dash_expands_after_identity_match(mocker):
-    filename = "applications/CV–SKlauser-BusinessDev.pdf"
+    filename = "applications/CV–SMuster-BusinessDev.pdf"
     named_page = _chunk(filename)
     second_page = named_page.model_copy(update={
         "chunk_id": f"{filename}-2",
@@ -92,7 +92,7 @@ async def test_cv_with_en_dash_expands_after_identity_match(mocker):
     storage.exists.return_value = True
     storage.read_text.return_value = f"{named_page.text}\n\n{second_page.text}"
 
-    dossier, mentions = await build_person_dossier("aisot", "Stefan Klauser", "")
+    dossier, mentions = await build_person_dossier("aisot", "Stefan Muster", "")
 
     assert [(doc.document_name, doc.page_number, doc.text) for doc in dossier] == [
         (filename, "all", storage.read_text.return_value),
@@ -105,11 +105,11 @@ async def test_cv_with_en_dash_expands_after_identity_match(mocker):
 async def test_cv_filename_matches_unique_name_across_accent_variants(mocker):
     from lib.people.model import Person
 
-    person = Person(full_name="Stefan Klàuser")
-    filename = "applications/CV_STEFAN_KLAUSER.pdf"
-    cv = _chunk(filename, "Stefan Kláuser\n\nExperience organising events.")
-    unrelated_mention = _chunk("meeting notes.pdf", "Stefan Klauser participated.")
-    generic_file = _chunk("Stefan Klauser meeting notes.pdf", "Unattributed notes.")
+    person = Person(full_name="Stefan Mùster")
+    filename = "applications/CV_STEFAN_MUSTER.pdf"
+    cv = _chunk(filename, "Stefan Múster\n\nExperience organising events.")
+    unrelated_mention = _chunk("meeting notes.pdf", "Stefan Muster participated.")
+    generic_file = _chunk("Stefan Muster meeting notes.pdf", "Unattributed notes.")
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[person])
     mocker.patch("lib.people.dossier.sync_datasets")
     mocker.patch(
@@ -134,9 +134,9 @@ async def test_cv_filename_accent_fallback_requires_a_unique_roster_name(mocker)
     from lib.people.dossier import get_filtered_chunks
     from lib.people.model import Person
 
-    first = Person(full_name="Stefan Klàuser", linkedin_id="stefan-one")
-    second = Person(full_name="Stefan Kláuser", linkedin_id="stefan-two")
-    cv = _chunk("CV_STEFAN_KLAUSER.pdf", "Experience organising events.")
+    first = Person(full_name="Stefan Mùster", linkedin_id="stefan-one")
+    second = Person(full_name="Stefan Múster", linkedin_id="stefan-two")
+    cv = _chunk("CV_STEFAN_MUSTER.pdf", "Experience organising events.")
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[first, second])
     mocker.patch("lib.people.dossier.sync_datasets")
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=[cv])
@@ -149,12 +149,12 @@ async def test_cv_filename_accent_fallback_requires_a_unique_roster_name(mocker)
 async def test_pdf_and_markdown_resumes_expand_from_their_parsed_paths(mocker):
     chunks = [
         _chunk(
-            "resumes/Peter-Herger-2025-CV.pdf",
-            "Peter Herger is mentioned in his CV.",
+            "resumes/Peter-Muster-2025-CV.pdf",
+            "Peter Muster is mentioned in his CV.",
         ),
         _chunk(
-            "resumes/Peter Herger-resume.md",
-            "Peter Herger is mentioned in his resume.",
+            "resumes/Peter Muster-resume.md",
+            "Peter Muster is mentioned in his resume.",
         ),
     ]
     mocker.patch(
@@ -165,11 +165,11 @@ async def test_pdf_and_markdown_resumes_expand_from_their_parsed_paths(mocker):
     parsed_documents = {
         (
             "docling_data/datasets2md/aisot/"
-            "resumes/Peter-Herger-2025-CV.pdf.md"
+            "resumes/Peter-Muster-2025-CV.pdf.md"
         ): "Complete PDF resume.",
         (
             "docling_data/datasets2md/aisot/"
-            "resumes/Peter Herger-resume.md"
+            "resumes/Peter Muster-resume.md"
         ): "Complete Markdown resume.",
     }
     storage.exists.side_effect = parsed_documents.__contains__
@@ -177,13 +177,13 @@ async def test_pdf_and_markdown_resumes_expand_from_their_parsed_paths(mocker):
 
     dossier, mentions = await build_person_dossier(
         "aisot",
-        "Peter Herger",
-        "Who is Peter Herger?",
+        "Peter Muster",
+        "Who is Peter Muster?",
     )
 
     assert [document.document_name for document in dossier] == [
-        "resumes/Peter Herger-resume.md",
-        "resumes/Peter-Herger-2025-CV.pdf",
+        "resumes/Peter Muster-resume.md",
+        "resumes/Peter-Muster-2025-CV.pdf",
     ]
     assert [document.text for document in dossier] == [
         "Complete Markdown resume.",
@@ -203,8 +203,8 @@ async def test_generic_document_remains_a_chunk(mocker):
 
     dossier, mentions = await build_person_dossier(
         "aisot",
-        "Stefan Klauser",
-        "Who is Stefan Klauser?",
+        "Stefan Muster",
+        "Who is Stefan Muster?",
     )
 
     assert dossier == []
@@ -214,7 +214,7 @@ async def test_generic_document_remains_a_chunk(mocker):
 
 @pytest.mark.asyncio
 async def test_oversized_personal_document_remains_a_chunk(mocker):
-    chunk = _chunk("Stefan Klauser CV.pdf")
+    chunk = _chunk("Stefan Muster CV.pdf")
     mocker.patch(
         "lib.people.dossier.get_filtered_chunks",
         return_value=[chunk],
@@ -225,8 +225,8 @@ async def test_oversized_personal_document_remains_a_chunk(mocker):
 
     dossier, mentions = await build_person_dossier(
         "aisot",
-        "Stefan Klauser",
-        "Who is Stefan Klauser?",
+        "Stefan Muster",
+        "Who is Stefan Muster?",
     )
 
     assert dossier == []
@@ -235,49 +235,49 @@ async def test_oversized_personal_document_remains_a_chunk(mocker):
 
 def test_unique_ordered_combinations_and_short_exact_names():
     from lib.people.dossier import _unique_name_phrases
-    names = ("Valentina Carla Mercedes Gasser", "Maarten Lucas Steven du Croo de Jongh", "Li Bo")
+    names = ("Valentina Carla Mercedes Muster", "Maarten Lucas Steven du Bois de Monte", "Li Bo")
     variants = _unique_name_phrases(names, 8)
-    assert "valentina gasser" in variants[0]
-    assert "lucas du croo de jongh" in variants[1]
+    assert "valentina muster" in variants[0]
+    assert "lucas du bois de monte" in variants[1]
     assert "du de" not in variants[1]
     assert "li bo" in variants[2]
-    assert "gasser valentina" not in variants[0]
+    assert "muster valentina" not in variants[0]
 
 
 def test_all_shared_combinations_are_ambiguous_even_short_exact_names():
     from lib.people.dossier import _unique_name_phrases
-    variants = _unique_name_phrases(("Valentina Carla Gasser", "Valentina Maria Gasser"), 8)
-    assert all("valentina gasser" not in names for names in variants)
-    assert "valentina carla gasser" in variants[0]
+    variants = _unique_name_phrases(("Valentina Carla Muster", "Valentina Maria Muster"), 8)
+    assert all("valentina muster" not in names for names in variants)
+    assert "valentina carla muster" in variants[0]
     assert not _unique_name_phrases(("Li Bo", "Li Ming Bo"), 8)[0]
-    assert not any(_unique_name_phrases(("Stefan Klauser", "Stefan Klauser"), 8))
+    assert not any(_unique_name_phrases(("Stefan Muster", "Stefan Muster"), 8))
 
 
 def test_full_word_normalization():
     from lib.people.dossier import _phrase_pattern, _matches_phrase
-    pattern = _phrase_pattern(frozenset({"valentina gasser"}))
-    assert _matches_phrase(pattern, "CV_VALENTINA-GASSER.pdf")
-    assert _matches_phrase(pattern, "Valentina\nGasser")
-    assert not _matches_phrase(pattern, "Valentina Gassert")
-    assert not _matches_phrase(pattern, "Valentina Gasser2")
-    assert not _matches_phrase(pattern, "NotValentina Gasser")
-    assert not _matches_phrase(pattern, "Valentina is friends with Gasser")
+    pattern = _phrase_pattern(frozenset({"valentina muster"}))
+    assert _matches_phrase(pattern, "CV_VALENTINA-MUSTER.pdf")
+    assert _matches_phrase(pattern, "Valentina\nMuster")
+    assert not _matches_phrase(pattern, "Valentina Mustert")
+    assert not _matches_phrase(pattern, "Valentina Muster2")
+    assert not _matches_phrase(pattern, "NotValentina Muster")
+    assert not _matches_phrase(pattern, "Valentina is friends with Muster")
 
 
 @pytest.mark.asyncio
 async def test_scan_recovers_short_names_filenames_and_contacts_without_semantic_search(mocker):
     from lib.people.dossier import get_filtered_chunks
     from lib.people.model import Person
-    target = Person(full_name="Valentina Carla Mercedes Gasser", email_addresses=["v@example.com"],
-                    linkedin_id="valentina-gasser")
+    target = Person(full_name="Valentina Carla Mercedes Muster", email_addresses=["v@example.com"],
+                    linkedin_id="valentina-muster")
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[target])
     sync = mocker.patch("lib.people.dossier.sync_datasets")
     chunks = [
-        _chunk("CV_Valentina_Gasser.pdf", "Work history without a name"),
-        _chunk("letter.pdf", "Valentina Gasser wrote this."),
+        _chunk("CV_Valentina_Muster.pdf", "Work history without a name"),
+        _chunk("letter.pdf", "Valentina Muster wrote this."),
         _chunk("email.pdf", "Contact v@example.com"),
-        _chunk("link.pdf", "https://www.linkedin.com/in/valentina-gasser/"),
-        _chunk("other.pdf", "Valentina Gassert wrote this."),
+        _chunk("link.pdf", "https://www.linkedin.com/in/valentina-muster/"),
+        _chunk("other.pdf", "Valentina Mustert wrote this."),
     ]
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=iter(chunks))
     result = await get_filtered_chunks("aisot", target.full_name, "unused", person=target)
@@ -289,13 +289,13 @@ async def test_scan_recovers_short_names_filenames_and_contacts_without_semantic
 async def test_ambiguous_names_need_contact_evidence(mocker):
     from lib.people.dossier import get_filtered_chunks
     from lib.people.model import Person
-    one = Person(full_name="Valentina Carla Gasser", email_addresses=["one@example.com"])
-    two = Person(full_name="Valentina Maria Gasser", email_addresses=["two@example.com"])
+    one = Person(full_name="Valentina Carla Muster", email_addresses=["one@example.com"])
+    two = Person(full_name="Valentina Maria Muster", email_addresses=["two@example.com"])
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[one, two])
     mocker.patch("lib.people.dossier.sync_datasets")
-    chunks = [_chunk("a.pdf", "Valentina Gasser"),
-              _chunk("b.pdf", "Valentina Gasser one@example.com"),
-              _chunk("c.pdf", "Valentina Gasser two@example.com")]
+    chunks = [_chunk("a.pdf", "Valentina Muster"),
+              _chunk("b.pdf", "Valentina Muster one@example.com"),
+              _chunk("c.pdf", "Valentina Muster two@example.com")]
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=iter(chunks))
     assert await get_filtered_chunks("aisot", one.full_name, "", person=one) == [chunks[1]]
 
@@ -303,11 +303,11 @@ async def test_ambiguous_names_need_contact_evidence(mocker):
 @pytest.mark.asyncio
 async def test_short_name_document_expands_and_deduplicates(mocker):
     from lib.people.model import Person
-    person = Person(full_name="Valentina Carla Mercedes Gasser")
+    person = Person(full_name="Valentina Carla Mercedes Muster")
     mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[person])
     mocker.patch("lib.people.dossier.sync_datasets")
-    cv = _chunk("CV_Valentina_Gasser.pdf", "Professional history")
-    passage = _chunk("meeting.pdf", "Valentina Gasser participated.")
+    cv = _chunk("CV_Valentina_Muster.pdf", "Professional history")
+    passage = _chunk("meeting.pdf", "Valentina Muster participated.")
     second = passage.model_copy(update={"chunk_id": "meeting-2", "page_number": 2})
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=iter([cv, cv, passage, passage, second]))
     storage = mocker.patch("lib.people.dossier.get_storage").return_value
@@ -325,12 +325,12 @@ async def test_missing_roster_and_sync_failure_are_not_empty_evidence(mocker):
     from lib.people.dossier import get_filtered_chunks
     read = mocker.patch("lib.people.dossier.persons_in_dataset", side_effect=FileNotFoundError("roster"))
     with pytest.raises(FileNotFoundError):
-        await get_filtered_chunks("aisot", "Stefan Klauser", "")
+        await get_filtered_chunks("aisot", "Stefan Muster", "")
     read.side_effect = None
     read.return_value = []
     mocker.patch("lib.people.dossier.sync_datasets", side_effect=RuntimeError("ingestion"))
     with pytest.raises(RuntimeError, match="ingestion"):
-        await get_filtered_chunks("aisot", "Stefan Klauser", "")
+        await get_filtered_chunks("aisot", "Stefan Muster", "")
 
 
 def test_enriched_person_keeps_roster_identity(mocker):
@@ -412,13 +412,13 @@ def test_person_outside_the_roster_without_linkedin_still_matches_on_parts_of_th
 @pytest.mark.asyncio
 async def test_large_named_document_keeps_nameless_pages_once(mocker):
     mocker.patch("lib.people.dossier.sync_datasets")
-    a = _chunk("Stefan Klauser CV.pdf", "Relevant experience")
+    a = _chunk("Stefan Muster CV.pdf", "Relevant experience")
     b = a.model_copy(update={"chunk_id": "second", "page_number": 2, "text": "More experience"})
     mocker.patch("lib.people.dossier.iter_parsed_chunks", return_value=iter([a, b, a]))
     storage = mocker.patch("lib.people.dossier.get_storage").return_value
     storage.exists.return_value = True
     storage.read_text.return_value = "x" * (MAX_FULL_DOCUMENT_CHARACTERS + 1)
-    dossier, mentions = await build_person_dossier("aisot", "Stefan Klauser", "")
+    dossier, mentions = await build_person_dossier("aisot", "Stefan Muster", "")
     assert not dossier
     assert {c.chunk_id for c in mentions} == {a.chunk_id, b.chunk_id}
     assert len(mentions) == 2
@@ -427,8 +427,8 @@ async def test_large_named_document_keeps_nameless_pages_once(mocker):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("filename,identifier", [
-    ("track-record/eloïse-casartelli.md", "eloïse-casartelli"),
-    ("data-room/ELOÏSE-CASARTELLI.pdf", "eloïse-casartelli"),
+    ("track-record/eloïse-exemple.md", "eloïse-exemple"),
+    ("data-room/ELOÏSE-EXEMPLE.pdf", "eloïse-exemple"),
     ("documents/account-123.docx", "account-123"),
 ])
 async def test_exact_identifier_filename_expands_full_document_once_without_name_in_text(mocker, filename, identifier):

@@ -248,7 +248,7 @@ def test_find_all_selects_one_version_for_each_logical_insight(
     )
     storage.write_text(
         "storage/startups/avientus/insights/person_profile/"
-        "urs-gubser-qwen3-8b.md",
+        "uli-muster-qwen3-8b.md",
         "generated urs",
     )
     storage.write_text(
@@ -266,7 +266,7 @@ def test_find_all_selects_one_version_for_each_logical_insight(
     assert [insight.identifier for insight in insights] == [
         "ada-lovelace",
         "jasmine-kent",
-        "urs-gubser",
+        "uli-muster",
     ]
     assert [insight.model for insight in insights] == [
         "claude-3-7",

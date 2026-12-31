@@ -7,13 +7,13 @@ from lib.people.linkedin.identity import extract_linkedin_id, profile_full_name,
 
 
 @pytest.mark.parametrize("value", [
-    " ELOÏSE-CASARTELLI ",
-    "eloi\u0308se-casartelli",
-    "https://www.linkedin.com/in/eloïse-casartelli/?tracking=1",
-    "https://www.linkedin.com/in/elo%C3%AFse-casartelli/#about",
+    " ELOÏSE-EXEMPLE ",
+    "eloi\u0308se-exemple",
+    "https://www.linkedin.com/in/eloïse-exemple/?tracking=1",
+    "https://www.linkedin.com/in/elo%C3%AFse-exemple/#about",
 ])
 def test_linkedin_ids_preserve_unicode_independently_of_input_form(value):
-    assert extract_linkedin_id(value) == "eloïse-casartelli"
+    assert extract_linkedin_id(value) == "eloïse-exemple"
 
 
 def test_payload_identifier_wins_over_requested_url_without_transliteration():
@@ -46,12 +46,12 @@ def test_linkedin_extraction_does_not_turn_non_identifiers_into_handles(value):
 
 def test_explicit_linkedin_id_never_fuzzy_matches_different_cached_id():
     requested = Person(
-        full_name="Patrick Schuler",
-        linkedin_id="patrick-schuler-requested",
+        full_name="Patrick Tester",
+        linkedin_id="patrick-tester-requested",
     )
     cached = [
         Person(
-            full_name="Patrick Schuler",
+            full_name="Patrick Tester",
             linkedin_id="different-patrick",
             linkedin_profile={"headline": "Wrong person"},
         )
@@ -62,16 +62,16 @@ def test_explicit_linkedin_id_never_fuzzy_matches_different_cached_id():
 
 def test_email_match_precedes_fuzzy_name_matching():
     requested = Person(
-        full_name="P. Schuler",
+        full_name="P. Tester",
         email_addresses=["patrick@example.com"],
     )
     expected = Person(
-        full_name="Patrick Schuler",
-        linkedin_id="schulerp",
+        full_name="Patrick Tester",
+        linkedin_id="testerp",
         email_addresses=["patrick@example.com"],
     )
     other = Person(
-        full_name="P. Schuler",
+        full_name="P. Tester",
         linkedin_id="other",
     )
 

@@ -120,9 +120,9 @@ def test_mandatory_context_overflow(reconciliation, monkeypatch):
 
 
 @pytest.mark.parametrize("name,email,noisy", [
-    ("Christoph Messmer", "c.messmer@ai-on.ai", "Christoph Messmer"),
-    ("Gianina Viglino-Caviezel", "g.viglino@ai-on.ai", "Gianina Viglino-CaviezelCo-Founder"),
-    ("Karim Itani", "k.itani@ai-on.ai", "Karim Itani Co-Founder"),
+    ("Christoph Muster", "c.muster@example.com", "Christoph Muster"),
+    ("Gianina Muster-Beispiel", "g.muster@example.com", "Gianina Muster-BeispielCo-Founder"),
+    ("Karim Sample", "k.sample@example.com", "Karim Sample Co-Founder"),
 ])
 def test_complementary_fragments_enrich_one_clean_person(reconciliation, name, email, noisy):
     name_chunk = build_chunk(name, "team.md", 1, 0)
@@ -187,18 +187,18 @@ def test_exact_id_also_collects_idless_fragments(reconciliation):
 
 @pytest.mark.asyncio
 async def test_returned_people_are_the_only_roster_members(reconciliation):
-    chunk = build_chunk("Christoph Messmer: c.messmer@ai-on.ai", "team.md", 1, 0)
-    candidates = [Person(full_name="Christoph Messmer", mentions=[chunk]),
-                  Person(email_addresses=["c.messmer@ai-on.ai"]), Person(full_name="Unselected Person")]
+    chunk = build_chunk("Christoph Muster: c.muster@example.com", "team.md", 1, 0)
+    candidates = [Person(full_name="Christoph Muster", mentions=[chunk]),
+                  Person(email_addresses=["c.muster@example.com"]), Person(full_name="Unselected Person")]
     response = {"persons": [
-        {"full_name": "Christoph Messmer", "linkedin_id": "", "email_addresses": ["c.messmer@ai-on.ai"]},
+        {"full_name": "Christoph Muster", "linkedin_id": "", "email_addresses": ["c.muster@example.com"]},
     ]}
     reconciliation.generate_json.return_value = response
     result = await reconciliation.reconcile_people(candidates, [], startup_context="Aion", company_names=["aion"],
         config=load_repository_config("persons_in_dataset", "discovery"))
     assert len(result) == 1
-    assert result[0].full_name == "Christoph Messmer"
-    assert result[0].email_addresses == ["c.messmer@ai-on.ai"]
+    assert result[0].full_name == "Christoph Muster"
+    assert result[0].email_addresses == ["c.muster@example.com"]
     assert result[0].mentions == [chunk]
 
 

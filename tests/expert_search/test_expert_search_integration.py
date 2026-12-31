@@ -7,10 +7,11 @@ from lib.datasets.search import dataset_search
 from skills.expert_search.expert_search import expert_search
 from lib.slugify import slugify
 
-# Test data mappings: startup -> target expert
+# Pairs of a local startup dataset and the expert its profile must find:
+# SICTIC_LIVE_EXPERT_CASES="startup=first last;other_startup=first last"
 TEST_CASES = [
-    ("avientus", "jasmine kent"),
-    ("proud_technology", "markus dilger")
+    tuple(part.strip() for part in case.split("=", 1))
+    for case in os.getenv("SICTIC_LIVE_EXPERT_CASES", "").split(";") if "=" in case
 ]
 
 def check_dataset_exists(startup):

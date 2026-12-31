@@ -17,20 +17,20 @@ from lib.storage import get_storage
 
 
 APPLICATION = {
-    "id": 491739,
+    "id": 100001,
     "createDate": "2026-05-01T09:00:00Z",
-    "name": "Avientus",
-    "code": "JHXM-QZHJ-8684",
+    "name": "Example Drones",
+    "code": "TEST-CODE-0001",
     "step": "Jury",
     "tags": ["SUD2026", "AFR"],
     "contact": {
         "firstName": "Johannes",
-        "lastName": "Aicher",
-        "email": "johannes@avientus.ch",
+        "lastName": "Beispiel",
+        "email": "johannes@example-drones.example",
     },
     "answers": {
-        "oneliner": "The ETH Spin Off Avientus develops drone logistics technology.",
-        "pitch_deck": "https://files.dealum.com/2026-05/token/Avientus_Deck.pdf",
+        "oneliner": "Example Drones develops drone logistics technology.",
+        "pitch_deck": "https://files.dealum.com/2026-05/token/Example_Drones_Deck.pdf",
         "sictic_financials": "https://files.dealum.com/2026-05/token/financialplan.xlsx",
     },
 }
@@ -107,12 +107,12 @@ def test_dealum_markdown_paths_manifest_and_repeat_import(mock_env):
     }
     adapter = FakeDealumAdapter(application)
     storage = get_storage()
-    root = "storage/startups/avientus/datasets/dealum/2026-05-01"
+    root = "storage/startups/example-drones/datasets/dealum/2026-05-01"
     storage.write_text(f"{root}/manifest.json", json.dumps({"dealum_id": APPLICATION["id"]}))
     storage.write_text(f"{root}/application.md", "legacy application")
     storage.write_text(f"{root}/documents/notes.md", "legacy attachment")
 
-    first = import_startup_from_dealum("Avientus", adapter=adapter)
+    first = import_startup_from_dealum("Example Drones", adapter=adapter)
 
     assert first.application_path == f"{root}/application.md.txt"
     assert not storage.exists(f"{root}/application.md")
@@ -129,7 +129,7 @@ def test_dealum_markdown_paths_manifest_and_repeat_import(mock_env):
     for path in (first.application_path, attachment["path"]):
         storage.set_mtime(path, 1_000_000_000)
 
-    second = import_startup_from_dealum("Avientus", adapter=adapter)
+    second = import_startup_from_dealum("Example Drones", adapter=adapter)
 
     assert not second.changed
     assert [
@@ -144,36 +144,36 @@ def test_dealum_markdown_paths_manifest_and_repeat_import(mock_env):
 def test_dealum_import_creates_dataset_and_manifest(mock_env):
     adapter = FakeDealumAdapter()
 
-    result = import_startup_from_dealum("Avientus", adapter=adapter)
+    result = import_startup_from_dealum("Example Drones", adapter=adapter)
 
     storage = get_storage()
     assert result.imported is True
     assert result.changed is True
-    assert result.dataset_slug == "avientus"
-    assert result.dealum_name == "Avientus"
-    assert result.dealum_id == 491739
+    assert result.dataset_slug == "example-drones"
+    assert result.dealum_name == "Example Drones"
+    assert result.dealum_id == 100001
     assert result.dealum_url == (
-        "https://app.dealum.com/#/dealroom/19180?application=491739"
+        "https://app.dealum.com/#/dealroom/19180?application=100001"
     )
-    assert result.application_code == "JHXM-QZHJ-8684"
+    assert result.application_code == "TEST-CODE-0001"
     assert result.match_method == "normalized_name"
     assert result.downloaded_files == 2
-    assert storage.exists("storage/startups/avientus/datasets/dealum/2026-05-01/application.md.txt")
-    assert storage.exists("storage/startups/avientus/datasets/dealum/2026-05-01/documents/Avientus_Deck.pdf")
-    assert storage.exists("storage/startups/avientus/datasets/__active_dataset__.md")
+    assert storage.exists("storage/startups/example-drones/datasets/dealum/2026-05-01/application.md.txt")
+    assert storage.exists("storage/startups/example-drones/datasets/dealum/2026-05-01/documents/Example_Drones_Deck.pdf")
+    assert storage.exists("storage/startups/example-drones/datasets/__active_dataset__.md")
 
-    manifest = json.loads(storage.read_text("storage/startups/avientus/datasets/dealum/2026-05-01/manifest.json"))
-    assert manifest["dealum_id"] == 491739
+    manifest = json.loads(storage.read_text("storage/startups/example-drones/datasets/dealum/2026-05-01/manifest.json"))
+    assert manifest["dealum_id"] == 100001
     assert manifest["dealum_url"] == (
-        "https://app.dealum.com/#/dealroom/19180?application=491739"
+        "https://app.dealum.com/#/dealroom/19180?application=100001"
     )
     assert manifest["step"] == "Jury"
     assert len(manifest["files"]) == 2
     application_md = storage.read_text(
-        "storage/startups/avientus/datasets/dealum/2026-05-01/application.md.txt"
+        "storage/startups/example-drones/datasets/dealum/2026-05-01/application.md.txt"
     )
     assert (
-        "- Dealum URL: https://app.dealum.com/#/dealroom/19180?application=491739"
+        "- Dealum URL: https://app.dealum.com/#/dealroom/19180?application=100001"
         in application_md
     )
 
@@ -184,28 +184,28 @@ def test_dealum_import_unchanged_replaces_snapshot_and_preserves_manual_files(
 ):
     adapter = FakeDealumAdapter()
     storage = get_storage()
-    storage.write_text("storage/startups/avientus/datasets/manual-note.md", "manual")
+    storage.write_text("storage/startups/example-drones/datasets/manual-note.md", "manual")
     mock_time = mocker.patch(
         "lib.startups.dealum.importing._successful_pull_time",
         side_effect=[100, 200],
     )
 
-    first = import_startup_from_dealum("Avientus", adapter=adapter)
+    first = import_startup_from_dealum("Example Drones", adapter=adapter)
     first_manifest = json.loads(storage.read_text(first.manifest_path))
     first_sources = [
         (source.filename, source.sha256)
         for source in snapshot_source_files(
             storage,
-            dataset_location_for_domain("avientus", "startups").raw_rel,
+            dataset_location_for_domain("example-drones", "startups").raw_rel,
         )
     ]
-    second = import_startup_from_dealum("Avientus", adapter=adapter)
+    second = import_startup_from_dealum("Example Drones", adapter=adapter)
     second_manifest = json.loads(storage.read_text(second.manifest_path))
     second_sources = [
         (source.filename, source.sha256)
         for source in snapshot_source_files(
             storage,
-            dataset_location_for_domain("avientus", "startups").raw_rel,
+            dataset_location_for_domain("example-drones", "startups").raw_rel,
         )
     ]
 
@@ -217,13 +217,13 @@ def test_dealum_import_unchanged_replaces_snapshot_and_preserves_manual_files(
     assert second_manifest[LAST_SUCCESSFUL_PULL_AT] == 200
     assert first_manifest["snapshot_hash"] == second_manifest["snapshot_hash"]
     assert first_sources == second_sources
-    assert storage.exists("storage/startups/avientus/datasets/manual-note.md")
+    assert storage.exists("storage/startups/example-drones/datasets/manual-note.md")
     assert mock_time.call_count == 2
 
 
 def test_dealum_import_removes_files_deleted_from_dealum(mock_env):
     adapter = FakeDealumAdapter()
-    import_startup_from_dealum("Avientus", adapter=adapter)
+    import_startup_from_dealum("Example Drones", adapter=adapter)
 
     changed_application = dict(APPLICATION)
     changed_application["answers"] = {
@@ -231,21 +231,21 @@ def test_dealum_import_removes_files_deleted_from_dealum(mock_env):
         "pitch_deck": APPLICATION["answers"]["pitch_deck"],
     }
     result = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(changed_application),
     )
 
     manifest = json.loads(
         get_storage().read_text(
-            "storage/startups/avientus/datasets/dealum/2026-05-01/manifest.json"
+            "storage/startups/example-drones/datasets/dealum/2026-05-01/manifest.json"
         )
     )
     assert result.changed is True
     assert result.stale_files == 1
     assert len(manifest["files"]) == 1
-    assert manifest["files"][0]["filename"] == "Avientus_Deck.pdf"
+    assert manifest["files"][0]["filename"] == "Example_Drones_Deck.pdf"
     assert not get_storage().exists(
-        "storage/startups/avientus/datasets/dealum/2026-05-01/documents/"
+        "storage/startups/example-drones/datasets/dealum/2026-05-01/documents/"
         "financialplan.xlsx"
     )
 
@@ -260,7 +260,7 @@ def test_dealum_import_failure_preserves_previous_snapshot_and_timestamp(
         return_value=100,
     )
     first = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(),
     )
     previous_manifest = storage.read_text(first.manifest_path)
@@ -281,14 +281,14 @@ def test_dealum_import_failure_preserves_previous_snapshot_and_timestamp(
     }
     with pytest.raises(RuntimeError, match="attachment download failed"):
         import_startup_from_dealum(
-            "Avientus",
+            "Example Drones",
             adapter=FailingAdapter(changed_application),
         )
 
     assert storage.read_text(first.manifest_path) == previous_manifest
     assert storage.read_text(first.application_path) == previous_application
     assert storage.exists(
-        "storage/startups/avientus/datasets/dealum/2026-05-01/documents/"
+        "storage/startups/example-drones/datasets/dealum/2026-05-01/documents/"
         "financialplan.xlsx"
     )
 
@@ -297,7 +297,7 @@ def test_dealum_stage_and_operational_dates_do_not_change_snapshot(
     mock_env,
 ):
     first = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(),
     )
     changed_application = {
@@ -308,7 +308,7 @@ def test_dealum_stage_and_operational_dates_do_not_change_snapshot(
     }
 
     second = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(changed_application),
     )
 
@@ -321,16 +321,16 @@ def test_dealum_stage_and_operational_dates_do_not_change_snapshot(
 
 
 def test_unchanged_dealum_sources_are_not_replaced(mock_env, mocker):
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     storage = get_storage()
-    source = "storage/startups/avientus/datasets/dealum/2026-05-01/documents/financialplan.xlsx"
+    source = "storage/startups/example-drones/datasets/dealum/2026-05-01/documents/financialplan.xlsx"
     storage.set_mtime(first.application_path, 1_000_000_000)
     storage.set_mtime(source, 1_000_000_001)
     from pathlib import Path
     before = Path(storage.local_path(source)).stat().st_ino
     before_ctime = Path(storage.local_path(source)).stat().st_ctime_ns
     swap = mocker.patch("lib.startups.dealum.importing._replace_directory_snapshot")
-    import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     assert storage.mtime(first.application_path) == 1_000_000_000
     assert storage.mtime(source) == 1_000_000_001
     assert Path(storage.local_path(source)).stat().st_ino == before
@@ -340,14 +340,14 @@ def test_unchanged_dealum_sources_are_not_replaced(mock_env, mocker):
 
 def test_partial_dealum_update_reuses_unchanged_attachments(mock_env):
     from pathlib import Path
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     storage = get_storage()
-    source = "storage/startups/avientus/datasets/dealum/2026-05-01/documents/financialplan.xlsx"
+    source = "storage/startups/example-drones/datasets/dealum/2026-05-01/documents/financialplan.xlsx"
     storage.set_mtime(source, 1_000_000_001)
     before_inode = Path(storage.local_path(source)).stat().st_ino
     old_application = storage.read_text(first.application_path)
     changed = {**APPLICATION, "answers": {**APPLICATION["answers"], "description": "New substantive business evidence"}}
-    result = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(changed))
+    result = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(changed))
     assert result.changed
     assert storage.read_text(result.application_path) != old_application
     assert storage.mtime(source) == 1_000_000_001
@@ -358,10 +358,10 @@ def test_bulk_session_reuses_import_without_changing_direct_import_behavior(mock
     from lib.startups.dealum.session import dealum_session
     adapter = FakeDealumAdapter()
     with dealum_session():
-        first = import_startup_from_dealum("Avientus", adapter=adapter, activate=False)
-        second = import_startup_from_dealum("Avientus", adapter=adapter, activate=False)
+        first = import_startup_from_dealum("Example Drones", adapter=adapter, activate=False)
+        second = import_startup_from_dealum("Example Drones", adapter=adapter, activate=False)
         assert first is second
-    third = import_startup_from_dealum("Avientus", adapter=adapter, activate=False)
+    third = import_startup_from_dealum("Example Drones", adapter=adapter, activate=False)
     assert third is not first
 
 
@@ -369,7 +369,7 @@ def test_dealum_rotated_attachment_url_does_not_change_snapshot(
     mock_env,
 ):
     import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(),
     )
     changed_application = {
@@ -378,13 +378,13 @@ def test_dealum_rotated_attachment_url_does_not_change_snapshot(
             **APPLICATION["answers"],
             "pitch_deck": (
                 "https://files.dealum.com/rotated-token/"
-                "Avientus_Deck.pdf"
+                "Example_Drones_Deck.pdf"
             ),
         },
     }
 
     second = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(changed_application),
     )
 
@@ -392,7 +392,7 @@ def test_dealum_rotated_attachment_url_does_not_change_snapshot(
     application_md = get_storage().read_text(second.application_path)
     assert "rotated-token" not in application_md
     assert (
-        "dealum-attachment:pitch_deck:Avientus_Deck.pdf"
+        "dealum-attachment:pitch_deck:Example_Drones_Deck.pdf"
         in application_md
     )
 
@@ -445,7 +445,7 @@ async def test_ensure_startup_dataset_skips_dealum_within_freshness_window(
     storage = get_storage()
     monkeypatch.delenv("DEALUM_SYNC_TTL_SECONDS", raising=False)
     manifest_path = (
-        f"{dataset_location_for_domain('avientus', 'startups').raw_rel}"
+        f"{dataset_location_for_domain('example-drones', 'startups').raw_rel}"
         "/dealum/manifest.json"
     )
     storage.write_text(
@@ -462,7 +462,7 @@ async def test_ensure_startup_dataset_skips_dealum_within_freshness_window(
     )
 
     status = await ensure_startup_dataset(
-        "Avientus",
+        "Example Drones",
         sync_after_import=False,
     )
 
@@ -488,23 +488,23 @@ async def test_ensure_startup_dataset_dealum_preflight_preserves_archive_state(
     mocker,
 ):
     storage = get_storage()
-    location = dataset_location_for_domain("avientus", "startups")
+    location = dataset_location_for_domain("example-drones", "startups")
     storage.mkdir(location.raw_rel)
-    archive_dataset("avientus")
+    archive_dataset("example-drones")
     mocker.patch(
         "lib.startups.sources.DealumAdapter",
         return_value=FakeDealumAdapter(),
     )
 
     status = await ensure_startup_dataset(
-        "Avientus",
+        "Example Drones",
         refresh_dealum=True,
         sync_after_import=False,
     )
 
     assert status.dealum_imported is True
     assert not storage.exists(location.active_marker_rel)
-    assert storage.exists(dataset_archived_marker_path("avientus"))
+    assert storage.exists(dataset_archived_marker_path("example-drones"))
 
 
 def test_reconcile_dealum_startup_matches_normalized_name(mock_env, caplog):
@@ -643,21 +643,21 @@ def test_dealum_import_manifest_records_selected_application_date(mock_env):
         {
             **APPLICATION,
             "id": 1,
-            "name": "Avientus",
+            "name": "Example Drones",
             "code": "OLD",
             "createDate": "2026-01-15T09:00:00Z",
         },
         {
             **APPLICATION,
             "id": 2,
-            "name": "Avientus",
+            "name": "Example Drones",
             "code": "NEW",
             "createDate": "2026-04-20T09:00:00Z",
         },
     ]
 
     result = import_startup_from_dealum(
-        "Avientus",
+        "Example Drones",
         adapter=FakeDealumAdapter(applications=applications),
     )
 
@@ -692,31 +692,31 @@ def test_import_all_applications_and_update_only_one(mock_env):
 
     applications = dated_applications()
     adapter = FakeDealumAdapter(applications=applications)
-    result = import_startup_from_dealum("Avientus", adapter=adapter)
+    result = import_startup_from_dealum("Example Drones", adapter=adapter)
     storage = get_storage()
-    root = "storage/startups/avientus/datasets/dealum"
+    root = "storage/startups/example-drones/datasets/dealum"
     old_path = f"{root}/2025-01-06/application.md.txt"
     assert result.applications_imported == 2
     assert result.downloaded_files == 4
     assert result.dealum_id == 2
     assert result.step == "Jury"
     assert result.application_path == f"{root}/2026-06-30/application.md.txt"
-    assert read_manifest("avientus")["dealum_id"] == 2
-    assert dealum_url_for_startup("avientus").endswith("application=2")
+    assert read_manifest("example-drones")["dealum_id"] == 2
+    assert dealum_url_for_startup("example-drones").endswith("application=2")
     contact = _dealum_contact(result.application_path)
-    assert contact.full_name == "Johannes Aicher"
-    assert contact.email_addresses == ["johannes@avientus.ch"]
+    assert contact.full_name == "Johannes Beispiel"
+    assert contact.email_addresses == ["johannes@example-drones.example"]
     storage.set_mtime(old_path, 1_000_000_000)
     old_text = storage.read_text(old_path)
     applications[1] = {**applications[1], "answers": {"oneliner": "New company evidence"}}
-    updated = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications))
+    updated = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications))
     assert updated.changed
     assert updated.stale_files == 2
     assert storage.read_text(old_path) == old_text
     assert storage.mtime(old_path) == 1_000_000_000
     assert storage.exists(f"{root}/2025-01-06/documents/financialplan.xlsx")
     assert not storage.exists(f"{root}/2026-06-30/documents/financialplan.xlsx")
-    unchanged = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications))
+    unchanged = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications))
     assert not unchanged.changed
     sources = snapshot_source_files(storage, root)
     assert len([source for source in sources if source.filename.endswith("application.md.txt")]) == 2
@@ -732,24 +732,24 @@ def test_code_import_keeps_latest_url_and_does_not_satisfy_full_import(mock_env)
         old = import_startup_from_dealum("OLD", adapter=adapter)
         assert old.applications_imported == 1
         assert old.dealum_id == 1
-        assert _dealum_sync_due("avientus")
-        result = import_startup_from_dealum("Avientus", adapter=adapter)
+        assert _dealum_sync_due("example-drones")
+        result = import_startup_from_dealum("Example Drones", adapter=adapter)
         assert result.applications_imported == 2
         assert result.dealum_id == 2
         assert adapter.downloads == 4  # old application reused
-        assert not _dealum_sync_due("avientus")
-        assert import_startup_from_dealum("Avientus", adapter=adapter) is result
+        assert not _dealum_sync_due("example-drones")
+        assert import_startup_from_dealum("Example Drones", adapter=adapter) is result
     import_startup_from_dealum("OLD", adapter=adapter)
-    assert dealum_url_for_startup("avientus").endswith("application=2")
-    assert _dealum_sync_due("avientus")
+    assert dealum_url_for_startup("example-drones").endswith("application=2")
+    assert _dealum_sync_due("example-drones")
 
 
 def test_missing_historical_application_in_response_is_retained(mock_env):
     applications = dated_applications()
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications))
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications))
     old_path = first.application_path.replace("2026-06-30", "2025-01-06")
     old_text = get_storage().read_text(old_path)
-    result = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications[1:]))
+    result = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications[1:]))
     assert not result.changed
     assert get_storage().read_text(old_path) == old_text
 
@@ -759,7 +759,7 @@ def test_import_requires_create_date_without_fallback(mock_env, bad_date):
     from lib.startups.dealum.matching import DealumReconciliationError
     adapter = FakeDealumAdapter({**APPLICATION, "createDate": bad_date, "joinDate": "2026-01-01"})
     with pytest.raises(DealumReconciliationError, match="no valid createDate"):
-        import_startup_from_dealum("Avientus", adapter=adapter)
+        import_startup_from_dealum("Example Drones", adapter=adapter)
     assert adapter.downloads == 0
 
 
@@ -774,7 +774,7 @@ def test_same_day_collision_preserves_existing_application(mock_env, existing):
         previous = storage.read_text(first.application_path)
     adapter = FakeDealumAdapter(applications=applications)
     with pytest.raises(DealumReconciliationError, match="share createDate day"):
-        import_startup_from_dealum("NEW" if existing else "Avientus", adapter=adapter)
+        import_startup_from_dealum("NEW" if existing else "Example Drones", adapter=adapter)
     assert adapter.downloads == 0
     if existing:
         assert storage.read_text(first.application_path) == previous
@@ -782,10 +782,10 @@ def test_same_day_collision_preserves_existing_application(mock_env, existing):
 
 def test_changed_creation_date_does_not_duplicate_application(mock_env):
     from lib.startups.dealum.matching import DealumReconciliationError
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     adapter = FakeDealumAdapter({**APPLICATION, "createDate": "2026-08-01"})
     with pytest.raises(DealumReconciliationError, match="changed createDate"):
-        import_startup_from_dealum("Avientus", adapter=adapter)
+        import_startup_from_dealum("Example Drones", adapter=adapter)
     assert get_storage().exists(first.application_path)
     assert adapter.downloads == 0
 
@@ -793,12 +793,12 @@ def test_changed_creation_date_does_not_duplicate_application(mock_env):
 def test_partial_refresh_does_not_mark_collection_fresh(mock_env):
     from lib.startups.dealum.manifest import read_manifest
     applications = dated_applications()
-    import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications))
+    import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications))
     storage = get_storage()
-    root = "storage/startups/avientus/datasets/dealum"
+    root = "storage/startups/example-drones/datasets/dealum"
     latest_path = f"{root}/2026-06-30/application.md.txt"
     latest_text = storage.read_text(latest_path)
-    assert not _dealum_sync_due("avientus")
+    assert not _dealum_sync_due("example-drones")
     applications[0] = {**applications[0], "answers": {"oneliner": "Updated older evidence"}}
     applications[1] = {**applications[1], "answers": {"pitch_deck": "https://files.dealum.com/token/fail.pdf"}}
 
@@ -807,11 +807,11 @@ def test_partial_refresh_does_not_mark_collection_fresh(mock_env):
             raise RuntimeError("download failed")
 
     with pytest.raises(RuntimeError, match="download failed"):
-        import_startup_from_dealum("Avientus", adapter=FailingAdapter(applications=applications))
+        import_startup_from_dealum("Example Drones", adapter=FailingAdapter(applications=applications))
     assert "Updated older evidence" in storage.read_text(f"{root}/2025-01-06/application.md.txt")
     assert storage.read_text(latest_path) == latest_text
-    assert read_manifest("avientus")["dealum_id"] == 2
-    assert _dealum_sync_due("avientus")
+    assert read_manifest("example-drones")["dealum_id"] == 2
+    assert _dealum_sync_due("example-drones")
 
 
 def flatten_snapshot(result):
@@ -833,35 +833,35 @@ def flatten_snapshot(result):
 def test_migrate_flat_snapshot_preserves_content_mtime_and_manifest_paths(mock_env):
     from pathlib import Path
     from lib.startups.dealum.manifest import read_manifest
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     root = flatten_snapshot(first)
     storage = get_storage()
     source = f"{root}/documents/financialplan.xlsx"
     storage.set_mtime(source, 1_000_000_001)
     inode = Path(storage.local_path(source)).stat().st_ino
-    second = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    second = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     assert second.changed  # source paths moved, so synchronize normally
     moved = f"{root}/2026-05-01/documents/financialplan.xlsx"
     assert storage.mtime(moved) == 1_000_000_001
     assert Path(storage.local_path(moved)).stat().st_ino == inode
     assert not storage.exists(source)
-    assert all("/2026-05-01/" in item["path"] for item in read_manifest("avientus")["files"])
-    assert not import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter()).changed
+    assert all("/2026-05-01/" in item["path"] for item in read_manifest("example-drones")["files"])
+    assert not import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter()).changed
 
 
 def test_migration_retains_legacy_application_missing_from_current_response(mock_env):
     applications = dated_applications()
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications[:1]))
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications[:1]))
     root = flatten_snapshot(first)
     original = get_storage().read_text(f"{root}/application.md.txt")
-    import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter(applications=applications[1:]))
+    import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter(applications=applications[1:]))
     assert get_storage().read_text(f"{root}/2025-01-06/application.md.txt") == original
     assert get_storage().exists(f"{root}/2026-06-30/application.md.txt")
 
 
 def test_failed_migration_publication_restores_flat_snapshot(mock_env, mocker):
     from lib.infrastructure.filesystem import os
-    first = import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+    first = import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     root = flatten_snapshot(first)
     storage = get_storage()
     original = storage.read_text(f"{root}/application.md.txt")
@@ -874,5 +874,5 @@ def test_failed_migration_publication_restores_flat_snapshot(mock_env, mocker):
 
     mocker.patch("lib.infrastructure.filesystem.os.replace", side_effect=fail_publish)
     with pytest.raises(OSError, match="cannot publish migration"):
-        import_startup_from_dealum("Avientus", adapter=FakeDealumAdapter())
+        import_startup_from_dealum("Example Drones", adapter=FakeDealumAdapter())
     assert storage.read_text(f"{root}/application.md.txt") == original
