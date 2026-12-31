@@ -275,7 +275,7 @@ async def test_structured_batch_audit_passes_schema_without_duplicate_reviewer(
 
 
 @pytest.mark.asyncio
-async def test_structured_batch_audit_records_absent_response_as_technical_failure(
+async def test_structured_batch_audit_rejects_an_absent_response(
     mock_env,
     monkeypatch,
 ):
@@ -292,25 +292,22 @@ async def test_structured_batch_audit_records_absent_response_as_technical_failu
         fake_dataset_chat,
     )
 
-    insight = await batch_audit(
-        dataset_name="example-startup",
-        skill_name="submission_ready",
-        checklist_markdown=CHECKLIST.replace(
-            "### Legal form\n\nIs the current legal form established?\n",
-            "",
-        ),
-        llm_instructions="Return JSON.",
-        response_schema=AUDIT_SCHEMA,
-    )
-
-    check = json.loads(insight.content())["chapters"][0]["checks"][0]
+    with pytest.raises(RuntimeError, match="1 of 1 checks failed.*returned no assessment"):
+        await batch_audit(
+            dataset_name="example-startup",
+            skill_name="submission_ready",
+            checklist_markdown=CHECKLIST.replace(
+                "### Legal form\n\nIs the current legal form established?\n",
+                "",
+            ),
+            llm_instructions="Return JSON.",
+            response_schema=AUDIT_SCHEMA,
+        )
     assert calls == 1
-    assert check["result"] is None
-    assert "returned no assessment" in check["error"]
 
 
 @pytest.mark.asyncio
-async def test_structured_batch_audit_records_exhausted_errors(
+async def test_structured_batch_audit_saves_nothing_after_exhausted_errors_and_recovers(
     mock_env,
     monkeypatch,
 ):
@@ -324,17 +321,16 @@ async def test_structured_batch_audit_records_exhausted_errors(
         failing_dataset_chat,
     )
 
-    insight = await batch_audit(
-        dataset_name="example-startup",
-        skill_name="submission_ready",
-        checklist_markdown=CHECKLIST,
-        llm_instructions="Return JSON.",
-        response_schema=AUDIT_SCHEMA,
-    )
-
-    checks = json.loads(insight.content())["chapters"][0]["checks"]
-    assert all(check["result"] is None for check in checks)
-    assert all("failed after 3 attempts" in check["error"] for check in checks)
+    with pytest.raises(RuntimeError, match="2 of 2 checks failed.*failed after 3 attempts"):
+        await batch_audit(
+            dataset_name="example-startup",
+            skill_name="submission_ready",
+            checklist_markdown=CHECKLIST,
+            llm_instructions="Return JSON.",
+            response_schema=AUDIT_SCHEMA,
+        )
+    audits = dataset_location_for_domain("example-startup", "startups").insights_rel
+    assert not get_storage().exists(f"{audits}/batch_audit")
 
     async def recovered_dataset_chat(**_kwargs):
         return {
@@ -586,3 +582,23 @@ async def test_failed_forced_refresh_changes_no_audit_of_any_model(mock_env, mon
     _answers(monkeypatch)
     finished = await _audit(force_refresh=True)
     assert finished.model == refreshing and "timeout" not in finished.content(), "A finished run wins."
+
+
+@pytest.mark.asyncio
+async def test_failed_normal_run_keeps_the_audit_of_the_older_documents(mock_env, monkeypatch):
+    _indexed_dataset()
+    _answers(monkeypatch)
+    stored = await _audit()
+    before = stored.content()
+
+    location = dataset_location_for_domain("example-startup", "startups")
+    manifest = IngestionManifest(get_storage(), location.parsed_rel)
+    manifest.indexed_dataset_revision = "revision-2"
+    manifest.save()
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match="1 of 2 checks failed.*model timed out"):
+        await _audit()
+    assert stored.content() == before
+
+    _answers(monkeypatch)
+    assert (await _audit()).is_reusable(), "The next run tries again."

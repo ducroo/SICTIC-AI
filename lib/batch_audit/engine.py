@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime, timezone
+from collections.abc import Awaitable
 from typing import Any
 
 from lib.batch_audit.checklist import ChecklistCheck, parse_checklist
@@ -95,6 +96,21 @@ async def _run_check(
         return {"result": None, "error": str(error) or type(error).__name__}
 
 
+async def finish_audits(audits: list[Awaitable[InsightFile]]) -> list[InsightFile]:
+    """Run several audits and return them in order.
+
+    All of them finish before a failure is raised, so that the successful ones
+    are saved and a new run repeats only the failed ones.
+    """
+    outcomes = await asyncio.gather(*audits, return_exceptions=True)
+    failures = [outcome for outcome in outcomes if isinstance(outcome, BaseException)]
+    if len(failures) > 1:
+        raise RuntimeError("; ".join(str(failure) for failure in failures)) from failures[0]
+    if failures:
+        raise failures[0]
+    return outcomes
+
+
 async def batch_audit(
     dataset_name: str,
     checklist_markdown: str,
@@ -111,8 +127,10 @@ async def batch_audit(
     Every check assesses the supplied context even when search finds no chunks.
     A lack of evidence is an assessment outcome, not a reason to skip the check.
     Search failures still produce technical errors rather than missing evidence.
-    With force_refresh, only a manual audit is reused. If a check then
-    fails, it raises and saves nothing.
+    With force_refresh, only a manual audit is reused.
+
+    Raises:
+        RuntimeError: A check failed. The audit is not saved.
     """
     validate_response_schema(response_schema)
     if not isinstance(llm_instructions, str) or not llm_instructions.strip():
@@ -195,7 +213,7 @@ async def batch_audit(
         )
 
     failures = [f"{check.name}: {results[check.number]['error']}" for check in checks if results[check.number]["error"]]
-    if force_refresh and failures:
+    if failures:
         raise RuntimeError(
             f"{len(failures)} of {len(checks)} checks failed, so the audit was not saved: " + "; ".join(failures)
         )

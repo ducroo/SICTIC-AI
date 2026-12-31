@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import asyncio
 import json
 from typing import Any
 
-from lib.batch_audit import batch_audit
+from lib.batch_audit import batch_audit, finish_audits
 from lib.batch_audit.schema import validate_audit_document
 from lib.datasets.ingestion import sync_datasets
 from lib.infrastructure.ai_text_generation import generate_markdown
@@ -52,7 +51,7 @@ async def _run_audits(
         raise ValueError("team_profile_revised.checklists requires configured checklists.")
     instructions = shared_context + "\n\n" + config["audit_instructions"]
     keys = sorted(checklists)
-    results = await asyncio.gather(*(
+    results = await finish_audits([
         batch_audit(
             dataset_name=dataset_slug,
             checklist_markdown=checklists[key],
@@ -62,7 +61,7 @@ async def _run_audits(
             force_refresh=force_refresh,
         )
         for key in keys
-    ))
+    ])
     audits = []
     for key, result in zip(keys, results):
         audit = validate_audit_document(

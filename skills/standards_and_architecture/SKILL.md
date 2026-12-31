@@ -375,8 +375,10 @@ and technical errors remain distinct. Use shared generation and validation.
 
 The API returns one canonical JSON `InsightFile` per checklist. Version 2 stores
 the response schema and nests each assessment under `result`, alongside the
-engine-owned check number, name and `error`. Technical failures have a null
-result and a nonempty error; no domain status is synthesized. Old audit formats
+engine-owned check number, name and `error`. If a check fails technically, the run
+raises and the audit is not saved; no domain status is synthesized. Run several
+audits with `finish_audits`, so that the successful ones are saved. Older files can
+contain checks with a null result and an error. Old audit formats
 are unsupported and require regeneration or replacement. Use
 `validate_audit_document(..., require_complete=True)` before final output, and
 `json_to_markdown_table` for tables whose columns follow schema properties and
@@ -811,6 +813,14 @@ defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
 hand in `skills/harness/harness.py`; the options of `startup_website_import` are
 declared in its own CLI.
 
+### Finished and failed runs
+
+A run that finishes saves its result, and the latest version wins. A run that
+fails saves nothing over the stored files, and never deletes any. This applies to
+every skill, with or without a forced refresh. `batch_audit` does not save an audit
+with a failed check. A forced refresh of a skill whose files depend on each other
+holds them back with `save_when_finished` (`lib/insights/held.py`).
+
 ### Forced refresh
 
 A skill that saves a generated report and reuses it takes `force_refresh` in its
@@ -820,10 +830,6 @@ generates the report again although the stored one is current:
 - It covers the skill's own files, including its intermediates and `batch_audit`
   checklists. Do not pass it to prerequisite skills; they reuse their results.
 - Manual files still win and are never changed.
-- A run that finishes saves its result, and the latest version wins. A run that
-  fails saves nothing over the stored files, and never deletes any. A skill whose
-  files depend on each other holds them back with `save_when_finished`
-  (`lib/insights/held.py`).
 - Skills that always generate, imports, skills that send email and maintenance
   tools do not take it.
 
