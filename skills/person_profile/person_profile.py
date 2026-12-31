@@ -226,6 +226,7 @@ async def _generate_single_profile(
     """
     identifier = person.identifier
     display_name = person.display_name
+    search_name = requested_name or display_name
 
     default_llm = llm_model()
 
@@ -246,6 +247,7 @@ async def _generate_single_profile(
         query + llm_instructions + conf["incomplete_notice"],
         {
             "include_dataset_context": include_dataset_context,
+            "search_name": search_name if include_dataset_context else None,
             "dossier": load_repository_config("people", "dossier") if include_dataset_context else None,
             **({"dossier_version": DOSSIER_RETRIEVAL_VERSION} if include_dataset_context else {}),
             "roster": [
@@ -277,7 +279,7 @@ async def _generate_single_profile(
     context_parts = []
 
     if include_dataset_context:
-        dossier, mentions = await build_person_dossier(dataset_slug, requested_name or display_name, query, person=person)
+        dossier, mentions = await build_person_dossier(dataset_slug, search_name, query, person=person)
 
         if dossier:
             person.dossier = dossier

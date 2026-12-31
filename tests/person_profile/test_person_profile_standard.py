@@ -75,6 +75,27 @@ async def test_documents_are_searched_with_the_requested_name(local_profiles):
 
 
 @pytest.mark.asyncio
+async def test_another_requested_name_does_not_reuse_the_profile(local_profiles):
+    def enrich(people):
+        people[0].full_name = "Dr. Anna Example, Board Member"
+        people[0].linkedin_id = "anna-example"
+        return people
+
+    local_profiles.LinkedInResolver.return_value.get_profiles.side_effect = enrich
+    search = local_profiles.build_person_dossier
+    for name in ("Anna Example", "Anna Maria Example", "Anna Maria Example"):
+        await local_profiles.person_profile("acme", name)
+    assert [call.args[1] for call in search.await_args_list] == ["Anna Example", "Anna Maria Example"]
+
+
+@pytest.mark.asyncio
+async def test_another_spelling_of_a_person_in_the_roster_reuses_the_profile(local_profiles):
+    for name in ("Jane Doe", "jane  doe"):
+        await local_profiles.person_profile("acme", name)
+    local_profiles.build_person_dossier.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_enrichment_cannot_introduce_a_filename_collision_before_parallel_generation(local_profiles):
     def enrich(people):
         for person, identifier in zip(people, ["one.two", "one-two"]):
