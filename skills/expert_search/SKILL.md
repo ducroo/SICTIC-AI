@@ -63,4 +63,4 @@ position and the direct CLI as `--startup`.
 - [Implementation](expert_search.py)
 - [Objective](../../config/expert_search/objective.md)
 - [Shared ranking contracts](../ranking/SKILL.md)
-- [Insight freshness](../standards_and_architecture/SKILL.md#selection-and-freshness)
+- [Insight freshness](../standards_and_architecture/references/insights.md#selection-and-freshness)

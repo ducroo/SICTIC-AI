@@ -103,7 +103,7 @@ evidenced choice without a model call); a `bespoke` or `unstated` form
 ranks both references in one direct model call. The `reference` artifact
 records which path was taken. Every checklist in
 `config/cla_review/checklists/` is then audited through
-[batch audit](../standards_and_architecture/SKILL.md#checklist-audits)
+[batch audit](../standards_and_architecture/references/assessments.md#checklist-audits)
 with the complete term sheet and the selected reference as the cacheable
 prefix, and every checklist in `executability_checklists/` with the term
 sheet and its extracted conversion assumptions (capital sources, consents,
@@ -152,4 +152,4 @@ The direct CLI uses `--startup`; `--dataset` and `-d` remain compatibility alias
 - [Design and slices](../../docs/cla-review-design.md)
 - [Configuration, rules, checklists and SECA reference term sheets](../../config/cla_review/)
 - [Shared CLA extraction checklist](../../config/captable_build/cla_terms.md)
-- [Shared audit contract](../standards_and_architecture/SKILL.md#checklist-audits)
+- [Shared audit contract](../standards_and_architecture/references/assessments.md#checklist-audits)

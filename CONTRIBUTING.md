@@ -2,7 +2,7 @@
 
 Read [AGENTS.md](AGENTS.md) for scope and review procedures and the
 [standards and architecture skill](skills/standards_and_architecture/SKILL.md)
-for technical contracts. Read the affected skill's `SKILL.md` before changing
+for technical contracts, including the topic files for your change. Read the affected skill's `SKILL.md` before changing
 its behavior. These are the authoritative references; this guide does not
 maintain a second API catalogue.
 

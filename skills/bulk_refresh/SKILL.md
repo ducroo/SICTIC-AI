@@ -183,4 +183,4 @@ This operational tool has no harness command.
 ## References
 
 - [Implementation](bulk_refresh.py), [CLI](__main__.py)
-- [Registry contract](../standards_and_architecture/SKILL.md#bulk-refresh-registry)
+- [Registry contract](../standards_and_architecture/references/skill-interface.md#bulk-refresh-registry)

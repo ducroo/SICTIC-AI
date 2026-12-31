@@ -31,4 +31,4 @@ conda run -n sictic-env python -m skills.llm_chat "Explain startup due diligence
 ## References
 
 - [CLI implementation](__main__.py)
-- [Shared generation](../standards_and_architecture/SKILL.md#model-calls)
+- [Shared generation](../standards_and_architecture/references/infrastructure.md#model-calls)

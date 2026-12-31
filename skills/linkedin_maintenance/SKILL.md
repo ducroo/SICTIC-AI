@@ -61,4 +61,4 @@ conda run -n sictic-env python -m skills.linkedin_maintenance retry --linkedin-i
 - [Workflow adapter](maintenance.py), [CLI](__main__.py)
 - [Shared import and diagnostics](../../lib/people/linkedin/maintenance.py)
 - [Migration workflow](references/migration.md), [implementation](../../lib/people/linkedin/migration.py)
-- [LinkedIn persistence contracts](../standards_and_architecture/SKILL.md#linkedin-retrieval-and-persistence)
+- [LinkedIn persistence contracts](../standards_and_architecture/references/people.md#linkedin-retrieval-and-persistence)

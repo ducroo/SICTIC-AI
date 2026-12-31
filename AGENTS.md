@@ -32,9 +32,12 @@ configuration or skill instructions.
 
 ### Read the standards first
 
-Before modifying code, read
-`skills/standards_and_architecture/SKILL.md`
-and the documentation for the affected skills.
+Before modifying code, read the core standards in
+`skills/standards_and_architecture/SKILL.md`, the topic files that its table
+names for your change, and the documentation for the affected skills. For
+example, read `references/people.md` before changing rosters, profiles or
+LinkedIn, and `references/insights.md` before changing how reports are saved or
+reused.
 
 The standards skill is the authoritative reference for repository
 conventions. Do not duplicate or redefine those conventions here.

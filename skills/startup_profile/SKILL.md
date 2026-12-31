@@ -37,7 +37,7 @@ Existing generated dossiers bypass startup preparation and external imports;
 their profiles are saved within that generated dossier.
 
 For supplied documents, follow the shared
-[temporary-dataset lifecycle](../standards_and_architecture/SKILL.md#temporary-datasets)
+[temporary-dataset lifecycle](../standards_and_architecture/references/datasets.md#temporary-datasets)
 and pass the prepared dossier name. Add further documents for the same startup
 to its existing `datasets/` folder without resetting it. The skill accepts no
 file-input argument.

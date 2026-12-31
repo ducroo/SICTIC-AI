@@ -82,4 +82,4 @@ conda run -n sictic-env python -m skills.ranking --target persons --objective "E
 
 - [Person adapters](ranking_persons.py)
 - [Tournament and ID review](ranking_top_k.py), [rationale generation](ranking_rationale.py)
-- [Shared contracts](../standards_and_architecture/SKILL.md#ranking-workflows)
+- [Shared contracts](../standards_and_architecture/references/assessments.md#ranking-workflows)

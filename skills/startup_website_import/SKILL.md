@@ -126,4 +126,4 @@ Existing snapshots are still reused without reclassification or automatic repair
 ## References
 
 - [Implementation](startup_website_import.py), [CLI](__main__.py)
-- [Dataset paths and storage](../standards_and_architecture/SKILL.md#datasets-and-storage)
+- [Dataset paths and storage](../standards_and_architecture/references/datasets.md#datasets-and-storage)

@@ -51,7 +51,7 @@ evidence: a track record such as `datasets/track-record/<linkedin-id>.md` enters
 separately. Without the section, no activity is recorded.
 A manual profile is used as written, also by the ranking skills. Whoever writes one
 includes this section, because nothing adds the track record afterwards.
-[Shared profile standards](../standards_and_architecture/SKILL.md#standard-person-profiles)
+[Shared profile standards](../standards_and_architecture/references/people.md#standard-person-profiles)
 own identifiers, filenames, manual precedence and compatibility between consumers.
 Profile filenames remain slugified; roster IDs and the `linkedin-id` metadata
 header preserve the original handle. Shared filename-owner and metadata checks
@@ -96,4 +96,4 @@ dossier. The Python API and bulk refresh still select everyone without names.
 
 - [Implementation and adapter](person_profile.py)
 - [Profile prompts and query](../../config/person_profile/)
-- [LinkedIn resolution contract](../standards_and_architecture/SKILL.md#linkedin-retrieval-and-persistence)
+- [LinkedIn resolution contract](../standards_and_architecture/references/people.md#linkedin-retrieval-and-persistence)
