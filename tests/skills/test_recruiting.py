@@ -223,20 +223,27 @@ def test_criteria_reviewer_rejects_h1_and_accepts_no_keywords():
     assert module._review_criteria("# Title\n" + CRITERIA).problems
 
 
-def test_cli_passes_file_contents_and_rejects_conflicting_inputs(tmp_path, monkeypatch):
+def test_criteria_file_is_read_and_excludes_criteria(tmp_path, monkeypatch):
     module = importlib.import_module("skills.recruiting.__main__")
     implementation = importlib.import_module("skills.recruiting.recruiting")
     job = tmp_path / "job.md"
     job.write_text("Actual job advert")
-    run = AsyncMock(return_value=[])
-    monkeypatch.setattr(implementation, "recruiting", run)
+    # Stop after the first step, which receives the criteria text.
+    criteria = AsyncMock(side_effect=RuntimeError("stop"))
+    monkeypatch.setattr(implementation, "_job_criteria", criteria)
     result = CliRunner().invoke(module.app, ["--dataset", DATASET, "--criteria-file", str(job)])
-    assert result.exit_code == 0, result.output
-    run.assert_awaited_once_with(DATASET, criteria="Actual job advert", force_refresh=False)
-    result = CliRunner().invoke(module.app, [
-        "--dataset", DATASET, "--criteria", "text", "--criteria-file", str(job),
-    ])
-    assert result.exit_code != 0
+    assert "stop" in result.output
+    assert criteria.await_args.args[1] == "Actual job advert"
+    criteria.reset_mock()
+
+    for options, message in (
+        (["--criteria", "text", "--criteria-file", str(job)], "Use either --criteria or --criteria-file"),
+        (["--criteria-file", str(tmp_path / "missing.md")], "is not a file"),
+    ):
+        result = CliRunner().invoke(module.app, ["--dataset", DATASET, *options])
+        assert result.exit_code == 1
+        assert message in result.output
+    criteria.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -248,7 +255,7 @@ async def test_harness_passes_criteria_file(tmp_path, monkeypatch):
     job = tmp_path / "job.md"
     job.write_text("Job description")
     await harness.execute_command(["/recruiting", DATASET, "--criteria-file", str(job)])
-    run.assert_awaited_once_with(DATASET, criteria="Job description", force_refresh=False)
+    run.assert_awaited_once_with(DATASET, criteria=None, criteria_file=str(job), force_refresh=False)
 
 
 @pytest.mark.asyncio

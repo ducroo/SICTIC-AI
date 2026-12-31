@@ -90,9 +90,9 @@ def _summary_prompt(
     )
 
 
-async def team_profile_revised(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def team_profile_revised(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess sectioned team checklists, then synthesize each category."""
-    status = await ensure_startup_dataset(startup_name)
+    status = await ensure_startup_dataset(startup)
     dataset_slug = status.dataset_slug
     await sync_datasets([dataset_slug], raise_on_error=True)
     config = load_repository_config()
@@ -103,7 +103,7 @@ async def team_profile_revised(startup_name: str, *, force_refresh: bool = False
     startup_insights = await startup_profile(dataset_slug)
     persons = await person_profile_as_person_objects(
         dataset_slug,
-        names=None,
+        include=None,
     )
     shared_context = _profiles_context(startup_insights, persons)
     output = InsightFile(

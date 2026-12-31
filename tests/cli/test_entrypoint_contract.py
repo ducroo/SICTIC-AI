@@ -91,9 +91,9 @@ def test_person_profile_cli_accepts_comma_separated_people(monkeypatch):
     module = importlib.import_module("skills.person_profile.__main__")
     captured = {}
 
-    async def fake_person_profile(dataset_name, *, names, force_refresh):
-        captured["dataset_name"] = dataset_name
-        captured["names"] = names
+    async def fake_person_profile(dossier, *, include, force_refresh):
+        captured["dossier"] = dossier
+        captured["include"] = include
         return []
 
     monkeypatch.setattr(importlib.import_module("skills.person_profile.person_profile"), "person_profile", fake_person_profile)
@@ -110,8 +110,8 @@ def test_person_profile_cli_accepts_comma_separated_people(monkeypatch):
 
     assert result.exit_code == 0
     assert captured == {
-        "dataset_name": "sictic-members",
-        "names": ["Thomas Dübendorfer", "Bolko Hohaus"],
+        "dossier": "sictic-members",
+        "include": ["Thomas Dübendorfer", "Bolko Hohaus"],
     }
 
 
@@ -119,8 +119,8 @@ def test_bulk_refresh_cli_uses_plural_scope_options(monkeypatch):
     module = importlib.import_module("skills.bulk_refresh.__main__")
     captured = {}
 
-    async def fake_bulk_refresh(*, datasets, skills, exclude=None):
-        captured["datasets"] = datasets
+    async def fake_bulk_refresh(*, dossiers, skills, exclude=None):
+        captured["dossiers"] = dossiers
         captured["skills"] = skills
         captured["exclude"] = exclude
 
@@ -138,7 +138,7 @@ def test_bulk_refresh_cli_uses_plural_scope_options(monkeypatch):
 
     assert result.exit_code == 0
     assert captured == {
-        "datasets": "avientus,miraex",
+        "dossiers": "avientus,miraex",
         "skills": "sha_review,dd_checks",
         "exclude": None,
     }
@@ -154,17 +154,17 @@ def test_bulk_refresh_cli_forwards_exclude_without_dataset_selector(monkeypatch)
     monkeypatch.setattr(module, "bulk_refresh", fake_bulk_refresh)
     result = CliRunner().invoke(module.app, ["--exclude", "sictic-members,ovomind", "--skills", "persons_in_dataset"])
     assert result.exit_code == 0
-    assert captured == {"datasets": None, "skills": "persons_in_dataset", "exclude": "sictic-members,ovomind"}
+    assert captured == {"dossiers": None, "skills": "persons_in_dataset", "exclude": "sictic-members,ovomind"}
 
 
 def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
     module = importlib.import_module("skills.suggested_startups.__main__")
     captured = {}
 
-    async def fake_suggested_startups(*, startups, investors, max_startups):
+    async def fake_suggested_startups(*, startups, include, top_k):
         captured["startups"] = startups
-        captured["investors"] = investors
-        captured["max_startups"] = max_startups
+        captured["include"] = include
+        captured["top_k"] = top_k
         return []
 
     monkeypatch.setattr(importlib.import_module("skills.suggested_startups.suggested_startups"), "suggested_startups", fake_suggested_startups)
@@ -182,8 +182,8 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
     assert result.exit_code == 0
     assert captured == {
         "startups": None,
-        "investors": ["Lucas du Croo de Jongh", "Bolko Hohaus"],
-        "max_startups": 10,
+        "include": ["Lucas du Croo de Jongh", "Bolko Hohaus"],
+        "top_k": 10,
     }
 
 

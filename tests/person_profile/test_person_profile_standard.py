@@ -142,7 +142,7 @@ async def test_standard_profile_includes_linkedin_and_founder_traits_and_reuses_
 @pytest.mark.asyncio
 async def test_explicit_person_does_not_expand_target_set(local_profiles):
     people = await local_profiles.person_profile_as_person_objects(
-        "acme", names="Jane Doe",
+        "acme", include="Jane Doe",
     )
     assert [person.full_name for person in people] == ["Jane Doe"]
     assert local_profiles.generate_markdown.await_count == 1
@@ -389,10 +389,10 @@ async def test_invalid_provider_response_still_blocks_profile(local_profiles):
 @pytest.mark.asyncio
 async def test_roster_change_invalidates_profile_evidence_selection(local_profiles):
     module = local_profiles
-    await module.person_profile("acme", names="Jane Doe")
+    await module.person_profile("acme", include="Jane Doe")
     assert module.generate_markdown.await_count == 1
     InsightFile("acme", "persons_in_dataset", "manual").save(
         "| full-name | linkedin-id |\n|---|---|\n| Jane Doe | |\n| Jane Mary Doe | jane-mary |\n"
     )
-    await module.person_profile("acme", names="Jane Doe")
+    await module.person_profile("acme", include="Jane Doe")
     assert module.generate_markdown.await_count == 2

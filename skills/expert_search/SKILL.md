@@ -9,8 +9,8 @@ Find members whose professional experience fits a startup's due-diligence needs.
 
 ## Inputs and outputs
 
-The async `expert_search(startup_name, target_experts=None,
-exclude_experts=None, top_k=16)` returns one Markdown ranking in
+The async `expert_search(startup, include=None, exclude=None,
+top_k=16)` returns one Markdown ranking in
 `list[InsightFile]`. Optional person filters accept names, emails or LinkedIn
 IDs using the [shared ranking selection rules](../ranking/SKILL.md).
 

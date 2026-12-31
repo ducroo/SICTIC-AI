@@ -60,8 +60,8 @@ def _ensure_profile_metadata_header(person: Person, content: str) -> str:
 
 
 async def _person_profile_result(
-    dataset_name: str,
-    names: str | list[str] = None,
+    dossier: str,
+    include: str | list[str] = None,
     *,
     include_dataset_context: bool = True,
     force_refresh: bool = False,
@@ -72,7 +72,7 @@ async def _person_profile_result(
     If names is None, reads all persons from the existing roster and generates their reports.
     Returns populated Person objects and their corresponding insight artifacts.
     """
-    dataset_slug = slugify(dataset_name)
+    dataset_slug = slugify(dossier)
     
     # 1. Read the authoritative roster without discovery.
     logger.info(f"[{dataset_slug}] Reading the dataset persons roster...")
@@ -81,10 +81,10 @@ async def _person_profile_result(
 
     target_persons: List[Person] = []
     
-    if not names:
+    if not include:
         target_persons = discovered_persons
     else:
-        req_names = [names] if isinstance(names, str) else names
+        req_names = [include] if isinstance(include, str) else include
         req_persons = [Person(full_name=n) for n in req_names]
         
         for req_p in req_persons:
@@ -179,16 +179,16 @@ async def _person_profile_result(
 
 
 async def person_profile(
-    dataset_name: str,
-    names: str | list[str] = None,
+    dossier: str,
+    include: str | list[str] = None,
     *,
     include_dataset_context: bool = True,
     force_refresh: bool = False,
 ) -> InsightResult:
     """Generate person profiles and return their managed insight artifacts."""
     result = await _person_profile_result(
-        dataset_name,
-        names,
+        dossier,
+        include,
         include_dataset_context=include_dataset_context,
         force_refresh=force_refresh,
     )
@@ -196,15 +196,15 @@ async def person_profile(
 
 
 async def person_profile_as_person_objects(
-    dataset_name: str,
-    names: str | list[str] = None,
+    dossier: str,
+    include: str | list[str] = None,
     *,
     include_dataset_context: bool = True,
 ) -> list[Person]:
     """Generate person profiles and return the populated Person objects."""
     result = await _person_profile_result(
-        dataset_name,
-        names,
+        dossier,
+        include,
         include_dataset_context=include_dataset_context,
     )
     return result.persons

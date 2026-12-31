@@ -163,11 +163,11 @@ async def _investor_profile_result(
 
 
 async def investor_profile(
-    source_dataset: str = "sictic-members",
-    names: list[str] | None = None,
+    dossier: str = "sictic-members",
+    persons: list[str] | None = None,
 ) -> InsightResult:
     """Build investor profiles and return their managed insight artifacts."""
-    result = await _investor_profile_result(source_dataset, names=names)
+    result = await _investor_profile_result(dossier, names=persons)
     return result.insights
 
 

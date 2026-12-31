@@ -9,7 +9,6 @@ import importlib
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, ClassVar
 
 import typer
@@ -28,10 +27,9 @@ def _load(reference: str) -> Callable[..., Any]:
 class SkillInput:
     """One input of a skill. Use a subclass, which sets how a value is read."""
 
+    # Also the name of the workflow function's parameter.
     name: str
     help: str
-    # Parameter of the workflow function, when it differs from the name.
-    argument: str | None = None
     # One-letter option.
     short: str | None = None
     # Older option spellings that keep working, such as "--dataset".
@@ -59,10 +57,6 @@ class SkillInput:
         """Every option spelling, the canonical one first."""
         option = "--" + self.name.replace("_", "-")
         return [option, *([f"-{self.short}"] if self.short else []), *self.aliases]
-
-    @property
-    def parameter(self) -> str:
-        return self.argument or self.name
 
     @property
     def by_position(self) -> bool:
@@ -97,20 +91,6 @@ class Text(SkillInput):
         if value.lower() not in self.choices:
             raise ValueError(f"{self.flags[0]} must be one of: {', '.join(self.choices)}.")
         return value.lower()
-
-
-@dataclass(frozen=True, kw_only=True)
-class TextFile(SkillInput):
-    """The path of a UTF-8 text file; the workflow receives its contents."""
-
-    placeholder: ClassVar[str] = "path"
-
-    def convert(self, value: str | None) -> str | None:
-        if value is None:
-            return None
-        if not Path(value).is_file():
-            raise ValueError(f"{self.flags[0]} is not a file: {value}")
-        return Path(value).read_text(encoding="utf-8")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -272,21 +252,14 @@ class SkillSpec:
         """
         positional = []
         named: dict[str, Any] = {}
-        given: dict[str, SkillInput] = {}
         for item in self.declared_inputs():
             if item.explicit and values[item.name] is None:
                 raise ValueError(f"{item.flags[0]} is required. {item.help}")
             value = item.convert(values[item.name])
             if item.required:
                 positional.append(value)
-                continue
-            if value is not None:
-                # Two inputs can be alternatives for the same argument.
-                if item.parameter in given:
-                    raise ValueError(f"Use either {given[item.parameter].flags[0]} or {item.flags[0]}.")
-                given[item.parameter] = item
-            if item.parameter not in named or value is not None:
-                named[item.parameter] = value
+            else:
+                named[item.name] = value
         return lambda: self.load()(*positional, **named)
 
     def format(self, result: Any) -> str:

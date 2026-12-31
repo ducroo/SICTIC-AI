@@ -117,11 +117,11 @@ def prune(
 
 @app.command("delete")
 def delete_command(
-    dataset: Optional[str] = typer.Option(None, "--dossier", "-d", "--dataset"),
+    dossier: Optional[str] = typer.Option(None, "--dossier", "-d", "--dataset"),
     embeddings: Optional[str] = typer.Option(None, "--embeddings", "-e"),
 ) -> None:
     collections = run_command(
-        lambda: delete_dataset_index(dataset, embeddings),
+        lambda: delete_dataset_index(dossier, embeddings),
         logger=logger,
     )
     for collection in collections:
@@ -130,7 +130,7 @@ def delete_command(
 
 @app.command("rebuild-index")
 def rebuild_index_command(
-    dataset: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
+    dossiers: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
     sync: bool = typer.Option(
         True,
         "--sync/--no-sync",
@@ -141,7 +141,7 @@ def rebuild_index_command(
     rebuilds = run_command(
         lambda: [
             rebuild_dataset_index(item)
-            for item in _parse_datasets(dataset)
+            for item in _parse_datasets(dossiers)
         ],
         logger=logger,
         error_prefix="Rebuild failed",
@@ -169,10 +169,10 @@ def rebuild_index_command(
 
 @app.command("activate")
 def activate_command(
-    dataset: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
+    dossiers: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
 ) -> None:
     slugs = run_command(
-        lambda: [activate_dataset_marker(item) for item in _parse_datasets(dataset)],
+        lambda: [activate_dataset_marker(item) for item in _parse_datasets(dossiers)],
         logger=logger,
     )
     for slug in slugs:
@@ -181,10 +181,10 @@ def activate_command(
 
 @app.command("archive")
 def archive_command(
-    dataset: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
+    dossiers: str = typer.Option(..., "--dossiers", "--dossier", "-d", "--datasets", "--dataset", help="Comma-separated dossiers."),
 ) -> None:
     slugs = run_command(
-        lambda: [archive_dataset_marker(item) for item in _parse_datasets(dataset)],
+        lambda: [archive_dataset_marker(item) for item in _parse_datasets(dossiers)],
         logger=logger,
     )
     for slug in slugs:
@@ -210,10 +210,10 @@ def archive_by_stage_command(
 
 @app.command("create")
 def create_command(
-    startup_name: str = typer.Argument(..., metavar="STARTUP", help="Startup name for the new dossier."),
+    startup: str = typer.Argument(..., metavar="STARTUP", help="Startup name for the new dossier."),
 ) -> None:
     slug = run_command(
-        lambda: ensure_startup_dossier(startup_name),
+        lambda: ensure_startup_dossier(startup),
         logger=logger,
         error_prefix="Create failed",
     )
@@ -235,7 +235,7 @@ def migrate_startup_dossiers_command(
     result = run_command(
         lambda: migrate_startup_dossiers(
             apply=apply,
-            manifest_path=manifest,
+            manifest=manifest,
         ),
         logger=logger,
     )
@@ -270,13 +270,13 @@ def migrate_insight_manifests_command(
 
 @app.command("dataset-from-insight")
 def dataset_from_insight_command(
-    target_dataset: str = typer.Option(
+    target_dossier: str = typer.Option(
         ...,
         "--target-dossier",
         "--target-dataset",
         help="Generated dossier to reconcile.",
     ),
-    source_datasets: Optional[str] = typer.Option(
+    source_dossiers: Optional[str] = typer.Option(
         None,
         "--source-dossiers",
         "--source-datasets",
@@ -296,9 +296,9 @@ def dataset_from_insight_command(
 ) -> None:
     selected = run_command(
         lambda: dataset_from_insight(
-            target_dataset,
-            _parse_datasets(source_datasets)
-            if source_datasets is not None
+            target_dossier,
+            _parse_datasets(source_dossiers)
+            if source_dossiers is not None
             else None,
             skill,
             dry_run=dry_run,

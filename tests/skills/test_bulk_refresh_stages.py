@@ -366,7 +366,7 @@ async def test_selected_acquisition_precedes_insights(mock_env, dealum, mocker):
         "acquisition": SkillSpec(acquire, frozenset({"startups"}), mandatory_stages=frozenset({"*"}), prepares_sources=True),
         "insight": SkillSpec(insight, frozenset({"startups"}), mandatory_stages=frozenset({"*"})),
     }, clear=True)
-    await bulk.bulk_refresh(datasets="example")
+    await bulk.bulk_refresh(dossiers="example")
     assert calls == ["acquire", "acquired", "insight"]
 
 
@@ -408,7 +408,7 @@ async def test_failed_optional_website_does_not_skip_insights(mock_env, dealum, 
     }, clear=True)
 
     with pytest.raises(bulk.BulkRefreshError, match="2 failed or skipped rows"):
-        await bulk.bulk_refresh(datasets="example", skills="all")
+        await bulk.bulk_refresh(dossiers="example", skills="all")
 
     assert calls[0] == "website-attempted"
     assert set(calls[1:]) == {"startup_profile", "persons_in_dataset", "person_profile"}
@@ -442,10 +442,10 @@ async def test_profile_waits_for_sector_and_skips_on_failure(mock_env, dealum, m
     })
     if sector_fails:
         with pytest.raises(bulk.BulkRefreshError):
-            await bulk.bulk_refresh(datasets="example", skills="startup_profile")
+            await bulk.bulk_refresh(dossiers="example", skills="startup_profile")
         assert calls == ["sector"]
     else:
-        await bulk.bulk_refresh(datasets="example", skills="startup_profile")
+        await bulk.bulk_refresh(dossiers="example", skills="startup_profile")
         assert calls == ["sector", "profile"]
 
 
@@ -564,7 +564,7 @@ async def test_plan_is_built_before_ingestion_and_scheduling(mock_env, mocker):
         "source": SkillSpec(source, frozenset({"community"}), prepares_sources=True),
         "insight": SkillSpec(insight, frozenset({"community"})),
     }, clear=True)
-    await bulk.bulk_refresh(datasets="members", skills="all")
+    await bulk.bulk_refresh(dossiers="members", skills="all")
     assert events == ["plan", "ingest", "source", "ingest", "insight"]
 
 

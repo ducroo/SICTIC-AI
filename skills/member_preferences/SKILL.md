@@ -9,7 +9,7 @@ Supply roster identities with namespaced, skill-specific preferences.
 
 ## Inputs and outputs
 
-The synchronous `member_preferences(dataset_name="sictic-members")` returns
+The synchronous `member_preferences(dossier="sictic-members")` returns
 `list[Person]`. `preferences_for(person)` reads the preference dictionary
 without creating it; `render_member_preferences(people)` renders a Markdown table.
 

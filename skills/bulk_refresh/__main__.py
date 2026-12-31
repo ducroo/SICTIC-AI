@@ -11,7 +11,7 @@ app = typer.Typer(help=SKILL_REGISTRY["bulk_refresh"].description)
 
 @app.command()
 def main(
-    datasets: Optional[str] = typer.Option(
+    dossiers: Optional[str] = typer.Option(
         None,
         "--dossiers",
         "-d",
@@ -40,7 +40,7 @@ def main(
     ),
 ):
     run_command(
-        lambda: bulk_refresh(datasets=datasets, skills=skills, exclude=exclude),
+        lambda: bulk_refresh(dossiers=dossiers, skills=skills, exclude=exclude),
         logger=logger,
         error_prefix="Bulk refresh failed",
     )

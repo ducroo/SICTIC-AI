@@ -430,10 +430,6 @@ def test_build_reuses_insights_only_while_fresh(mock_env, monkeypatch):
     assert calls == {"classify": 4, "captable": 3}
     asyncio.run(build_mod.build("freshco", force_refresh=True))
     assert calls == {"classify": 5, "captable": 4}
-    # The older keyword still works, on both entry points.
-    asyncio.run(build_mod.build("freshco", fresh=True))
-    asyncio.run(build_mod.captable_build("freshco", fresh=True))
-    assert calls == {"classify": 7, "captable": 6}
 
 
 def test_standalone_stages_reject_missing_freshness_metadata(mock_env, monkeypatch):

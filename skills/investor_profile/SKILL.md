@@ -9,8 +9,8 @@ Append the matching manual track record and preferences to stored person profile
 
 ## Inputs and outputs
 
-The async `investor_profile` accepts `source_dataset="sictic-members"` and
-optional `names: list[str]`, returning `list[InsightFile]`. Only selected roster
+The async `investor_profile` accepts `dossier="sictic-members"` and
+optional `persons: list[str]`, returning `list[InsightFile]`. Only selected roster
 members with LinkedIn IDs and matching stored profile files are eligible.
 Preserve each source model variant in the output.
 

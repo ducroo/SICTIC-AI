@@ -9,8 +9,8 @@ Generate standard individual profiles for use directly or by other skills.
 
 ## Inputs and outputs
 
-The async API accepts `dataset_name`, optional `names` (a string or list),
-and keyword-only `include_dataset_context=True`. Omitted names select everyone
+The async API accepts `dossier`, optional `include` (a string or list),
+and keyword-only `include_dataset_context=True`. Omitting `include` selects everyone
 in the roster. `person_profile` returns `list[InsightFile]`; the
 `person_profile_as_person_objects` adapter runs the same workflow and returns
 populated `list[Person]`.

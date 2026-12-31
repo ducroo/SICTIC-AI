@@ -90,7 +90,7 @@ def diagnose_registry() -> list[dict]:
 
 def import_profiles(
     file_path: str,
-    dataset: str | None = None,
+    dossier: str | None = None,
     *,
     registry: LinkedInRegistry | None = None,
     storage=None,
@@ -134,8 +134,8 @@ def import_profiles(
             target_datasets = list(
                 registered[1].get("datasets", []) if registered else []
             )
-            if dataset:
-                target_dataset = dataset_location(dataset).slug
+            if dossier:
+                target_dataset = dataset_location(dossier).slug
                 if target_dataset not in target_datasets:
                     target_datasets.append(target_dataset)
             if not target_datasets:
