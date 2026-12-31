@@ -369,6 +369,25 @@ def test_the_whole_linkedin_name_also_finds_a_person(mocker, roster_name):
     assert _matches_phrase(pattern, "Founder: Jörg A. Müller")
 
 
+def test_person_outside_the_roster_matches_only_on_the_whole_linkedin_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    name = "Dr. Anna Example, Board Member"
+    outsider = Person(full_name=name, linkedin_id="anna-example", linkedin_profile={"fullName": name})
+    _, pattern, _, _ = _identity_filter("aisot", name, outsider)
+    assert _matches_phrase(pattern, "Speaker: Dr. Anna Example, Board Member")
+    assert not _matches_phrase(pattern, "Dr. Anna Other")
+    assert not _matches_phrase(pattern, "She is a board member")
+
+
+def test_person_outside_the_roster_without_linkedin_still_matches_on_parts_of_the_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    _, pattern, _, _ = _identity_filter("aisot", "Annabelle Maria Example", None)
+    assert _matches_phrase(pattern, "Annabelle Example")
+
+
 @pytest.mark.asyncio
 async def test_large_named_document_keeps_nameless_pages_once(mocker):
     mocker.patch("lib.people.dossier.sync_datasets")

@@ -15,7 +15,7 @@ from lib.datasets.source import iter_parsed_chunks, parsed_filepath
 from lib.infrastructure.configuration import load_repository_config
 from lib.people.discovery import persons_in_dataset
 from lib.people.model import Person, extract_email_addresses
-from lib.people.linkedin.identity import extract_linkedin_ids
+from lib.people.linkedin.identity import extract_linkedin_ids, profile_full_name
 from lib.infrastructure.logging import get_logger
 from lib.slugify import slugify
 from lib.storage import get_storage
@@ -144,10 +144,12 @@ def _identity_filter(dataset_name: str, name: str, person: Person | None):
     phrases = _unique_name_phrases(names, min_letters)[index]
     # The LinkedIn name counts only as a whole. It can contain titles and job words,
     # so parts of it would also match other people.
+    whole_name = {" ".join(_name_tokens(target.full_name))}
     if target.full_name != names[index]:
         with_linkedin_name = (*names[:index], target.full_name, *names[index + 1:])
-        phrases |= (_unique_name_phrases(with_linkedin_name, min_letters)[index]
-                    & {" ".join(_name_tokens(target.full_name))})
+        phrases |= (_unique_name_phrases(with_linkedin_name, min_letters)[index] & whole_name)
+    elif len(target_indices) != 1 and target.full_name == profile_full_name(target.linkedin_profile):
+        phrases &= whole_name
 
     # Personal filenames can omit accents. Use only an unambiguous full name.
     folded_names = tuple(_without_diacritics(candidate_name) for candidate_name in names)
