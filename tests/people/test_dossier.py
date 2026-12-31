@@ -343,6 +343,20 @@ def test_enriched_person_keeps_roster_identity(mocker):
     assert _matches_phrase(pattern, "Jane Doe")
 
 
+def test_title_in_the_linkedin_name_does_not_match_other_people(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[
+        Person(full_name="Annabelle Muster", linkedin_id="annabelle-muster"),
+        Person(full_name="Annabelle Beispiel", linkedin_id="annabelle-beispiel"),
+    ])
+    enriched = Person(full_name="Dr. Annabelle Muster, Board Member", linkedin_id="annabelle-muster")
+    _, pattern, _, _ = _identity_filter("aisot", enriched.full_name, enriched)
+    assert _matches_phrase(pattern, "Annabelle Muster")
+    assert not _matches_phrase(pattern, "Dr. Annabelle Beispiel")
+    assert not _matches_phrase(pattern, "She is a board member")
+
+
 @pytest.mark.asyncio
 async def test_large_named_document_keeps_nameless_pages_once(mocker):
     mocker.patch("lib.people.dossier.sync_datasets")

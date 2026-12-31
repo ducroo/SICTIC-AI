@@ -23,7 +23,7 @@ from lib.storage import get_storage
 logger = get_logger(__name__)
 
 MAX_FULL_DOCUMENT_CHARACTERS = 20_000
-DOSSIER_RETRIEVAL_VERSION = 2
+DOSSIER_RETRIEVAL_VERSION = 3
 _PERSONAL_DOCUMENT_PATTERNS = (
     re.compile(r"\bcvs?\b"),
     re.compile(r"\bcurriculum vitae\b"),
@@ -141,12 +141,9 @@ def _identity_filter(dataset_name: str, name: str, person: Person | None):
     names = tuple(candidate.full_name for candidate in roster)
     config = load_repository_config("people", "dossier")
     min_letters = config["minimum_combination_letters"]
+    # Match the roster name only. A LinkedIn name can contain titles and job words,
+    # which would also match other people.
     phrases = _unique_name_phrases(names, min_letters)[index]
-    # An enriched display name may differ from the saved roster name. Add its
-    # combinations without treating the same person as a competing identity.
-    if target.full_name != names[index]:
-        enriched = (*names[:index], target.full_name, *names[index + 1:])
-        phrases |= _unique_name_phrases(enriched, min_letters)[index]
 
     # Personal filenames can omit accents. Use only an unambiguous full name.
     folded_names = tuple(_without_diacritics(candidate_name) for candidate_name in names)
