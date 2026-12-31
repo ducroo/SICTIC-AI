@@ -343,6 +343,72 @@ def test_enriched_person_keeps_roster_identity(mocker):
     assert _matches_phrase(pattern, "Jane Doe")
 
 
+def test_title_in_the_linkedin_name_does_not_match_other_people(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[
+        Person(full_name="Annabelle Muster", linkedin_id="annabelle-muster"),
+        Person(full_name="Annabelle Beispiel", linkedin_id="annabelle-beispiel"),
+    ])
+    enriched = Person(full_name="Dr. Annabelle Muster, Board Member", linkedin_id="annabelle-muster")
+    _, pattern, _, _ = _identity_filter("aisot", enriched.full_name, enriched)
+    assert _matches_phrase(pattern, "Annabelle Muster")
+    assert not _matches_phrase(pattern, "Dr. Annabelle Beispiel")
+    assert not _matches_phrase(pattern, "She is a board member")
+
+
+@pytest.mark.parametrize("roster_name", ["Joerg Mueller", ""])
+def test_the_whole_linkedin_name_also_finds_a_person(mocker, roster_name):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[
+        Person(full_name=roster_name, linkedin_id="joerg-mueller"),
+    ])
+    enriched = Person(full_name="Jörg A. Müller", linkedin_id="joerg-mueller")
+    _, pattern, _, _ = _identity_filter("aisot", enriched.full_name, enriched)
+    assert _matches_phrase(pattern, "Founder: Jörg A. Müller")
+
+
+def test_person_outside_the_roster_matches_only_on_the_whole_linkedin_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    name = "Dr. Anna Example, Board Member"
+    outsider = Person(full_name=name, linkedin_id="anna-example", linkedin_profile={"fullName": name})
+    _, pattern, _, _ = _identity_filter("aisot", name, outsider)
+    assert _matches_phrase(pattern, "Speaker: Dr. Anna Example, Board Member")
+    assert not _matches_phrase(pattern, "Dr. Anna Other")
+    assert not _matches_phrase(pattern, "She is a board member")
+
+
+def test_person_outside_the_roster_also_matches_on_the_requested_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    name = "Dr. Anna Example, Board Member"
+    outsider = Person(full_name=name, linkedin_id="anna-example", linkedin_profile={"fullName": name})
+    _, pattern, _, _ = _identity_filter("aisot", "Anna Example", outsider)
+    assert _matches_phrase(pattern, "Speaker: Anna Example")
+    assert not _matches_phrase(pattern, "Dr. Anna Other")
+    assert not _matches_phrase(pattern, "She is a board member")
+
+
+def test_email_address_of_a_person_without_a_name_is_not_a_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    from lib.people.model import Person
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    person = Person(email_addresses=["anna@example-startup.com"])
+    _, pattern, _, _ = _identity_filter("aisot", person.display_name, person)
+    assert not _matches_phrase(pattern, "www.example-startup.com")
+
+
+def test_person_outside_the_roster_without_linkedin_still_matches_on_parts_of_the_name(mocker):
+    from lib.people.dossier import _identity_filter, _matches_phrase
+    mocker.patch("lib.people.dossier.persons_in_dataset", return_value=[])
+    _, pattern, _, _ = _identity_filter("aisot", "Annabelle Maria Example", None)
+    assert _matches_phrase(pattern, "Annabelle Example")
+
+
 @pytest.mark.asyncio
 async def test_large_named_document_keeps_nameless_pages_once(mocker):
     mocker.patch("lib.people.dossier.sync_datasets")
