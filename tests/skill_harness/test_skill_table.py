@@ -1,5 +1,6 @@
 """The skill table matches the code and drives every way to start a skill."""
 
+import asyncio
 import importlib
 import inspect
 from dataclasses import replace
@@ -12,6 +13,7 @@ import pytest
 from typer.main import get_command
 from typer.testing import CliRunner
 
+from lib.infrastructure.errors import InputError
 from skills.harness.harness import HarnessUsageError, build_registry, execute_command
 from skills.skill_registry import SKILL_REGISTRY
 from skills.skill_spec import SkillSpec
@@ -237,6 +239,30 @@ def test_cli_reports_a_failed_workflow(workflow):
     result = CliRunner().invoke(app, ["--startup", "Example One"])
     assert result.exit_code == 1
     assert "Execution failed: fixture failure" in result.output
+
+
+@each_declared
+def test_every_entry_point_reports_input_that_the_workflow_rejects(monkeypatch, workflow, name):
+    spec = DECLARED[name]
+    if name in {"startup_profile", "dealum_import"}:
+        pytest.skip("Its own command line handles several startups and their exit codes.")
+    mock = workflow(name)
+    mock.side_effect = InputError("invalid value")
+    options = [part for item in spec.inputs if item.required or item.explicit for part in (item.flags[0], "example")]
+    arguments = [part for item in spec.inputs if item.required or item.explicit
+                 for part in (["example"] if item.by_position else [item.flags[0], "example"])]
+    module = importlib.import_module(f"skills.{name}.__main__")
+    if hasattr(module, name):  # Imported by name in a separate command line.
+        monkeypatch.setattr(module, name, mock)
+    app = module.app
+    command = get_command(app)
+    subcommand = [next(n for n in ("build", "run") if n in command.commands)] if hasattr(command, "commands") else []
+    result = CliRunner().invoke(app, [*subcommand, *options])
+    assert result.exit_code == 2, result.output
+    assert "invalid value" in result.output
+    if spec.harness:
+        with pytest.raises(HarnessUsageError, match="invalid value"):
+            asyncio.run(execute_command([f"/{name}", *arguments]))
 
 
 def test_bulk_refresh_leaves_out_skills_that_do_not_allow_it(monkeypatch):

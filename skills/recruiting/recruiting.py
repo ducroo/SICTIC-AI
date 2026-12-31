@@ -14,6 +14,7 @@ from lib.insights import InsightFile, InsightResult
 from lib.infrastructure.ai_text_generation import Review, generate_json, generate_markdown
 from lib.infrastructure.ai_text_generation.json import copy_schema
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.model_config import llm_model
 from lib.people.dossier import build_person_dossier
@@ -244,10 +245,13 @@ async def recruiting(dossier: str, criteria: str | None = None, *, criteria_file
     """
     if criteria_file is not None:
         if criteria is not None:
-            raise ValueError("Use either --criteria or --criteria-file.")
+            raise InputError("Use either --criteria or --criteria-file.")
         if not Path(criteria_file).is_file():
-            raise ValueError(f"--criteria-file is not a file: {criteria_file}")
-        criteria = Path(criteria_file).read_text(encoding="utf-8")
+            raise InputError(f"--criteria-file is not a file: {criteria_file}")
+        try:
+            criteria = Path(criteria_file).read_text(encoding="utf-8")
+        except UnicodeDecodeError as error:
+            raise InputError(f"--criteria-file is not UTF-8 text: {criteria_file}") from error
     dataset = slugify(dossier)
     config = load_repository_config("recruiting")
     criteria_insight = await _job_criteria(dataset, criteria, config, force_refresh=force_refresh)

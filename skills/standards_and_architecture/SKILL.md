@@ -738,7 +738,9 @@ results and user-facing errors.
 
 At infrastructure boundaries, use `InfrastructureError` with kind,
 provider, operation and recoverability metadata. Chain the original
-exception. Domain validation may use standard exceptions.
+exception. Domain validation may use standard exceptions. A workflow that rejects
+the caller's input before it starts raises `InputError`: the command line then exits
+with code 2 and the API answers with HTTP 400.
 
 Do not silently convert technical failures into missing evidence or
 successful empty results. Preserve documented fallback behavior,
