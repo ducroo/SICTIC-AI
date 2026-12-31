@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 import re
 
+from lib.insights.held import held_content, hold
 from lib.insights.locking import write_if_changed
 from lib.insights.context import INSUFFICIENT_CONTEXT
 from lib.insights.manifest import (
@@ -24,6 +25,7 @@ from lib.insights.selection import (
     find,
     is_reusable,
     ranked_models,
+    stored_versions,
 )
 from lib.infrastructure.logging import get_logger
 from lib.storage import get_storage
@@ -117,10 +119,11 @@ class InsightFile:
         return insight_manifest_path(self.dataset)
 
     def exists(self) -> bool:
-        return get_storage().exists(self.path)
+        return held_content(self.path) is not None or get_storage().exists(self.path)
 
     def content(self) -> str:
-        return get_storage().read_text(self.path)
+        held = held_content(self.path)
+        return get_storage().read_text(self.path) if held is None else held
 
     def has_insufficient_context(self) -> bool:
         """Return whether this insight records an insufficient-context result."""
@@ -229,10 +232,16 @@ class InsightFile:
         )
         return selected
 
+    def stored_versions(self) -> list[InsightFile]:
+        """Return the stored files of this insight that a save could replace or hide."""
+        return stored_versions(self)
+
     def is_reusable(self) -> bool:
         return is_reusable(self)
 
     def save(self, content: str) -> None:
+        if hold(self, content):
+            return
         storage = get_storage()
         if model_slug(self.model) == "manual":
             write_if_changed(storage, self.path, content)

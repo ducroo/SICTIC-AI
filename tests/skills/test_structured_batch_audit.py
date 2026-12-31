@@ -583,3 +583,34 @@ async def test_forced_refresh_saves_an_audit_with_as_much_or_more(mock_env, monk
     assert first.content().count("model timed out") == 1
     _answers(monkeypatch)
     assert "model timed out" not in (await _audit(force_refresh=True)).content()
+
+
+PREFERRED, ACTIVE = "ollama/preferred:1b", "ollama/active:1b"
+
+
+def _use_model(monkeypatch, model):
+    monkeypatch.setenv("RANKED_LLMS", f"{PREFERRED},{ACTIVE}")
+    monkeypatch.setattr("lib.batch_audit.engine.llm_model", lambda: model)
+
+
+@pytest.mark.parametrize("complete,incomplete", [(ACTIVE, PREFERRED), (PREFERRED, ACTIVE)])
+@pytest.mark.parametrize("refreshing", [ACTIVE, PREFERRED])
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_checks_the_audits_of_every_model(
+    mock_env, monkeypatch, complete, incomplete, refreshing,
+):
+    _indexed_dataset()
+    stored = {}
+    # Save the incomplete audit first: the complete one would be reused or kept.
+    for model, failing in ((incomplete, [LEGAL_FORM]), (complete, [])):
+        _use_model(monkeypatch, model)
+        _answers(monkeypatch, *failing)
+        audit = await _audit(force_refresh=True)
+        stored[audit.path] = audit.content()
+    assert len(stored) == 2
+
+    _use_model(monkeypatch, refreshing)
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match=f"{complete.split('/')[1].split(':')[0]}.*was kept"):
+        await _audit(force_refresh=True)
+    assert {path: get_storage().read_text(path) for path in stored} == stored
