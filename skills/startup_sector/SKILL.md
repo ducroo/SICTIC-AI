@@ -154,9 +154,11 @@ For user-supplied text or documents, use the shared temporary-dataset lifecycle:
 prepare once, then pass the dossier name. Additional evidence for the same
 investigation is added without wiping that dossier.
 
-The registry remains unchanged: this is an optional standalone bulk skill for
-startup/generated dossiers and a prerequisite of startup_profile. Both bulk
-refresh and startup_profile use the default Dealum classification. No dependency
+In a default bulk refresh this skill is mandatory for every selected startup dossier,
+at every Dealum stage, including open applications. With `--skills`, it runs only when
+selected or as a prerequisite of a selected skill, such as startup_profile. Bulk
+refresh does not select generated dossiers; run the skill on those directly. Both
+bulk refresh and startup_profile use the default Dealum classification. No dependency
 on startup_profile is introduced; dd_checks retains its own product classifier.
 
 ## Usage

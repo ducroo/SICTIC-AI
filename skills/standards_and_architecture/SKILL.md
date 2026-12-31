@@ -464,7 +464,8 @@ integration requires an OS path.
 
 Application data uses `LOCAL_STORAGE_PATH`. `cache/` and `docling_data/`
 use the configured machine-local storage root. Docling output is durable
-parsed data, not disposable cache.
+parsed data. `cache/` also holds records that cannot be rebuilt; see
+[what to keep in `cache/`](references/architecture.md#what-to-keep-in-cache).
 
 ### Temporary datasets
 
