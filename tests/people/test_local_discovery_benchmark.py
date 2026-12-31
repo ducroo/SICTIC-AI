@@ -27,7 +27,8 @@ from lib.storage import get_storage, reset_storage_singleton
 from skills.persons_in_dataset.reconciliation import _prepare_prompt
 
 
-DATASETS = ["avientus", "ovomind", "proud-technology", "herosupport", "scanvio", "miraex"]
+# Dossier names in the saved evidence: SICTIC_DISCOVERY_BENCHMARK_DATASETS="one,two"
+DATASETS = [name.strip() for name in os.getenv("SICTIC_DISCOVERY_BENCHMARK_DATASETS", "").split(",") if name.strip()]
 
 
 @pytest.mark.parametrize("dataset", DATASETS)

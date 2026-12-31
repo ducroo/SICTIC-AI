@@ -17,7 +17,7 @@ def make_pdf(path, *, oversized=True, rotation=0, offset=0):
         width, height = (7680, 4320) if oversized else (720, 405)
         with closing(document.new_page(width, height)) as page:
             text = pdfium.raw.FPDFPageObj_NewTextObj(document, b"Helvetica", 150)
-            value = (ctypes.c_ushort * 7)(*map(ord, "Everon"), 0)
+            value = (ctypes.c_ushort * 7)(*map(ord, "Sample"), 0)
             assert pdfium.raw.FPDFText_SetText(text, value)
             pdfium.raw.FPDFPageObj_Transform(text, 1, 0, 0, 1, 500, 500)
             page.insert_obj(pdfium.PdfObject(text))
@@ -53,7 +53,7 @@ def test_bounded_pdf_preserves_content_geometry_and_original(
                 )
                 assert page.get_rotation() == rotation
                 with closing(page.get_textpage()) as text:
-                    assert "Everon" in text.get_text_range()
+                    assert "Sample" in text.get_text_range()
                 with closing(page.render(scale=0.5)) as bitmap:
                     after = bitmap.to_pil().copy()
                 assert before.size == after.size

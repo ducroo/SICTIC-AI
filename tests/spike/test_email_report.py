@@ -32,7 +32,7 @@ def test_send_report_email_requires_enabled(monkeypatch):
     monkeypatch.delenv("SPIKE_EMAIL_REPORTS", raising=False)
     with pytest.raises(RuntimeError, match="SPIKE_EMAIL_REPORTS"):
         email_report.send_report_email(
-            to_email="urs@gubser.ch",
+            to_email="uli@muster.example",
             deck_filename="deck.pdf",
             report_markdown="# Report",
             report_html="<p>ok</p>",
@@ -46,7 +46,7 @@ def test_send_report_email_invokes_gws(monkeypatch, mocker):
     run = mocker.patch("lib.infrastructure.gmail.subprocess.run", return_value=completed)
 
     email_report.send_report_email(
-        to_email="urs@gubser.ch",
+        to_email="uli@muster.example",
         deck_filename="deck.pdf",
         report_markdown="# Report",
         report_html="<p>ok</p>",
@@ -56,7 +56,7 @@ def test_send_report_email_invokes_gws(monkeypatch, mocker):
     command = run.call_args.args[0]
     assert command[0] == "/usr/bin/gws"
     assert command[1:3] == ["gmail", "+send"]
-    assert "--to" in command and "urs@gubser.ch" in command
+    assert "--to" in command and "uli@muster.example" in command
     assert "--html" in command
     assert "--attach" in command
     assert command[command.index("--attach") + 1].endswith("-sictic-review.pdf")
@@ -73,7 +73,7 @@ def test_send_report_email_surfaces_gws_failure(monkeypatch, mocker):
     )
     with pytest.raises(RuntimeError, match="gws gmail \\+send failed"):
         email_report.send_report_email(
-            to_email="urs@gubser.ch",
+            to_email="uli@muster.example",
             deck_filename="deck.pdf",
             report_markdown="# Report",
             report_html="<p>ok</p>",

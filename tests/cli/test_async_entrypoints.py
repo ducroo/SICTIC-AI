@@ -34,10 +34,10 @@ def test_startup_traction_cli_awaits_async_function(mocker):
         return [FakeInsight(f"insights/{startup}/traction.md", f"traction for {startup}")]
 
     mocker.patch("skills.startup_traction.startup_traction.startup_traction", side_effect=fake_startup_traction)
-    result = CliRunner().invoke(app, ["--startup", "avientus"])
+    result = CliRunner().invoke(app, ["--startup", "sampleco"])
 
     assert result.exit_code == 0
-    assert "traction for avientus" in result.output
+    assert "traction for sampleco" in result.output
     assert "coroutine object" not in result.output
 
 
@@ -48,11 +48,11 @@ def test_dd_checks_cli_awaits_async_function(mocker):
         return [FakeInsight(f"insights/{startup}/dd.md", "DD checks complete")]
 
     mocker.patch("skills.dd_checks.dd_checks.dd_checks", side_effect=fake_dd_checks)
-    result = CliRunner().invoke(app, ["--startup", "avientus"])
+    result = CliRunner().invoke(app, ["--startup", "sampleco"])
 
     assert result.exit_code == 0
     assert "DD checks complete" in result.output
-    assert "insights/avientus/dd.md" in result.output
+    assert "insights/sampleco/dd.md" in result.output
     assert "coroutine object" not in result.output
 
 
@@ -71,11 +71,11 @@ def test_dd_priorities_cli_awaits_async_function(mocker):
         "skills.dd_priorities.dd_priorities.dd_priorities",
         side_effect=fake_dd_priorities,
     )
-    result = CliRunner().invoke(app, ["--startup", "avientus"])
+    result = CliRunner().invoke(app, ["--startup", "sampleco"])
 
     assert result.exit_code == 0
     assert "DD priorities complete" in result.output
-    assert "insights/avientus/dd_priorities.md" in result.output
+    assert "insights/sampleco/dd_priorities.md" in result.output
     assert "coroutine object" not in result.output
 
 
@@ -94,8 +94,8 @@ def test_submission_ready_cli_awaits_async_function(mocker):
         "skills.submission_ready.submission_ready.submission_ready",
         side_effect=fake_submission_ready,
     )
-    result = CliRunner().invoke(app, ["--startup", "avientus"])
+    result = CliRunner().invoke(app, ["--startup", "sampleco"])
 
     assert result.exit_code == 0
-    assert "insights/avientus/submission_ready.md" in result.output
+    assert "insights/sampleco/submission_ready.md" in result.output
     assert "coroutine object" not in result.output

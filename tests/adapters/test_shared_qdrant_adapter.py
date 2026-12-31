@@ -103,7 +103,7 @@ def clear_layout_cache():
 
 
 def test_adapter_migrates_only_exact_known_legacy_collection(monkeypatch, caplog):
-    legacy = "avientus-qwen3-embedding-8b"
+    legacy = "sampleco-qwen3-embedding-8b"
     unrelated = "other-app-qwen3-embedding-8b"
     client = FakeClient(
         {
@@ -115,7 +115,7 @@ def test_adapter_migrates_only_exact_known_legacy_collection(monkeypatch, caplog
     monkeypatch.setattr(qdrant_module, "QdrantClient", lambda **_kwargs: client)
     monkeypatch.setattr(
         "lib.datasets.paths.list_all_dataset_names",
-        lambda: ["avientus"],
+        lambda: ["sampleco"],
     )
     monkeypatch.setattr(
         qdrant_module.QdrantAdapter,
@@ -124,7 +124,7 @@ def test_adapter_migrates_only_exact_known_legacy_collection(monkeypatch, caplog
     )
 
     adapter = qdrant_module.QdrantAdapter(
-        "avientus",
+        "sampleco",
         embeddings_model="ollama/qwen3-embedding:8b",
     )
 
@@ -132,7 +132,7 @@ def test_adapter_migrates_only_exact_known_legacy_collection(monkeypatch, caplog
     assert client.deleted_collections == [legacy]
     assert unrelated in client.collections
     assert adapter.collection_name in client.collections
-    assert reset == ["avientus"]
+    assert reset == ["sampleco"]
     assert "Synchronize the affected datasets" in caplog.text
     assert client.created_indexes == [
         (adapter.collection_name, qdrant_module.DATASET_PAYLOAD_KEY)
@@ -143,7 +143,7 @@ def test_adapter_namespaces_ids_and_adds_dataset_payload():
     client = FakeClient()
     first = object.__new__(qdrant_module.QdrantAdapter)
     first.client = client
-    first.dataset_slug = "avientus"
+    first.dataset_slug = "sampleco"
     first.collection_name = "sictic-ai-datasets-qwen3-embedding-8b"
     first._sparse_enabled = True
     second = object.__new__(qdrant_module.QdrantAdapter)
@@ -163,7 +163,7 @@ def test_adapter_namespaces_ids_and_adds_dataset_payload():
     assert first_ids.isdisjoint(second_ids)
     first_point = client.upserts[0][1][0]
     second_point = client.upserts[1][1][0]
-    assert first_point.payload[qdrant_module.DATASET_PAYLOAD_KEY] == "avientus"
+    assert first_point.payload[qdrant_module.DATASET_PAYLOAD_KEY] == "sampleco"
     assert (
         second_point.payload[qdrant_module.DATASET_PAYLOAD_KEY]
         == "another-dataset"
@@ -173,10 +173,10 @@ def test_adapter_namespaces_ids_and_adds_dataset_payload():
 def test_queries_and_dataset_deletion_are_tenant_scoped():
     collection = "sictic-ai-datasets-qwen3-embedding-8b"
     client = FakeClient({collection: _collection_info(sparse=True, tenant_index=True)})
-    client.dataset_counts = {"avientus": 2, "other": 3}
+    client.dataset_counts = {"sampleco": 2, "other": 3}
     adapter = object.__new__(qdrant_module.QdrantAdapter)
     adapter.client = client
-    adapter.dataset_slug = "avientus"
+    adapter.dataset_slug = "sampleco"
     adapter.collection_name = collection
     adapter._sparse_enabled = True
 
@@ -184,19 +184,19 @@ def test_queries_and_dataset_deletion_are_tenant_scoped():
     deleted = adapter.delete_dataset()
 
     query_filter = client.queries[0]["query_filter"]
-    assert query_filter.must[0].match.value == "avientus"
+    assert query_filter.must[0].match.value == "sampleco"
     assert deleted is True
     delete_filter = client.deletes[0]["points_selector"]
-    assert delete_filter.must[0].match.value == "avientus"
+    assert delete_filter.must[0].match.value == "sampleco"
 
 
 def test_shared_layout_does_not_warn_about_legacy_migration(monkeypatch, caplog):
     collection = "sictic-ai-datasets-qwen3-embedding-8b"
     client = FakeClient({collection: _collection_info(sparse=True, tenant_index=True)})
     monkeypatch.setattr(qdrant_module, "QdrantClient", lambda **_kwargs: client)
-    monkeypatch.setattr("lib.datasets.paths.list_all_dataset_names", lambda: ["avientus"])
+    monkeypatch.setattr("lib.datasets.paths.list_all_dataset_names", lambda: ["sampleco"])
 
-    qdrant_module.QdrantAdapter("avientus", embeddings_model="ollama/qwen3-embedding:8b")
+    qdrant_module.QdrantAdapter("sampleco", embeddings_model="ollama/qwen3-embedding:8b")
 
     assert client.deleted_collections == []
     assert "Legacy Qdrant collections required migration" not in caplog.text

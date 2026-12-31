@@ -195,7 +195,7 @@ async def test_dataset_chat_budgets_context_for_ollama_only(mocker, monkeypatch,
             document_name=f"doc-{i}.md",
             page_number=1,
             last_modified=0.0,
-            text=("Relevant Avientus evidence. " * 80),
+            text=("Relevant SampleCo evidence. " * 80),
             score=1.0,
         )
         for i in range(10)
@@ -211,16 +211,16 @@ async def test_dataset_chat_budgets_context_for_ollama_only(mocker, monkeypatch,
     )
 
     output = await dataset_chat(
-        "avientus",
-        "Profile Avientus",
-        "Query: Profile Avientus\n\nInstructions: Use only context.",
+        "sampleco",
+        "Profile SampleCo",
+        "Query: Profile SampleCo\n\nInstructions: Use only context.",
     )
 
     assert output == "grounded"
     prompt = mock_llm.call_args.args[0]
     assert prompt.startswith("Use ONLY the context below")
-    assert "Query: Profile Avientus" in prompt
-    assert "Context from avientus:" in prompt
+    assert "Query: Profile SampleCo" in prompt
+    assert "Context from sampleco:" in prompt
     assert (len(prompt) < 2048 * 3) is locally_bounded
     assert "doc-0.md" in prompt
     assert ("doc-9.md" in prompt) is not locally_bounded

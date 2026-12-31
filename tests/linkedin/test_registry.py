@@ -8,10 +8,10 @@ def test_registry_migrates_single_dataset_and_adds_associations(tmp_path):
     path.write_text(
         json.dumps(
             {
-                "schulerp": {
+                "testerp": {
                     "dataset": "sictic-members",
-                    "full_name": "Patrick Schuler",
-                    "linkedin_id": "schulerp",
+                    "full_name": "Patrick Tester",
+                    "linkedin_id": "testerp",
                     "status": "PENDING",
                 }
             }
@@ -21,36 +21,36 @@ def test_registry_migrates_single_dataset_and_adds_associations(tmp_path):
     registry = LinkedInRegistry(path)
 
     registry.upsert(
-        "schulerp",
+        "testerp",
         dataset="another-dataset",
-        full_name="Patrick Schuler",
-        linkedin_id="schulerp",
+        full_name="Patrick Tester",
+        linkedin_id="testerp",
         status="PENDING",
     )
 
-    assert registry.load()["schulerp"]["datasets"] == [
+    assert registry.load()["testerp"]["datasets"] == [
         "another-dataset",
         "sictic-members",
     ]
-    assert "dataset" not in registry.load()["schulerp"]
+    assert "dataset" not in registry.load()["testerp"]
 
 
 def test_registry_can_find_identity_stored_under_legacy_name_key(tmp_path):
     registry = LinkedInRegistry(tmp_path / "linkedin-registry.json")
     registry.save(
         {
-            "Patrick Schuler": {
+            "Patrick Tester": {
                 "datasets": ["sictic-members"],
-                "linkedin_id": "schulerp",
+                "linkedin_id": "testerp",
                 "status": "PENDING",
             }
         }
     )
 
-    key, entry = registry.find("schulerp", "schulerp")
+    key, entry = registry.find("testerp", "testerp")
 
-    assert key == "schulerp"
-    assert entry["linkedin_id"] == "schulerp"
+    assert key == "testerp"
+    assert entry["linkedin_id"] == "testerp"
     assert entry["status"] == "open"
 
 

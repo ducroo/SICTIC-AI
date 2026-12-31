@@ -14,7 +14,7 @@ from skills.captable.captable import build_scenarios
 from tests.skills.test_captable_build import _minimal_extraction, _reviewer, DOC_TEXT, _install_dataset, _complete_cla, _consolidated_artifact
 from tests.skills.test_captable_render import _snapshot, _computed
 
-QUOTE = 'Tenity shall hold 2.5% post-money.\nThe basis is A | B < C & D.'
+QUOTE = 'Sample Fund shall hold 2.5% post-money.\nThe basis is A | B < C & D.'
 
 
 def test_comment_schema_is_nullable_string_without_quote_review():
@@ -51,7 +51,7 @@ def test_final_report_copies_comments_and_preserves_calculations():
     computed = _computed(data)
     output = render_report(data, computed, "Narrative without the quote.")
     assert " Cap | Comments |" in output
-    assert 'Tenity shall hold 2.5% post-money.<br>The basis is A \\| B &lt; C &amp; D.' in output
+    assert 'Sample Fund shall hold 2.5% post-money.<br>The basis is A \\| B &lt; C &amp; D.' in output
     assert "Quoted provisions in Comments are not incorporated into the calculations and may require manual adjustment." in output
     assert data == untouched
     after = build_scenarios(data, valuation_date=date(2026, 9, 8))

@@ -45,10 +45,10 @@ def test_import_uses_linkedin_id_for_cache_filename_not_registry_key(
     registry = LinkedInRegistry(tmp_path / "linkedin-registry.json")
     registry.save(
         {
-            "Patrick Schuler": {
+            "Patrick Tester": {
                 "datasets": ["sictic-members"],
-                "full_name": "Patrick Schuler",
-                "linkedin_id": "schulerp",
+                "full_name": "Patrick Tester",
+                "linkedin_id": "testerp",
                 "status": "open",
             }
         }
@@ -57,8 +57,8 @@ def test_import_uses_linkedin_id_for_cache_filename_not_registry_key(
     import_file.write_text(
         json.dumps(
             {
-                "publicIdentifier": "schulerp",
-                "fullName": "Patrick Schuler",
+                "publicIdentifier": "testerp",
+                "fullName": "Patrick Tester",
             }
         ),
         encoding="utf-8",
@@ -72,10 +72,10 @@ def test_import_uses_linkedin_id_for_cache_filename_not_registry_key(
 
     assert count == 1
     assert get_storage().exists(
-        "storage/community/sictic-members/datasets/linkedin/schulerp.json"
+        "storage/community/sictic-members/datasets/linkedin/testerp.json"
     )
     assert not get_storage().exists(
-        "storage/community/sictic-members/datasets/linkedin/Patrick Schuler.json"
+        "storage/community/sictic-members/datasets/linkedin/Patrick Tester.json"
     )
     assert registry.load() == {}
 
@@ -86,8 +86,8 @@ def test_missing_cli_outputs_plain_linkedin_urls(monkeypatch):
         "missing_profiles",
         lambda: [
             {
-                "registry_key": "schulerp",
-                "linkedin_id": "schulerp",
+                "registry_key": "testerp",
+                "linkedin_id": "testerp",
                 "status": "open",
             },
             {
@@ -96,8 +96,8 @@ def test_missing_cli_outputs_plain_linkedin_urls(monkeypatch):
                 "status": "not_found",
             },
             {
-                "registry_key": "ralph-mogicato",
-                "linkedin_id": "ralph-mogicato",
+                "registry_key": "ralph-beispiel",
+                "linkedin_id": "ralph-beispiel",
                 "status": "failed",
             },
         ],
@@ -107,8 +107,8 @@ def test_missing_cli_outputs_plain_linkedin_urls(monkeypatch):
 
     assert result.exit_code == 0
     assert result.output == (
-        "https://www.linkedin.com/in/ralph-mogicato/\n"
-        "https://www.linkedin.com/in/schulerp/\n"
+        "https://www.linkedin.com/in/ralph-beispiel/\n"
+        "https://www.linkedin.com/in/testerp/\n"
     )
 
 

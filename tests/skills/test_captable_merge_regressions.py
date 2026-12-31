@@ -98,26 +98,26 @@ REGISTER = (
 
 
 def test_spaced_apostrophe_thousands_are_one_number():
-    """PDF conversion pads the Swiss apostrophe: "145 ' 832" is 145832."""
+    """PDF conversion pads the Swiss apostrophe: "152 ' 946" is 152946."""
     from lib.captable.table_evidence import numbers
 
-    assert 145832 in numbers("95 ' 832 145 ' 832")
-    assert 256311 in numbers("256'311")
-    assert 1941117 in numbers("1 941 117")
+    assert 152946 in numbers("81 ' 946 152 ' 946")
+    assert 318422 in numbers("318'422")
+    assert 1752338 in numbers("1 752 338")
 
 
 def test_name_tokens_interleaved_with_numbers_are_accepted():
     """Converted PDFs put the first name before and the surname after the certificate numbers."""
-    document = "| 26 | Alice 26 | 9'244 | ... | 27 Example 3013 |\n| 27 | Bob Example | 100 |"
-    row = {"name": "Alice Example", "current_common": 9244, "quote": "| 26 | Alice 26 | 9'244 |"}
+    document = "| 26 | Alice 26 | 8'135 | ... | 27 Example 3013 |\n| 27 | Bob Example | 100 |"
+    row = {"name": "Alice Example", "current_common": 8135, "quote": "| 26 | Alice 26 | 8'135 |"}
     assert not _review_table_evidence(document)({"entries": [row]}).problems
     row["name"] = "Alice Invented"
     assert _review_table_evidence(document)({"entries": [row]}).problems
 
 
 def test_numeral_broken_by_a_stray_space_is_accepted():
-    document = "| Carol Example | 12'036 21'66 6 |"
-    row = {"name": "Carol Example", "current_common": 21666, "quote": "| Carol Example | 12'036 21'66 6 |"}
+    document = "| Carol Example | 13'047 24'77 7 |"
+    row = {"name": "Carol Example", "current_common": 24777, "quote": "| Carol Example | 13'047 24'77 7 |"}
     assert not _review_table_evidence(document)({"entries": [row]}).problems
     row["current_common"] = 99999
     assert _review_table_evidence(document)({"entries": [row]}).problems

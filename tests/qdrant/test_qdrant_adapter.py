@@ -106,8 +106,8 @@ def test_query_passes_vector_and_limit_to_qdrant():
 def _query_adapter(client, *, exists: bool) -> QdrantAdapter:
     adapter = object.__new__(QdrantAdapter)
     adapter.client = client
-    adapter.collection_name = "proud-technology-test-embedding"
-    adapter.dataset_slug = "proud-technology"
+    adapter.collection_name = "sample-technology-test-embedding"
+    adapter.dataset_slug = "sample-technology"
     adapter.collection_exists = lambda: exists
     return adapter
 

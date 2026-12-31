@@ -164,7 +164,7 @@ class Person:
     def merge(self, other: 'Person') -> None:
         """Merges missing or richer attributes from another Person object into this one."""
         profile_owner = self.linkedin_id if self.linkedin_profile else ""
-        # Prefer longer, more complete names ("Johannes Aicher" > "J. Aicher")
+        # Prefer longer, more complete names ("Johannes Beispiel" > "J. Beispiel")
         if not self.full_name and other.full_name:
             self.full_name = other.full_name
         elif self.full_name and other.full_name and len(other.full_name) > len(self.full_name):

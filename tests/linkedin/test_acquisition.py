@@ -100,13 +100,13 @@ def test_submission_uses_harvest_input_contract_and_records_provider(tmp_path):
 
 def test_original_query_completes_requested_handle_and_keeps_canonical_payload(tmp_path):
     payload = {"publicIdentifier": "eglė", "id": "ACoEgle", "fullName": "Eglė",
-               "originalQuery": {"url": "https://linkedin.com/in/egl%C4%97-79338a10a/"}}
+               "originalQuery": {"url": "https://linkedin.com/in/egl%C4%97-123456ab/"}}
     instance, registry, actor, saved = coordinator(tmp_path, Actor([payload]))
-    register(registry, "eglė-79338a10a", dataset="one")
+    register(registry, "eglė-123456ab", dataset="one")
     instance.process()
     assert registry.load() == {}
     assert saved == [(payload, ["one"])]
-    assert records(tmp_path)[0]["canonical_ids"] == {"eglė-79338a10a": "eglė"}
+    assert records(tmp_path)[0]["canonical_ids"] == {"eglė-123456ab": "eglė"}
     assert actor.calls[-1] == ("delete", "run-one")
 
 
@@ -415,22 +415,22 @@ def test_alias_index_failure_keeps_run_and_replays_verified_redirect(tmp_path, m
 
 
 def test_filename_conflict_fails_only_its_request_and_keeps_local_evidence(tmp_path):
-    collision = {"publicIdentifier": "-laurenrath", "fullName": "Lauren Rath",
-                 "originalQuery": {"url": "https://linkedin.com/in/laurenrath/"}}
+    collision = {"publicIdentifier": "-laurensample", "fullName": "Lauren Sample",
+                 "originalQuery": {"url": "https://linkedin.com/in/laurensample/"}}
     valid = {"publicIdentifier": "jane", "fullName": "Jane Doe"}
     saved = []
     def save(payload, datasets):
         if payload is collision:
-            raise ValueError("LinkedIn filename collision at 'laurenrath.json'")
+            raise ValueError("LinkedIn filename collision at 'laurensample.json'")
         saved.append((payload, datasets))
         return payload["publicIdentifier"]
     instance, registry, actor, _ = coordinator(tmp_path, Actor([collision, valid]), store=save)
-    register(registry, "laurenrath")
+    register(registry, "laurensample")
     register(registry, "jane")
     instance.process()
     assert saved == [(valid, ["one"])]
-    assert set(registry.load()) == {"laurenrath"}
-    failed = registry.load()["laurenrath"]
+    assert set(registry.load()) == {"laurensample"}
+    failed = registry.load()["laurensample"]
     assert failed["status"] == "failed"
     assert "filename collision" in failed["last_error"]
     assert failed["next_retry_at"] is None
@@ -438,7 +438,7 @@ def test_filename_conflict_fails_only_its_request_and_keeps_local_evidence(tmp_p
     assert journal["phase"] == "reconciled"
     assert journal["results"] == [collision, valid]
     assert journal["canonical_ids"] == {"jane": "jane"}
-    assert journal["errors"]["laurenrath"]["kind"] == str(Kind.INVALID_RESPONSE)
+    assert journal["errors"]["laurensample"]["kind"] == str(Kind.INVALID_RESPONSE)
     instance.process()
     assert sum(name == "start" for name, _ in actor.calls) == 1
 
