@@ -6,12 +6,13 @@ from lib.cli import format_insights, run_command
 from lib.insights import InsightFile
 from lib.infrastructure.logging import get_logger
 from skills.startup_profile.startup_profile import startup_profile
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 
 
 
-app = typer.Typer(help="Generates a neutral, objective 5-point diagnostic of a startup.")
+app = typer.Typer(help=SKILL_REGISTRY["startup_profile"].description)
 
 
 @dataclass(frozen=True)

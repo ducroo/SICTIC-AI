@@ -296,7 +296,7 @@ def test_legacy_partial_snapshot_is_not_an_input(mock_env):
 def test_canonical_and_legacy_cli_selectors(monkeypatch, package, flag):
     module = import_module(f"skills.{package}.__main__")
     run = AsyncMock(return_value=[])
-    target_module = module if package == "captable_build" else import_module("skills.captable.__main__")
+    target_module = module if package == "captable_build" else import_module("skills.captable.captable")
     monkeypatch.setattr(target_module, "captable_build" if package == "captable_build" else "captable", run)
     result = CliRunner().invoke(module.app, ["build" if package == "captable_build" else "run", flag, "example"])
     assert result.exit_code == 0, result.output

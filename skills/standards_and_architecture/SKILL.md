@@ -786,19 +786,28 @@ the same underlying workflow.
 
 ### Skill table
 
-`SKILL_REGISTRY` in `skills/skill_registry.py` is the central table of skills.
-Write each fact about a skill once: include a property only when code reads it.
-Prompts and settings stay in `config/`, instructions in `SKILL.md`.
+`SKILL_REGISTRY` in `skills/skill_registry.py` is the central table of skills;
+every skill has an entry. Write each fact about a skill once, and add a property
+only when code reads it. Prompts and settings stay in `config/`, instructions in
+`SKILL.md`. `SkillSpec` in `skills/skill_spec.py` documents the properties.
 
-An entry with `inputs` also declares its `summary` and every parameter of its
-workflow. Its direct CLI and its harness command are built from that entry; do
-not parse those inputs or repeat that description elsewhere. Tests compare the
-entry with the workflow's signature and defaults. `expert_search` and
-`potential_investors` declare their inputs in the table; other skills still
-declare them in `__main__.py` and `skills/harness/harness.py`.
+- `func` and `render` name functions as text. Do not import workflows in the
+  table: the harness and every CLI read it at start-up.
+- `inputs` declares the workflow's parameters. The harness command is built from
+  them, and so is the direct CLI unless it needs subcommands, a batch mode or its
+  own exit codes. Do not parse those inputs or repeat the summary elsewhere.
+- `side_effects` states what the skill does outside the repository's storage and
+  index beyond reading and model calls, such as sending email or ordering
+  profiles. It is shown in the harness help and the CLI help.
+- `harness=False` keeps a skill with inputs out of the harness and so out of the
+  hosted review site.
+- `bulk_refresh=False` keeps a skill out of every bulk refresh: `all` and stage
+  defaults skip it, and naming it is an error.
 
-`bulk_refresh=False` keeps a skill out of every bulk refresh: `all` and stage
-defaults skip it, and naming it is an error.
+Tests compare the entries with the skill directories and with the signatures and
+defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
+hand in `skills/harness/harness.py`; the options of `startup_website_import` are
+declared in its own CLI.
 
 ### CLI and harness
 
@@ -816,9 +825,9 @@ rules. Existing positional syntax and list parsing remain supported. Older optio
 spellings remain compatibility aliases; document and prefer canonical names.
 These naming rules do not rename Python APIs or change workflow input behavior.
 
-Keep Typer entry points in `__main__.py`. They parse and validate
-arguments, call the public API and format results; business logic
-belongs in the implementation.
+Keep Typer entry points in `__main__.py`, built with `build_cli` where the
+skill table declares the inputs. They parse and validate arguments, call the
+public API and format results; business logic belongs in the implementation.
 
 Use `lib.cli.run_command` and `format_insights` where applicable.
 Programmatic callers import the public API rather than invoking a CLI.
@@ -832,7 +841,7 @@ Harness registration does not imply bulk_refresh registration.
 
 ### Bulk-refresh registry
 
-Register batch workflows in `skills/skill_registry.py` with their
+Register batch workflows in the [skill table](#skill-table) with their
 callable, supported domains and prerequisite skill keys.
 The registry also owns `mandatory_stages` for default per-dataset selection.
 `excluded_mandatory_stages` suppresses defaults at selected stages without

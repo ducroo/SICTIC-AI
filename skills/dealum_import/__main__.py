@@ -4,8 +4,9 @@ import typer
 
 from lib.startups.dealum import DealumReconciliationError
 from skills.dealum_import.dealum_import import dealum_import
+from skills.skill_registry import SKILL_REGISTRY
 
-app = typer.Typer(help="Import startup applications and linked documents from Dealum.")
+app = typer.Typer(help=SKILL_REGISTRY["dealum_import"].description)
 
 
 @app.command()

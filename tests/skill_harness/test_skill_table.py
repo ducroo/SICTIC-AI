@@ -2,15 +2,26 @@
 
 import importlib
 import inspect
+from pathlib import Path
+import subprocess
+import sys
 from unittest.mock import AsyncMock
 
 import pytest
+from typer.main import get_command
 from typer.testing import CliRunner
 
 from skills.harness.harness import HarnessUsageError, build_registry, execute_command
 from skills.skill_registry import SKILL_REGISTRY
 from skills.skill_spec import SkillSpec
 
+SKILLS_ROOT = Path(__file__).resolve().parents[2] / "skills"
+# Workflow parameters that only Python callers use.
+PYTHON_ONLY = {
+    "import_companyresearch": {"storage", "adapter"},
+    "person_profile": {"include_dataset_context"},
+    "suggested_startups": {"dataset_name"},
+}
 DECLARED = {name: spec for name, spec in SKILL_REGISTRY.items() if spec.inputs is not None}
 each_declared = pytest.mark.parametrize("name", DECLARED)
 
@@ -26,47 +37,84 @@ def workflow(monkeypatch):
     return replace
 
 
-def test_trial_skills_declare_their_inputs():
-    assert {"expert_search", "potential_investors"} <= set(DECLARED)
+def test_every_skill_is_in_the_table():
+    skills = {path.parent.name for path in SKILLS_ROOT.glob("*/SKILL.md")}
+    assert set(SKILL_REGISTRY) == skills
+    assert all(spec.summary for spec in SKILL_REGISTRY.values())
 
 
-@pytest.mark.parametrize("name", SKILL_REGISTRY)
+@pytest.mark.parametrize("name", [name for name, spec in SKILL_REGISTRY.items() if spec.func is not None])
 def test_entry_runs_the_workflow_named_after_the_skill(name):
     workflow = SKILL_REGISTRY[name].load()
     assert workflow.__name__ == name
     assert workflow.__module__.startswith(f"skills.{name}")
-    if SKILL_REGISTRY[name].bulk_refresh:
+
+
+@pytest.mark.parametrize("name", SKILL_REGISTRY)
+def test_only_bulk_refresh_skills_have_bulk_refresh_settings(name):
+    spec = SKILL_REGISTRY[name]
+    assert spec.bulk_refresh == bool(spec.domains)
+    if spec.bulk_refresh:
         # Bulk refresh passes the dataset as the only argument.
-        inspect.signature(workflow).bind("example")
+        inspect.signature(spec.load()).bind("example")
+    else:
+        assert not (spec.depends_on or spec.mandatory_stages or spec.excluded_mandatory_stages or spec.prepares_sources)
 
 
 @each_declared
 def test_declared_inputs_match_the_workflow_signature(name):
     spec = DECLARED[name]
     parameters = inspect.signature(spec.load()).parameters
-    declared = {item.parameter: item for item in spec.inputs}
+    declared = {item.parameter for item in spec.inputs}
+    assert set(parameters) - declared == PYTHON_ONLY.get(name, set())
+    assert declared <= set(parameters)
 
-    assert set(declared) == set(parameters)
-    for key, item in declared.items():
-        default = parameters[key].default
-        assert item.required == (default is inspect.Parameter.empty), key
+    # Required inputs are passed by position, so they come first and in order.
+    required = [item.parameter for item in spec.inputs if item.required]
+    assert required == list(parameters)[:len(required)]
+    for item in spec.inputs:
+        default = parameters[item.parameter].default
+        assert item.required == (default is inspect.Parameter.empty), item.name
         if not item.required:
-            assert item.default == default, key
+            assert item.default == default, item.name
 
 
 @each_declared
-def test_harness_and_cli_show_the_table_entry(name):
+def test_harness_shows_the_table_entry(name):
     spec = DECLARED[name]
-    assert spec.summary
-    command = build_registry()[f"/{name}"]
-    assert command.description == spec.summary
-
-    app = importlib.import_module(f"skills.{name}.__main__").app
-    [cli_command] = app.registered_commands
-    assert app.info.help == spec.summary
-    assert set(inspect.signature(cli_command.callback).parameters) == {item.name for item in spec.inputs}
+    command = build_registry().get(f"/{name}")
+    if not spec.harness:
+        assert command is None
+        return
+    assert command.description == spec.description
     for item in spec.inputs:
-        assert (f"<{item.name}>" if item.required else item.option) in command.usage
+        assert item.name.replace("_", "-") in command.usage.replace("_", "-")
+
+
+@each_declared
+def test_cli_accepts_the_inputs_in_the_table(name):
+    command = get_command(importlib.import_module(f"skills.{name}.__main__").app)
+    if hasattr(command, "commands"):
+        command = command.commands["build" if name == "captable_build" else "run"]
+    accepted = {option for parameter in command.params for option in parameter.opts}
+    for item in DECLARED[name].inputs:
+        assert set(item.flags) <= accepted or item.name in accepted, item.name
+
+
+def test_side_effects_are_shown_before_a_skill_runs():
+    assert "Side effects: emails" in SKILL_REGISTRY["application_feedback"].description
+    app = importlib.import_module("skills.application_feedback.__main__").app
+    assert "Side effects: emails" in " ".join(CliRunner().invoke(app, ["--help"]).output.split())
+    assert "Side effects: orders company research" in build_registry()["/import_companyresearch"].description
+
+
+def test_reading_the_table_does_not_import_the_workflows():
+    code = (
+        "import sys; import skills.harness.harness as harness; harness.build_registry(); "
+        "print([name for name in harness.SKILL_REGISTRY if f'skills.{name}.{name}' in sys.modules and name != 'harness'])"
+    )
+    result = subprocess.run([sys.executable, "-c", code], cwd=SKILLS_ROOT.parent, capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "[]"
 
 
 @pytest.mark.parametrize("name,people", [("expert_search", "experts"), ("potential_investors", "investors")])
@@ -80,8 +128,8 @@ def test_harness_and_cli_show_the_table_entry(name):
 async def test_harness_passes_every_option(workflow, name, people, options, include, exclude, top_k):
     mock = workflow(name)
     await execute_command([f"/{name}", "Example One", *options])
-    mock.assert_awaited_once_with(**{
-        "startup_name": "Example One", f"target_{people}": include, f"exclude_{people}": exclude, "top_k": top_k,
+    mock.assert_awaited_once_with("Example One", **{
+        f"target_{people}": include, f"exclude_{people}": exclude, "top_k": top_k,
     })
 
 
@@ -97,8 +145,8 @@ def test_cli_keeps_its_options(workflow, name, people, flags):
         startup, "Example One", include, "Jane Doe, John Doe", exclude, "a@example.com", top_k, "3",
     ])
     assert result.exit_code == 0, result.output
-    mock.assert_awaited_once_with(**{
-        "startup_name": "Example One", f"target_{people}": ["Jane Doe", "John Doe"],
+    mock.assert_awaited_once_with("Example One", **{
+        f"target_{people}": ["Jane Doe", "John Doe"],
         f"exclude_{people}": ["a@example.com"], "top_k": 3,
     })
 

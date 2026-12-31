@@ -7,7 +7,7 @@ import json
 import re
 import tempfile
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from lib.datasets.paths import dataset_location_for_domain
@@ -255,3 +255,8 @@ async def import_companyresearch(
     if uid is not None:
         uid = normalize_uid(uid)
     return await asyncio.to_thread(_locked, startup, uid, company_name, storage or get_storage(), adapter)
+
+
+def render_results(results: list[CompanyResearchImportResult]) -> str:
+    """Render the operational results as JSON."""
+    return json.dumps([asdict(result) for result in results], ensure_ascii=False, indent=2)

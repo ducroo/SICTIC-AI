@@ -33,7 +33,7 @@ def test_startup_traction_cli_awaits_async_function(mocker):
     async def fake_startup_traction(startup):
         return [FakeInsight(f"insights/{startup}/traction.md", f"traction for {startup}")]
 
-    mocker.patch("skills.startup_traction.__main__.startup_traction", side_effect=fake_startup_traction)
+    mocker.patch("skills.startup_traction.startup_traction.startup_traction", side_effect=fake_startup_traction)
     result = CliRunner().invoke(app, ["--startup", "avientus"])
 
     assert result.exit_code == 0
@@ -47,7 +47,7 @@ def test_dd_checks_cli_awaits_async_function(mocker):
     async def fake_dd_checks(startup):
         return [FakeInsight(f"insights/{startup}/dd.md", "DD checks complete")]
 
-    mocker.patch("skills.dd_checks.__main__.dd_checks", side_effect=fake_dd_checks)
+    mocker.patch("skills.dd_checks.dd_checks.dd_checks", side_effect=fake_dd_checks)
     result = CliRunner().invoke(app, ["--startup", "avientus"])
 
     assert result.exit_code == 0
@@ -68,7 +68,7 @@ def test_dd_priorities_cli_awaits_async_function(mocker):
         ]
 
     mocker.patch(
-        "skills.dd_priorities.__main__.dd_priorities",
+        "skills.dd_priorities.dd_priorities.dd_priorities",
         side_effect=fake_dd_priorities,
     )
     result = CliRunner().invoke(app, ["--startup", "avientus"])
@@ -91,7 +91,7 @@ def test_submission_ready_cli_awaits_async_function(mocker):
         ]
 
     mocker.patch(
-        "skills.submission_ready.__main__.submission_ready",
+        "skills.submission_ready.submission_ready.submission_ready",
         side_effect=fake_submission_ready,
     )
     result = CliRunner().invoke(app, ["--startup", "avientus"])

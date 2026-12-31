@@ -26,11 +26,12 @@ from skills.dataset_maintenance.insight_manifests import migrate_insight_manifes
 from skills.dataset_maintenance.migrations import build_migration_plan, apply_migration_plan
 from lib.insights.locking import atomic_write
 from lib.storage import get_storage
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 app = typer.Typer(
     add_completion=False,
-    help="Dataset storage and Qdrant maintenance.",
+    help=SKILL_REGISTRY["dataset_maintenance"].description,
 )
 
 

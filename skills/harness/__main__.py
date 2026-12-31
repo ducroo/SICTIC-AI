@@ -10,9 +10,10 @@ configure_runtime_noise()
 from lib.infrastructure.logging import get_logger
 from lib.litellm_cleanup import close_litellm_sessions
 from skills.harness.harness import execute_command, run
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(help="Lightweight slash-command CLI harness for SICTIC-AI skills.")
+app = typer.Typer(help=SKILL_REGISTRY["harness"].description)
 
 INTERACTIVE_CONDA_HINT = (
     "Interactive harness mode requires a live terminal stdin. "

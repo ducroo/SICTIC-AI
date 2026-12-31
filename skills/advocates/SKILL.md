@@ -43,9 +43,9 @@ Repeated invocations can replace the same event/model report.
 conda run -n sictic-env python -m skills.harness '/advocates "<EVENT_NAME>" --description "<EVENT_DESCRIPTION>"'
 ```
 
-The direct CLI uses `--event` and `--description`, with optional comma-separated
-`--include`/`--exclude` and `--top-k` (default 16). The harness exposes only the
-event and description.
+Both accept `--description` and the optional comma-separated `--include`/`--exclude`
+and `--top-k` (default 16). The harness takes the event by position and the
+direct CLI as `--event`.
 
 ## References
 

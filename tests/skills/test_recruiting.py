@@ -225,13 +225,14 @@ def test_criteria_reviewer_rejects_h1_and_accepts_no_keywords():
 
 def test_cli_passes_file_contents_and_rejects_conflicting_inputs(tmp_path, monkeypatch):
     module = importlib.import_module("skills.recruiting.__main__")
+    implementation = importlib.import_module("skills.recruiting.recruiting")
     job = tmp_path / "job.md"
     job.write_text("Actual job advert")
     run = AsyncMock(return_value=[])
-    monkeypatch.setattr(module, "recruiting", run)
+    monkeypatch.setattr(implementation, "recruiting", run)
     result = CliRunner().invoke(module.app, ["--dataset", DATASET, "--criteria-file", str(job)])
     assert result.exit_code == 0, result.output
-    run.assert_awaited_once_with(DATASET, "Actual job advert")
+    run.assert_awaited_once_with(DATASET, criteria="Actual job advert")
     result = CliRunner().invoke(module.app, [
         "--dataset", DATASET, "--criteria", "text", "--criteria-file", str(job),
     ])
@@ -240,14 +241,14 @@ def test_cli_passes_file_contents_and_rejects_conflicting_inputs(tmp_path, monke
 
 @pytest.mark.asyncio
 async def test_harness_passes_criteria_file(tmp_path, monkeypatch):
-    module = importlib.import_module("skills.harness.harness")
-    package = importlib.import_module("skills.recruiting")
+    harness = importlib.import_module("skills.harness.harness")
+    implementation = importlib.import_module("skills.recruiting.recruiting")
     run = AsyncMock(return_value=[])
-    monkeypatch.setattr(package, "recruiting", run)
+    monkeypatch.setattr(implementation, "recruiting", run)
     job = tmp_path / "job.md"
     job.write_text("Job description")
-    await module._recruiting([DATASET, "--criteria-file", str(job)])
-    run.assert_awaited_once_with(DATASET, "Job description")
+    await harness.execute_command(["/recruiting", DATASET, "--criteria-file", str(job)])
+    run.assert_awaited_once_with(DATASET, criteria="Job description")
 
 
 @pytest.mark.asyncio

@@ -26,8 +26,8 @@ from skills.harness.harness import dispatch_command, help_text
             "person_profile",
             ["--dataset", "members", "--persons", "Jane Doe, John Doe"],
             ["--dataset", "members", "--person", "Jane Doe, John Doe"],
-            (),
-            {"dataset_name": "members", "names": ["Jane Doe", "John Doe"]},
+            ("members",),
+            {"names": ["Jane Doe", "John Doe"]},
         ),
         (
             "suggested_startups",
@@ -40,8 +40,8 @@ from skills.harness.harness import dispatch_command, help_text
             "submission_ready",
             ["--startups", "Example One", "--startups", "Example Two"],
             ["--startup", "Example One", "--startup", "Example Two"],
-            (["Example One", "Example Two"],),
-            {},
+            (),
+            {"startups": ["Example One", "Example Two"]},
         ),
         ("team_profile_revised", ["--startup", "Example One"], ["--dataset", "Example One"], ("Example One",), {}),
         ("sha_review", ["--startup", "Example One"], ["--dataset", "Example One"], ("Example One",), {}),
@@ -59,7 +59,7 @@ def test_selectors_preserve_python_calls(
 ):
     module = importlib.import_module(f"skills.{skill}.__main__")
     workflow = AsyncMock(return_value=[])
-    monkeypatch.setattr(module, skill, workflow)
+    monkeypatch.setattr(importlib.import_module(f"skills.{skill}.{skill}"), skill, workflow)
 
     result = CliRunner().invoke(module.app, old if legacy else canonical)
 
@@ -149,7 +149,7 @@ async def test_harness_investor_dataset_aliases(monkeypatch, option):
 
     await dispatch_command(["/investor_profile", option, "Example Members"])
 
-    workflow.assert_awaited_once_with(source_dataset="Example Members")
+    workflow.assert_awaited_once_with(source_dataset="Example Members", names=None)
 
 
 @pytest.mark.asyncio

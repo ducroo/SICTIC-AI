@@ -3,9 +3,10 @@ import typer
 from lib.cli import run_command
 from lib.infrastructure.logging import get_logger
 from skills.ranking.ranking_persons import ranking_persons
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
-app = typer.Typer(help="Ranking module for SICTIC-AI")
+app = typer.Typer(help=SKILL_REGISTRY["ranking"].description)
 
 @app.command()
 def main(

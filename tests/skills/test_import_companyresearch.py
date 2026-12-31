@@ -426,11 +426,10 @@ def test_cli_and_harness_share_optional_arguments(monkeypatch):
     fake.assert_awaited_with(None, uid=None, company_name=None)
     assert CliRunner().invoke(cli.app, ["example", "--uid", UID]).exit_code == 0
     fake.assert_awaited_with("example", uid=UID, company_name=None)
-    package = importlib.import_module("skills.import_companyresearch")
-    monkeypatch.setattr(package, "import_companyresearch", fake)
+    monkeypatch.setattr(workflow, "import_companyresearch", fake)
     from skills.harness.harness import dispatch_command
     assert asyncio.run(dispatch_command('/import_companyresearch example --company-name "Example AG"')) == "[]"
-    fake.assert_awaited_with("example", uid=None, company_name="Example AG")
+    fake.assert_awaited_with(startup="example", uid=None, company_name="Example AG")
 
 
 def test_cli_hold_is_success_not_failure(monkeypatch):
