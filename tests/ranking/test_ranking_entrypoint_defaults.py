@@ -23,7 +23,7 @@ def test_direct_cli_default_and_explicit_limit(
     mock_env, monkeypatch, skill, api, args, limit, option, command, explicit_limit,
 ):
     cli = import_module(f"skills.{skill}.__main__")
-    # A CLI built from a skill definition loads the workflow from its own module.
+    # A CLI built from the skill table loads the workflow from its own module.
     owner = cli if hasattr(cli, api) else import_module(f"skills.{skill}.{api}")
     api_signature = signature(getattr(owner, api))
     received = []

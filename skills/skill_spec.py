@@ -1,7 +1,6 @@
-"""The single definition of a skill, shared by its CLI, the harness and bulk refresh.
+"""The entry of a skill in the central table, and the CLI built from it.
 
-A skill describes itself once in `skills/<name>/definition.py`. That module must
-stay cheap to import: it names the workflow in `run` instead of importing it.
+The table itself is `SKILL_REGISTRY` in `skills/skill_registry.py`.
 """
 
 from __future__ import annotations
@@ -78,21 +77,37 @@ class NameList(SkillInput):
         return names
 
 
-@dataclass(frozen=True, kw_only=True)
-class SkillDefinition:
-    name: str
-    summary: str
-    # The workflow as "module:function".
-    run: str
-    inputs: tuple[SkillInput, ...]
-    # Bulk refresh: supported dataset domains and prerequisite skills.
-    domains: frozenset[str] = frozenset()
-    depends_on: tuple[str, ...] = ()
+SkillCallable = Callable[..., object]
 
-    def load(self) -> Callable[..., Any]:
-        """Import and return the workflow function."""
-        module, function = self.run.split(":")
+
+@dataclass(frozen=True)
+class SkillSpec:
+    # The workflow, or its "module:function" to import it only when it runs.
+    func: SkillCallable | str
+    domains: frozenset[str]
+    depends_on: tuple[str, ...] = ()
+    # "*" means every resolved stage; None means positively absent from Dealum.
+    mandatory_stages: frozenset[str | None] = frozenset()
+    prepares_sources: bool = False
+    # Suppress wildcard defaults for these stages, never explicit selection.
+    excluded_mandatory_stages: frozenset[str] = frozenset()
+    # False keeps the skill out of every bulk refresh, also when it is named.
+    bulk_refresh: bool = True
+    summary: str = ""
+    # None: the skill still declares its inputs in its CLI and in the harness.
+    inputs: tuple[SkillInput, ...] | None = None
+
+    def load(self) -> SkillCallable:
+        """Return the workflow function, importing it when needed."""
+        if not isinstance(self.func, str):
+            return self.func
+        module, function = self.func.split(":")
         return getattr(importlib.import_module(module), function)
+
+    def declared_inputs(self) -> tuple[SkillInput, ...]:
+        if self.inputs is None:
+            raise ValueError("This skill does not declare its inputs in the skill table.")
+        return self.inputs
 
     def arguments(self, values: dict[str, Any]) -> dict[str, Any]:
         """Turn parsed values, keyed by input name, into workflow arguments.
@@ -100,29 +115,22 @@ class SkillDefinition:
         Raises:
             ValueError: A value is not valid for its input.
         """
-        return {item.parameter: item.convert(values[item.name]) for item in self.inputs}
-
-    @property
-    def usage(self) -> str:
-        """Harness syntax: required inputs by position, the others as options."""
-        parts = [f"/{self.name}"]
-        parts += [f"<{item.name}>" for item in self.inputs if item.required]
-        parts += [f"[{item.option} {item.label}]" for item in self.inputs if not item.required]
-        return " ".join(parts)
+        return {item.parameter: item.convert(values[item.name]) for item in self.declared_inputs()}
 
 
-def build_cli(definition: SkillDefinition) -> typer.Typer:
+def build_cli(name: str, spec: SkillSpec) -> typer.Typer:
     """Build the direct command line of a skill, with every input as an option."""
-    app = typer.Typer(help=definition.summary)
-    logger = get_logger(f"skills.{definition.name}")
+    app = typer.Typer(help=spec.summary)
+    logger = get_logger(f"skills.{name}")
+    inputs = spec.declared_inputs()
 
     def main(**values: Any) -> None:
         try:
-            arguments = definition.arguments(values)
+            arguments = spec.arguments(values)
         except ValueError as error:
             raise typer.BadParameter(str(error)) from error
-        result = run_command(
-            lambda: definition.load()(**arguments),
+        result: Any = run_command(
+            lambda: spec.load()(**arguments),
             logger=logger,
             error_prefix="Execution failed",
         )
@@ -130,7 +138,7 @@ def build_cli(definition: SkillDefinition) -> typer.Typer:
 
     # Typer reads the options from the signature.
     parameters = []
-    for item in definition.inputs:
+    for item in inputs:
         flags = [item.option] + ([f"-{item.short}"] if item.short else [])
         parameters.append(inspect.Parameter(
             item.name,
@@ -139,6 +147,6 @@ def build_cli(definition: SkillDefinition) -> typer.Typer:
             annotation=item.cli_type,
         ))
     setattr(main, "__signature__", inspect.Signature(parameters))
-    main.__annotations__ = {item.name: item.cli_type for item in definition.inputs}
+    main.__annotations__ = {item.name: item.cli_type for item in inputs}
     app.command()(main)
     return app

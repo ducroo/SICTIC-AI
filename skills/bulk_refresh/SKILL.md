@@ -138,6 +138,7 @@ directly without another entry point.
 Independent ready jobs run concurrently. Cross-domain dependencies cover
 prerequisite nodes within the selected dataset scope; they do not add datasets.
 The [registry](../skill_registry.py) owns supported domains and dependencies.
+Entries with `bulk_refresh=False` never run here.
 
 After each job batch containing successful `persons_in_dataset` jobs, collect
 LinkedIn results again for those datasets before the next batch can start

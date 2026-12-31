@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import inspect
 import shlex
 from dataclasses import dataclass
 from typing import Awaitable, Callable, Dict, List
@@ -7,9 +8,7 @@ from typing import Awaitable, Callable, Dict, List
 from lib.cli import format_insights
 from lib.insights import InsightFile
 from lib.infrastructure.logging import get_logger
-from skills.expert_search.definition import DEFINITION as EXPERT_SEARCH
-from skills.potential_investors.definition import DEFINITION as POTENTIAL_INVESTORS
-from skills.skill_definition import SkillDefinition
+from skills.skill_registry import SKILL_REGISTRY
 
 logger = get_logger(__name__)
 
@@ -383,23 +382,35 @@ async def _import_companyresearch(args: List[str]) -> str:
     return json.dumps([asdict(result) for result in results], ensure_ascii=False, indent=2)
 
 
-def _defined_command(definition: SkillDefinition) -> HarnessCommand:
-    """Expose a skill that has a definition as a slash command."""
+def _table_command(name: str) -> HarnessCommand:
+    """Expose a skill whose inputs are in the skill table as a slash command.
+
+    Required inputs are given by position, the others as options.
+    """
+    spec = SKILL_REGISTRY[name]
+    required = [item for item in spec.declared_inputs() if item.required]
+    optional = [item for item in spec.declared_inputs() if not item.required]
+    usage = " ".join([
+        f"/{name}",
+        *(f"<{item.name}>" for item in required),
+        *(f"[{item.option} {item.label}]" for item in optional),
+    ])
+
     async def handler(args: List[str]) -> str:
-        parser = _parser(f"/{definition.name}")
-        for item in definition.inputs:
-            if item.required:
-                parser.add_argument(item.name, type=item.cli_type)
-            else:
-                parser.add_argument(item.option, dest=item.name, type=item.cli_type, default=item.default)
+        parser = _parser(f"/{name}")
+        for item in required:
+            parser.add_argument(item.name, type=item.cli_type)
+        for item in optional:
+            parser.add_argument(item.option, dest=item.name, type=item.cli_type, default=item.default)
         values = vars(parser.parse_args(args))
         try:
-            arguments = definition.arguments(values)
+            arguments = spec.arguments(values)
         except ValueError as error:
-            raise HarnessUsageError(f"{error}\nUsage: {definition.usage}") from error
-        return _format_result(await definition.load()(**arguments))
+            raise HarnessUsageError(f"{error}\nUsage: {usage}") from error
+        result = spec.load()(**arguments)
+        return _format_result(await result if inspect.isawaitable(result) else result)
 
-    return HarnessCommand(f"/{definition.name}", definition.usage, definition.summary, handler)
+    return HarnessCommand(f"/{name}", usage, spec.summary, handler)
 
 
 def build_registry() -> Dict[str, HarnessCommand]:
@@ -415,8 +426,8 @@ def build_registry() -> Dict[str, HarnessCommand]:
         HarnessCommand("/team_profile", "/team_profile <startup>", "Generate a team profile.", _team_profile),
         HarnessCommand("/team_profile_revised", "/team_profile_revised <startup>", "Assess team checklists and synthesize each category.", _team_profile_revised),
         HarnessCommand("/investor_profile", "/investor_profile [--dataset dataset]", "Build investor profiles.", _investor_profile),
-        _defined_command(EXPERT_SEARCH),
-        _defined_command(POTENTIAL_INVESTORS),
+        _table_command("expert_search"),
+        _table_command("potential_investors"),
         HarnessCommand(
             "/member_preferences",
             "/member_preferences [--dataset sictic-members]",

@@ -1,8 +1,7 @@
-"""A skill definition matches its workflow and drives every way to start it."""
+"""The skill table matches the code and drives every way to start a skill."""
 
 import importlib
 import inspect
-from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
@@ -10,32 +9,42 @@ from typer.testing import CliRunner
 
 from skills.harness.harness import HarnessUsageError, build_registry, execute_command
 from skills.skill_registry import SKILL_REGISTRY
+from skills.skill_spec import SkillSpec
 
-SKILLS_ROOT = Path(__file__).resolve().parents[2] / "skills"
-DEFINITIONS = {
-    path.parent.name: importlib.import_module(f"skills.{path.parent.name}.definition").DEFINITION
-    for path in sorted(SKILLS_ROOT.glob("*/definition.py"))
-}
-each_definition = pytest.mark.parametrize("name", DEFINITIONS)
+DECLARED = {name: spec for name, spec in SKILL_REGISTRY.items() if spec.inputs is not None}
+each_declared = pytest.mark.parametrize("name", DECLARED)
 
 
 @pytest.fixture
 def workflow(monkeypatch):
     """Replace a skill's workflow with a mock that records its arguments."""
     def replace(name):
-        module, function = DEFINITIONS[name].run.split(":")
+        module, function = SKILL_REGISTRY[name].func.split(":")
         mock = AsyncMock(return_value=[])
         monkeypatch.setattr(importlib.import_module(module), function, mock)
         return mock
     return replace
 
 
-@each_definition
-def test_definition_matches_the_workflow_signature(name):
-    definition = DEFINITIONS[name]
-    assert definition.name == name
-    parameters = inspect.signature(definition.load()).parameters
-    declared = {item.parameter: item for item in definition.inputs}
+def test_trial_skills_declare_their_inputs():
+    assert {"expert_search", "potential_investors"} <= set(DECLARED)
+
+
+@pytest.mark.parametrize("name", SKILL_REGISTRY)
+def test_entry_runs_the_workflow_named_after_the_skill(name):
+    workflow = SKILL_REGISTRY[name].load()
+    assert workflow.__name__ == name
+    assert workflow.__module__.startswith(f"skills.{name}")
+    if SKILL_REGISTRY[name].bulk_refresh:
+        # Bulk refresh passes the dataset as the only argument.
+        inspect.signature(workflow).bind("example")
+
+
+@each_declared
+def test_declared_inputs_match_the_workflow_signature(name):
+    spec = DECLARED[name]
+    parameters = inspect.signature(spec.load()).parameters
+    declared = {item.parameter: item for item in spec.inputs}
 
     assert set(declared) == set(parameters)
     for key, item in declared.items():
@@ -45,16 +54,19 @@ def test_definition_matches_the_workflow_signature(name):
             assert item.default == default, key
 
 
-@each_definition
-def test_harness_and_bulk_refresh_use_the_definition(name):
-    definition = DEFINITIONS[name]
+@each_declared
+def test_harness_and_cli_show_the_table_entry(name):
+    spec = DECLARED[name]
+    assert spec.summary
     command = build_registry()[f"/{name}"]
-    assert (command.usage, command.description) == (definition.usage, definition.summary)
+    assert command.description == spec.summary
 
-    if definition.domains:
-        spec = SKILL_REGISTRY[name]
-        assert spec.func is definition.load()
-        assert (spec.domains, spec.depends_on) == (definition.domains, definition.depends_on)
+    app = importlib.import_module(f"skills.{name}.__main__").app
+    [cli_command] = app.registered_commands
+    assert app.info.help == spec.summary
+    assert set(inspect.signature(cli_command.callback).parameters) == {item.name for item in spec.inputs}
+    for item in spec.inputs:
+        assert (f"<{item.name}>" if item.required else item.option) in command.usage
 
 
 @pytest.mark.parametrize("name,people", [("expert_search", "experts"), ("potential_investors", "investors")])
@@ -109,3 +121,20 @@ def test_cli_reports_a_failed_workflow(workflow):
     result = CliRunner().invoke(app, ["--startup", "Example One"])
     assert result.exit_code == 1
     assert "Execution failed: fixture failure" in result.output
+
+
+def test_bulk_refresh_leaves_out_skills_that_do_not_allow_it(monkeypatch):
+    bulk = importlib.import_module("skills.bulk_refresh.bulk_refresh")
+    blocked = SkillSpec(
+        func="skills.example:example", domains=frozenset({"startups"}),
+        mandatory_stages=frozenset({"*"}), bulk_refresh=False,
+    )
+    monkeypatch.setitem(SKILL_REGISTRY, "example", blocked)
+    scope = bulk._DatasetScope(("acme",), {"acme": "startups"}, {"acme": "Pitched @ SICTIC"})
+
+    for skills in (None, "all"):
+        available, planned, _ = bulk._plan_jobs(scope, skills)
+        assert planned
+        assert ("acme", "example") not in available | planned
+    with pytest.raises(ValueError, match="not allowed in bulk refresh: example"):
+        bulk._plan_jobs(scope, "example")

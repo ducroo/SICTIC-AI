@@ -59,7 +59,7 @@ position and the direct CLI as `--startup`.
 
 ## References
 
-- [Definition: inputs, summary and prerequisites](definition.py)
+- [Skill table: inputs, summary and prerequisites](../skill_registry.py)
 - [Implementation](potential_investors.py)
 - [Objective](../../config/potential_investors/objective.md)
 - [Shared ranking contracts](../ranking/SKILL.md)
