@@ -16,4 +16,4 @@ Evaluate members based on their ability to act as a 'face' for the SICTIC brand.
 
 * **Tone:** The ideal candidate should come across as a seasoned, credible authority within the startup investment space.
 
-* **Comprehensive Scan:** Do not rely solely on "Executive Summary". Review the "Professional Experience", "Education", and "Investment Track Record and Preferences" sections for credibility, ecosystem involvement, and relevant domain knowledge.
+* **Comprehensive Scan:** Do not rely solely on "About". Review the "Experience", "Education", and "Investment Track Record and Preferences" sections for credibility, ecosystem involvement, and relevant domain knowledge. The statuses in "Investment Track Record and Preferences" express interest in a startup, not completed investments. A profile without that section has no recorded activity; do not conclude that the person has never invested.

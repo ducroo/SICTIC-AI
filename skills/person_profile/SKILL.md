@@ -41,9 +41,15 @@ The profile prompt resolves attribution and ignores uncertain or unrelated evide
 The roster and retrieval settings participate in profile freshness, so new name
 collisions invalidate generated profiles; manual profiles retain precedence.
 
-Biographical and founder-trait instructions always belong to the standard prompt.
-Apply the trait assessment only to explicitly identified active founders; keep
-other people factual. [Shared profile standards](../standards_and_architecture/SKILL.md#standard-person-profiles)
+The prompt fixes the headings and their order. The model copies the LinkedIn texts
+word for word, adds details from other sources below them with their source, and
+keeps the LinkedIn version where sources differ. Sections without content are left
+out. The founder-trait section is only for active founders of an operating startup.
+The last section, "Investment Track Record and Preferences", comes from the same
+evidence: a track record such as `datasets/track-record/<linkedin-id>.md` enters
+`Person.dossier` like any other document of the person. No code handles it
+separately. Without the section, no activity is recorded.
+[Shared profile standards](../standards_and_architecture/SKILL.md#standard-person-profiles)
 own identifiers, filenames, manual precedence and compatibility between consumers.
 Profile filenames remain slugified; roster IDs and the `linkedin-id` metadata
 header preserve the original handle. Shared filename-owner and metadata checks

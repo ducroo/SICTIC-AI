@@ -192,7 +192,7 @@ def load_investor_profiles(
     for person in investors:
         selected = InsightFile(
             dataset=dataset,
-            skill="investor_profile",
+            skill="person_profile",
             model="manual",
             identifier=person.linkedin_id,
             subdir=True,
@@ -203,6 +203,6 @@ def load_investor_profiles(
         profiles[person.linkedin_id] = selected.content()
     if missing:
         raise ValueError(
-            "No stored investor profile available for: " + ", ".join(missing)
+            "No stored person profile available for: " + ", ".join(missing)
         )
     return profiles

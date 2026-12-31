@@ -1,6 +1,6 @@
 ---
 name: expert_search
-description: Rank SICTIC members for a startup's due-diligence needs using stored investor profiles and the startup profile. Use for domain, functional and strategic expertise matching.
+description: Rank SICTIC members for a startup's due-diligence needs using stored person profiles and the startup profile. Use for domain, functional and strategic expertise matching.
 ---
 
 # Expert search
@@ -22,13 +22,13 @@ Save through `InsightFile` in the startup's insights directory as
 Resolve the dataset through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
 `startup_profile`, insert its content into the configured expert_search objective,
-and rank stored `investor_profile` insights from `sictic-members`.
+and rank stored `person_profile` insights from `sictic-members`.
 The objective prioritizes direct domain experience, then functional expertise
 and strategic experience.
 
-Direct calls require an existing member roster and investor profiles; they do
+Direct calls require an existing member roster and person profiles; they do
 not discover or refresh members. Bulk refresh registers `startup_profile` and
-`investor_profile` prerequisites; their execution follows registry scope.
+`person_profile` prerequisites; their execution follows registry scope.
 
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,

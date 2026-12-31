@@ -14,7 +14,7 @@ def test_registry_uses_canonical_python_skill_names():
         if spec.func is not None:
             assert name == spec.load().__name__
         assert "-" not in name
-        assert all(dependency in bulk_refresh_module.SKILL_REGISTRY for dependency in spec.depends_on)
+        assert all(dependency in bulk_refresh_module.SKILL_REGISTRY for dependency in (*spec.depends_on, *spec.depends_on_community))
 
 
 def test_person_profile_dependency_includes_persons_in_dataset():
@@ -25,10 +25,12 @@ def test_person_profile_dependency_includes_persons_in_dataset():
 
 
 def test_nested_dependencies_are_expanded_in_registry_order():
-    assert expand_skill_dependencies(["investor_profile"]) == [
+    assert expand_skill_dependencies(["team_profile"]) == [
+        "startup_profile",
+        "startup_sector",
         "persons_in_dataset",
         "person_profile",
-        "investor_profile",
+        "team_profile",
     ]
 
 
@@ -239,8 +241,8 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
     async def fake_sync(datasets, raise_on_error=False):
         return []
 
-    async def fail_investor(dataset):
-        calls.append(("investor_profile", dataset))
+    async def fail_profile(dataset):
+        calls.append(("person_profile", dataset))
         raise RuntimeError("profile failed")
 
     async def expert(dataset):
@@ -260,14 +262,14 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
     mocker.patch.dict(
         bulk_refresh_module.SKILL_REGISTRY,
         {
-            "investor_profile": SkillSpec(
-                fail_investor,
-                frozenset({"community"}),
+            "person_profile": SkillSpec(
+                fail_profile,
+                frozenset({"startups", "community"}),
             ),
             "expert_search": SkillSpec(
                 expert,
                 frozenset({"startups"}),
-                depends_on=("investor_profile",),
+                depends_on_community=("person_profile",),
             ),
         },
         clear=True,
@@ -279,7 +281,8 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
             skills="expert_search",
         )
 
-    assert calls == [("investor_profile", "members")]
+    # The startups' own person profiles are not needed.
+    assert calls == [("person_profile", "members")]
 
 
 @pytest.mark.asyncio
@@ -291,8 +294,8 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
     async def fake_sync(datasets, raise_on_error=False):
         return []
 
-    async def investor(dataset):
-        calls.append(("investor_profile", dataset))
+    async def profile(dataset):
+        calls.append(("person_profile", dataset))
 
     async def expert(dataset):
         calls.append(("expert_search", dataset))
@@ -306,14 +309,14 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
     mocker.patch.dict(
         bulk_refresh_module.SKILL_REGISTRY,
         {
-            "investor_profile": SkillSpec(
-                investor,
-                frozenset({"community"}),
+            "person_profile": SkillSpec(
+                profile,
+                frozenset({"startups", "community"}),
             ),
             "expert_search": SkillSpec(
                 expert,
                 frozenset({"startups"}),
-                depends_on=("investor_profile",),
+                depends_on_community=("person_profile",),
             ),
         },
         clear=True,

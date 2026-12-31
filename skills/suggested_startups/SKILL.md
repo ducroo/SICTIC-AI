@@ -1,6 +1,6 @@
 ---
 name: suggested_startups
-description: Rank stored startup profiles for selected investors using their existing investor profiles. Use for personalized startup suggestions without discovery or profile generation.
+description: Rank stored startup profiles for selected investors using their existing person profiles. Use for personalized startup suggestions without discovery or profile generation.
 ---
 
 # Suggested startups
@@ -29,11 +29,11 @@ uses all eligible members; LinkedIn IDs are required.
 Resolve supplied startup names to dataset slugs and remove duplicates. Omitted
 or empty startup selection lists startup datasets, excluding configured
 community and ignored datasets. This default does not filter by active status.
-Read preferred stored `startup_profile` and `investor_profile` insights;
+Read preferred stored `startup_profile` and `person_profile` insights;
 manual input profiles take precedence. Validate all required profiles before
 making any ranking calls.
 
-Insert each investor profile into the configured objective, then call
+Insert each person profile into the configured objective, then call
 `ranking_top_k` and `ranking_rationale` with canonical startup dataset IDs.
 Use the shared engine's default batch size. The prompt asks for previously
 seen startups to rank last; strict exclusion is not enforced, so they may
@@ -43,7 +43,7 @@ Recompute on each invocation; no cached or manual suggestion output is selected.
 The configuration key records the objective, shared ranking/structured_output
 configuration, selected startup list and limit. Direct calls are read-only
 for source profiles. Bulk refresh declares `startup_profile` and
-`investor_profile` prerequisites; their execution follows registry scope.
+`person_profile` prerequisites; their execution follows registry scope.
 
 ## Side effects and failure behavior
 
@@ -54,7 +54,7 @@ Dealum links use stored manifest metadata without external requests.
 Unresolved requested investors, missing LinkedIn IDs in explicit selections,
 an empty resolved request, or missing/duplicate startup profiles raise before
 generation. Default investor selection skips people without LinkedIn IDs;
-missing selected investor profiles raise.
+missing selected person profiles raise.
 
 Investors are processed concurrently. Generation or validation failures prevent
 saving that investor's new report. Other investors continue and successful

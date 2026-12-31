@@ -130,7 +130,7 @@ def _reject_blocked_prerequisites() -> None:
     blocked = [
         f"{name} depends on {dependency}"
         for name, spec in SKILL_REGISTRY.items() if spec.bulk_refresh
-        for dependency in spec.depends_on
+        for dependency in (*spec.depends_on, *spec.depends_on_community)
         if dependency in SKILL_REGISTRY and not SKILL_REGISTRY[dependency].bulk_refresh
     ]
     if blocked:
@@ -208,6 +208,12 @@ def _dependency_graph(
                 for candidate in nodes
                 if candidate[1] == dependency
             )
+        dependencies.update(
+            (name, dependency)
+            for name, dependency in nodes
+            if datasets.domains[name] == "community"
+            and dependency in SKILL_REGISTRY[skill].depends_on_community
+        )
         graph[(dataset, skill)] = dependencies
     return graph
 

@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 
 async def potential_investors(startup: str, include: Optional[List[str]] = None, exclude: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
     """
-    Rank stored investor profiles for their fit with a startup.
+    Rank stored person profiles for their fit with a startup.
     """
     startup_slug = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
@@ -74,7 +74,7 @@ async def potential_investors(startup: str, include: Optional[List[str]] = None,
     
     result = await ranking_persons(
         source_dossiers=["sictic-members"],
-        skill="investor_profile",
+        skill="person_profile",
         objective=objective,
         candidates=include,
         optout=exclude,

@@ -220,29 +220,21 @@ SKILL_REGISTRY = {
         depends_on=("submission_ready",),
         mandatory_stages=SCREENING_STAGES,
     ),
-    "investor_profile": SkillSpec(
-        summary="Build investor profiles.",
-        func="skills.investor_profile.investor_profile:investor_profile",
-        inputs=(
-            _dossier(required=False, default="sictic-members", aliases=("--source-dataset",)),
-            NameList(name="persons", short="p", aliases=("--person",), help="Comma-separated person names; omit for all members."),
-        ),
-        domains=COMMUNITY,
-        depends_on=("person_profile",),
-    ),
     "expert_search": SkillSpec(
         summary="Rank relevant experts.",
         func="skills.expert_search.expert_search:expert_search",
         inputs=(_startup(), *_ranking_filters("experts"), FORCE_REFRESH),
         domains=STARTUPS,
-        depends_on=("startup_profile", "investor_profile"),
+        depends_on=("startup_profile",),
+        depends_on_community=("person_profile",),
     ),
     "potential_investors": SkillSpec(
         summary="Rank potential investors.",
         func="skills.potential_investors.potential_investors:potential_investors",
         inputs=(_startup(), *_ranking_filters("investors"), FORCE_REFRESH),
         domains=STARTUPS,
-        depends_on=("startup_profile", "investor_profile"),
+        depends_on=("startup_profile",),
+        depends_on_community=("person_profile",),
     ),
     "suggested_startups": SkillSpec(
         summary="Suggest startups for investors.",
@@ -259,7 +251,7 @@ SKILL_REGISTRY = {
             ),
         ),
         domains=COMMUNITY,
-        depends_on=("startup_profile", "investor_profile"),
+        depends_on=("startup_profile", "person_profile"),
     ),
     # The skills below never run in bulk refresh.
     "advocates": SkillSpec(

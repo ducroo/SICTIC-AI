@@ -31,7 +31,6 @@ def _known_skills(config: dict) -> list[str]:
             "batch_audit",
             "dd_checks",
             "expert_search",
-            "investor_profile",
             "person_profile",
             "persons_in_dataset",
             "potential_investors",
@@ -99,8 +98,6 @@ def _config_key(
         return section.get("objective")
     if skill == "suggested_startups":
         return serialize_config_key(section)
-    if skill == "investor_profile":
-        return "compose person profile with investment track record"
     if skill == "dd_checks":
         dd = config.get("dd_checks", {})
         checklists = dd.get("checklists", {})

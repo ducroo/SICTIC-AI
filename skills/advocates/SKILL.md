@@ -1,6 +1,6 @@
 ---
 name: advocates
-description: Rank SICTIC members to represent the organization at an event using its description and stored investor profiles. Use for panels, pitch events and presentations.
+description: Rank SICTIC members to represent the organization at an event using its description and stored person profiles. Use for panels, pitch events and presentations.
 ---
 
 # Advocates
@@ -20,9 +20,9 @@ Save through `InsightFile` under the `sictic-members` insights directory at
 ## Workflow and dependencies
 
 Insert the event description into the configured advocates objective and rank
-stored `investor_profile` insights from `sictic-members`. The objective covers
+stored `person_profile` insights from `sictic-members`. The objective covers
 event fit, ecosystem involvement, speaking and leadership experience.
-An existing member roster and eligible investor profiles are prerequisites.
+An existing member roster and eligible person profiles are prerequisites.
 
 Recompute on every invocation; this workflow does not select a cached or manual
 output. Its configuration key records the objective, shared ranking and

@@ -126,14 +126,14 @@ async def test_retrieval_version_refreshes_only_profiles_using_dataset_context(l
 @pytest.mark.asyncio
 async def test_standard_profile_includes_linkedin_and_founder_traits_and_reuses_cache(local_profiles):
     module = local_profiles
-    person = Person(full_name="Jane Doe", linkedin_id="jane-doe-123", linkedin_profile={"headline": "LinkedIn biography"})
+    person = Person(full_name="Jane Doe", linkedin_id="jane-doe-123", linkedin_profile={"headline": "LinkedIn biography, Zürich"})
     original = await module._generate_single_profile("acme", person)
     result = await module._generate_single_profile("acme", person)
     assert result.path == original.path
     assert result.filename == "jane-doe-123-test_model-1b.md"
     module.generate_markdown.assert_awaited_once()
     prompt = module.generate_markdown.await_args.args[0]
-    assert "LinkedIn biography" in prompt
+    assert "LinkedIn biography, Zürich" in prompt
     assert "cv.pdf" in prompt
     assert "Founder traits — N001" in prompt
     assert "Insufficient information" in prompt

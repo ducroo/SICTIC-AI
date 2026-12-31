@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 async def advocates(event: str, description: str, include: Optional[List[str]] = None, exclude: Optional[List[str]] = None, top_k: int = 16) -> InsightResult:
     """
-    Rank stored investor profiles for an event's representation needs.
+    Rank stored person profiles for an event's representation needs.
     """
     event_name_slug = slugify(event)
     default_llm = llm_model()
@@ -52,7 +52,7 @@ async def advocates(event: str, description: str, include: Optional[List[str]] =
     
     result = await ranking_persons(
         source_dossiers=["sictic-members"],
-        skill="investor_profile",
+        skill="person_profile",
         objective=objective,
         candidates=include,
         optout=exclude,

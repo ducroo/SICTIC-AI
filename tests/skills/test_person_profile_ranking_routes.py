@@ -55,7 +55,7 @@ def _create_route_datasets(module):
         ),
     ],
 )
-async def test_ranking_skill_uses_investor_profile_insights(
+async def test_ranking_skill_uses_person_profile_insights(
     mock_env,
     mocker,
     module,
@@ -96,7 +96,7 @@ async def test_ranking_skill_uses_investor_profile_insights(
     assert len(result) == 1
     assert result[0].skill == func_name
     assert ranking.await_args.kwargs["source_dossiers"] == ["sictic-members"]
-    assert ranking.await_args.kwargs["skill"] == "investor_profile"
+    assert ranking.await_args.kwargs["skill"] == "person_profile"
     assert "ranking-v1" in result[0].config_key
     assert "rationale-v1" in result[0].config_key
     assert "json-v1" in result[0].config_key

@@ -111,7 +111,7 @@ def render_person_ranking(rows: List[dict[str, Any]]) -> str:
 
 async def rank_person_rows(
     source_dossiers: Optional[List[str]] = None,
-    skill: str = "investor_profile",
+    skill: str = "person_profile",
     objective: str = "",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,
@@ -223,7 +223,7 @@ async def rank_person_rows(
 
 async def ranking_persons(
     source_dossiers: Optional[List[str]] = None,
-    skill: str = "investor_profile",
+    skill: str = "person_profile",
     objective: str = "",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,

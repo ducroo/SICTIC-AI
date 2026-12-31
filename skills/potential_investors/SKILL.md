@@ -1,6 +1,6 @@
 ---
 name: potential_investors
-description: Rank SICTIC members as potential investors for a startup using its profile and stored investor profiles, considering professional fit, risk appetite and investment experience.
+description: Rank SICTIC members as potential investors for a startup using its profile and stored person profiles, considering professional fit, risk appetite and investment experience.
 ---
 
 # Potential investors
@@ -22,13 +22,13 @@ Save through `InsightFile` in the startup's insights directory as
 Resolve the dataset through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
 `startup_profile`, insert its content into the configured potential-investor
-objective, and rank stored `investor_profile` insights from `sictic-members`.
+objective, and rank stored `person_profile` insights from `sictic-members`.
 The objective considers professional fit, executive experience, risk appetite
 and investment track record.
 
-Direct calls require an existing member roster and investor profiles; they do
+Direct calls require an existing member roster and person profiles; they do
 not discover or refresh members. Bulk refresh registers `startup_profile` and
-`investor_profile` prerequisites; their execution follows registry scope.
+`person_profile` prerequisites; their execution follows registry scope.
 
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,

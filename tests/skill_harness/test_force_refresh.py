@@ -41,7 +41,6 @@ TESTED_WITH_THE_WORKFLOW = {
 # Skills with inputs that do not take the option, and why.
 WITHOUT_OPTION = {
     "advocates": "always generates",
-    "investor_profile": "always composes the current files",
     "suggested_startups": "always generates",
     "application_feedback": "sends email",
     "member_preferences": "saves no report",

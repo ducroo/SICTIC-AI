@@ -207,7 +207,6 @@ async def test_invalid_input_never_starts_the_workflow(workflow, options):
 @pytest.mark.parametrize("blank", ["", "  ", ","])
 @pytest.mark.parametrize("name,before,option", [
     ("person_profile", ["--dataset", "members"], "--persons"),
-    ("investor_profile", [], "--persons"),
     ("suggested_startups", [], "--investors"),
     ("suggested_startups", [], "--startups"),
 ])

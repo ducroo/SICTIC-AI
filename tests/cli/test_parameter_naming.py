@@ -18,13 +18,6 @@ from skills.skill_registry import SKILL_REGISTRY
     "skill,canonical,old,expected_args,expected_kwargs",
     [
         (
-            "investor_profile",
-            ["--dossier", "members", "--persons", "Jane Doe, John Doe"],
-            ["--source-dataset", "members", "--person", "Jane Doe, John Doe"],
-            (),
-            {"dossier": "members", "persons": ["Jane Doe", "John Doe"]},
-        ),
-        (
             "person_profile",
             ["--dossier", "members", "--include", "Jane Doe, John Doe"],
             ["--dataset", "members", "--person", "Jane Doe, John Doe"],
@@ -144,18 +137,6 @@ def test_delete_remains_a_single_dossier_operation(monkeypatch, option):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("option", ["--dossier", "--dataset", "--source-dataset"])
-async def test_harness_investor_dossier_aliases(monkeypatch, option):
-    module = importlib.import_module("skills.investor_profile.investor_profile")
-    workflow = AsyncMock(return_value=[])
-    monkeypatch.setattr(module, "investor_profile", workflow)
-
-    await dispatch_command(["/investor_profile", option, "Example Members"])
-
-    workflow.assert_awaited_once_with(dossier="Example Members", persons=None)
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("option", ["--include", "--investors", "--investor"])
 async def test_harness_investor_list_aliases(monkeypatch, option):
     module = importlib.import_module("skills.suggested_startups.suggested_startups")
@@ -194,7 +175,6 @@ def test_positional_labels_express_subject_and_cardinality(skill, subcommand, ar
 
 def test_harness_help_advertises_canonical_selectors():
     text = help_text()
-    assert "/investor_profile [--dossier dossier]" in text
     assert "/suggested_startups [--startups a,b] [--include x,y] [--top-k n]" in text
     assert "/person_profile <dossier> --include names|all" in text
     assert "/sha_review <startup>" in text

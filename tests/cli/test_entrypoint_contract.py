@@ -61,7 +61,6 @@ def test_run_command_reports_errors_consistently(capsys):
         "skills.dealum_import.__main__",
         "skills.expert_search.__main__",
         "skills.harness.__main__",
-        "skills.investor_profile.__main__",
         "skills.linkedin_maintenance.__main__",
         "skills.llm_chat.__main__",
         "skills.member_preferences.__main__",

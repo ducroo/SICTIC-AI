@@ -51,7 +51,7 @@ async def test_ranking_reads_slug_filename_but_returns_canonical_id(mock_env, mo
 
     class Profile:
         identifier = "eloïse"
-        path = "investor_profile/eloïse-manual.md"
+        path = "person_profile/eloïse-manual.md"
 
         def content(self):
             return "Full-name: Eloïse\nlinkedin-id: eloïse\nEmail-addresses: \n\nProfile"
@@ -82,7 +82,7 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
     )
     class FakeProfile:
         identifier = "urs-gubser"
-        path = "investor_profile/urs-gubser-model.md"
+        path = "person_profile/urs-gubser-model.md"
 
         def content(self):
             return "Profile body without metadata headers"
@@ -112,13 +112,13 @@ async def test_rank_person_rows_uses_roster_metadata_and_linkedin_id(mock_env, m
 
     rows = await rank_person_rows(
         source_dossiers=["sictic-members"],
-        skill="investor_profile",
+        skill="person_profile",
         objective="Find experts",
         candidates=["Urs Gubser"],
         top_k=1,
     )
 
-    select.assert_called_once_with(["sictic-members"], "investor_profile")
+    select.assert_called_once_with(["sictic-members"], "person_profile")
 
     assert rows == [
         {
@@ -144,7 +144,7 @@ async def test_rank_person_rows_filters_people_before_reading_profiles(mock_env,
     class FakeProfile:
         def __init__(self, identifier):
             self.identifier = identifier
-            self.path = f"investor_profile/{identifier}-model.md"
+            self.path = f"person_profile/{identifier}-model.md"
 
         def content(self):
             if self.identifier == "jane-doe":

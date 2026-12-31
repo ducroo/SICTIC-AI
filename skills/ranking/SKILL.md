@@ -17,7 +17,7 @@ Rank supplied profile content and explain the finalists.
 - `rank_person_rows(...)` returns rows with `rank`, `full_name`,
   `email_addresses`, `linkedin_id` and `rationale`.
   `ranking_persons(...)` renders those rows as a Markdown table.
-  Both default to `top_k=16`, `skill="investor_profile"` and
+  Both default to `top_k=16`, `skill="person_profile"` and
   `member_dossier="sictic-members"`; omitted `source_dossiers` uses that dossier.
 
 The person adapters accept optional `candidates` and `optout` lists of names,
