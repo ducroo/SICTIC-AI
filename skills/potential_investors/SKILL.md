@@ -25,7 +25,10 @@ The objective considers professional fit, executive experience, risk appetite
 and investment track record.
 
 Direct calls require an existing member roster and person profiles; they do
-not discover or refresh members.
+not discover or refresh members. Bulk refresh runs the prerequisites in the
+[registry](../skill_registry.py) first: `startup_profile` for the startup, and
+`person_profile` for the community dossiers in the same run, so that the ranking
+uses current profiles.
 
 Use `InsightFile.find(selection="reusable")` after reading the startup profile.
 Freshness depends on indexed revisions of the startup and `sictic-members`,

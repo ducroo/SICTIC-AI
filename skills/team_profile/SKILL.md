@@ -21,7 +21,9 @@ and never discovers people. A missing roster must be created separately.
 
 Retrieve collective resume/CV chunks, deduplicate them and individual mentions
 by `chunk_id`, then synthesize the combined evidence and profile summaries.
-The direct workflow calls person profiling only after its team-cache check.
+Bulk refresh runs the prerequisites in the [registry](../skill_registry.py),
+`startup_profile` and `person_profile`, first. The direct workflow calls person
+profiling only after its team-cache check.
 
 ## Side effects and failure behavior
 
@@ -43,5 +45,4 @@ conda run -n sictic-env python -m skills.harness /team_profile "<STARTUP>"
 ## References
 
 - [Implementation](team_profile.py) and [prompts/queries](../../config/team_profile/)
-- [Bulk registry](../skill_registry.py)
 - [Checklist workflow](../team_profile_revised/SKILL.md)

@@ -65,7 +65,8 @@ Checklists, classification, product-type texts and statuses belong to
 enum and importance range; `audit_instructions.md` defines the evidence policy
 and the importance scale.
 
-Direct DD neither requests nor consumes the `startup_profile` that bulk refresh runs first.
+Bulk refresh runs `startup_profile` first, as a prerequisite in the
+[registry](../skill_registry.py). Direct DD neither requests nor consumes that profile.
 
 ### Agent
 

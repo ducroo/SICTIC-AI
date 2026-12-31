@@ -90,7 +90,8 @@ calls its `execute_command`, which raises `HarnessError`
 failures as text for interactive use. One-shot commands exit with code 1 on failure.
 Document supported commands in the skill's Usage section.
 `/help` and `--help` show the inputs, defaults and older spellings, so `SKILL.md`
-gives an example command and only what they do not say.
+gives an example command and only what they do not say. They do not show
+bulk-refresh prerequisites: name those and link the registry once.
 Harness registration does not imply bulk_refresh registration.
 
 ## Bulk-refresh registry
