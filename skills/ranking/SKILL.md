@@ -64,7 +64,7 @@ Ranking orders the supplied candidates; domain eligibility must be resolved by
 the caller when strict exclusion is required.
 
 Unknown explicit candidates, missing explicitly requested profiles, duplicate
-profile IDs across source datasets, or an empty eligible profile pool raise.
+profile IDs across source dossiers, or an empty eligible profile pool raise.
 With default roster selection, people without LinkedIn IDs or stored profiles
 are skipped. Unresolved opt-outs log a warning. Configuration, generation and
 validation failures propagate.

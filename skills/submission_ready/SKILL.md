@@ -60,7 +60,7 @@ folder, using its `createDate` through the importer's shared date helper. Other
 documents, including earlier applications, must not fill gaps or establish
 inconsistencies. The resolved folder participates in the audit's instruction
 cache key. Retrieval itself searches
-the whole startup dataset. This is the accepted prompt-based restriction, not a
+the whole startup dossier. This is the accepted prompt-based restriction, not a
 source filter. Business attractiveness and jury assessment are outside the task.
 
 The pipeline runs the checklist through [batch audit](../standards_and_architecture/SKILL.md#checklist-audits),
@@ -104,7 +104,7 @@ Rendering consumes the accepted result without repeating those checks.
 ### Agent
 
 After synchronization, the agent's result is reused while the configuration,
-the stage, the application folder, a manual audit and the indexed dataset
+the stage, the application folder, a manual audit and the indexed dossier
 revision are unchanged; a stage change runs the agent again. Otherwise one agent runs with
 the configured model through LiteLLM, following `agent_instructions.md`, with
 the limits under `agent` in `settings.json`. Its tools are the shared document

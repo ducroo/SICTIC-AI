@@ -1,6 +1,6 @@
 ---
 name: llm_chat
-description: Test the configured text-generation model with a supplied prompt. Use for direct provider checks without dataset retrieval.
+description: Test the configured text-generation model with a supplied prompt. Use for direct provider checks without dossier retrieval.
 ---
 
 # LLM chat

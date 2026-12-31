@@ -19,7 +19,7 @@ Save through `InsightFile` in the startup's insights directory as
 
 ## Workflow and dependencies
 
-Resolve the dataset through `ensure_startup_dataset`. Preserve a manual ranking
+Resolve the dossier through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
 `startup_profile`, insert its content into the configured expert_search objective,
 and rank stored `person_profile` insights from `sictic-members`.

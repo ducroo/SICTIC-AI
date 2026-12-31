@@ -5,7 +5,7 @@ description: Synthesize a startup team assessment from standard person profiles 
 
 # Team profile
 
-Assess leadership and team composition from individual profiles and dataset evidence.
+Assess leadership and team composition from individual profiles and dossier evidence.
 
 ## Inputs and outputs
 
@@ -28,8 +28,8 @@ the direct workflow calls person profiling only after its team-cache check.
 ## Side effects and failure behavior
 
 Startup preparation may import configured Dealum data; synchronization updates
-derived dataset content. Person profiling may enrich LinkedIn and save profiles.
-An empty roster permits assessment from the remaining dataset evidence.
+derived dossier content. Person profiling may enrich LinkedIn and save profiles.
+An empty roster permits assessment from the remaining dossier evidence.
 
 Profile failures propagate. Collective resume-search failures are logged and
 assessment continues with available context. Generation failures raise.

@@ -7,7 +7,7 @@ description: Extract, reconcile and validate startup ownership and convertible-l
 
 ## Inputs and outputs
 
-One startup dataset slug with successfully synchronized parsed documents.
+One startup name with successfully synchronized parsed documents.
 The canonical API returns `list[InsightFile]` containing the consolidated result.
 Four logical JSON insights live under `insights/captable_build/`: `classification`,
 `loan-extraction`, `table-extraction`, and `consolidated`. Two staging insights,
@@ -106,7 +106,7 @@ aggregation only return structured data. The `build` Python adapter returns the
 consolidated dictionary from the same canonical workflow. No `snapshot` command.
 The direct build CLI also retains `--model` for explicit test-model overrides;
 `LLM_API_KEY` is sent to whichever provider the model belongs to, so the key
-must fit that provider. The synthetic `synthcap` dataset
+must fit that provider. The synthetic `synthcap` dossier
 (`tests/fixtures/captable/README.md`) is the regression run for this skill.
 
 ## References

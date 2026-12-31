@@ -24,7 +24,7 @@ as the registry. Never trigger discovery from this workflow.
 
 Pass shared profiles before question-specific evidence in the cacheable prompt
 prefix. Run the four configured category checklists through `batch_audit`;
-each check searches the dataset. Shared profile evidence can support an answer
+each check searches the dossier. Shared profile evidence can support an answer
 when retrieval succeeds without new chunks.
 
 Synthesize material findings with original Q/N/R IDs, sources and follow-ups.
@@ -39,7 +39,7 @@ audit is not saved.
 
 ## Side effects and failure behavior
 
-Dependencies may import Dealum data, enrich LinkedIn, synchronize datasets and
+Dependencies may import Dealum data, enrich LinkedIn, synchronize dossiers and
 save standard profiles. The team audits perform no additional public checks,
 outreach or scoring. Founder-trait instructions belong to normal person profiling;
 their applicability depends on established founder status.

@@ -7,7 +7,7 @@ description: Produce a Markdown capitalization report with deterministic ownersh
 
 ## Inputs and outputs
 
-One startup dataset slug and optional hypothetical round inputs (`pre_money`,
+One startup name and optional hypothetical round inputs (`pre_money`,
 `investment`, `fx_rate`, `currency`). Returns one Markdown `InsightFile` in a
 flat list, directly under `insights/`, with the standard `captable` filename.
 No subfolder, scenario JSON, HTML, dated snapshot or latest pointer is created.

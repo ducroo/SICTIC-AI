@@ -83,7 +83,7 @@ terminal provider failure, or automatic research completion monitor. Failed,
 cancelled and expired requests remain recorded and require operator investigation.
 A report-download/publication failure remains retryable through its existing
 receipt. The API's default cached report can be old; the provider research date
-remains in the output. No indexing or dataset activation occurs here.
+remains in the output. No indexing or dossier activation occurs here.
 
 ## API and credentials
 

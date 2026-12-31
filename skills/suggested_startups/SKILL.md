@@ -30,13 +30,13 @@ Omitted or empty startup selection ranks the active startups: those with the
 active marker that [bulk_refresh](../bulk_refresh/SKILL.md) maintains. `all`
 ranks every startup dossier. Both skip startups without a stored
 `startup_profile` and list them in one warning. Otherwise resolve the supplied
-names to dataset slugs and remove duplicates; each needs a stored profile.
+names to dossier slugs and remove duplicates; each needs a stored profile.
 Read preferred stored `startup_profile` and `person_profile` insights;
 manual input profiles take precedence. Validate all required profiles before
 making any ranking calls.
 
 Insert each person profile into the configured objective, then call
-`ranking_top_k` and `ranking_rationale` with canonical startup dataset IDs.
+`ranking_top_k` and `ranking_rationale` with canonical startup dossier slugs.
 Use the shared engine's default batch size. The prompt asks for previously
 seen startups to rank last; strict exclusion is not enforced, so they may
 appear when the requested limit exceeds the eligible candidates.
