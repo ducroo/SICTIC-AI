@@ -171,3 +171,54 @@ async def test_agent_priorities_are_regenerated_with_the_checks_only(saves):
     with pytest.raises(Exception, match="dd_checks with --force-refresh"):
         await execute_command("/dd_priorities example-startup --force-refresh")
     assert saves == []
+
+
+# Skills whose checklist audits come from `batch_audit`; the agents save only finished audits.
+AUDIT_SKILLS = ["team_profile_revised", "sha_review", "cla_review", "pitch_deck_review", "dataroom_review"]
+
+
+@pytest.mark.parametrize("name", AUDIT_SKILLS)
+@pytest.mark.asyncio
+async def test_failed_check_leaves_the_stored_files_in_use(name, saves, monkeypatch):
+    _prepare(name)
+    await execute_command(COMMANDS[name])
+    stored = {insight.path: insight.content() for insight in saves}
+
+    engine = importlib.import_module("lib.batch_audit.engine")
+    working, calls = engine.dataset_chat_json, []
+
+    async def one_timeout(*args, **kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise TimeoutError("model timed out")
+        return await working(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "dataset_chat_json", one_timeout)
+    with pytest.raises(Exception, match="model timed out.*was kept"):
+        await execute_command(f"{COMMANDS[name]} --force-refresh")
+    audits = [path for path in stored if "/batch_audit/" in path]
+    assert audits
+    for path in stored:
+        content = get_storage().read_text(path)
+        assert "model timed out" not in content
+        if path not in audits:
+            assert content == stored[path]
+
+    saves.clear()
+    await execute_command(COMMANDS[name])
+    # The key of a CLA report covers its audits, and the other audits were refreshed.
+    expected = {"cla_review"} if name == "cla_review" else set()
+    assert {insight.skill for insight in saves} == expected, "The stored files are still reusable."
+
+
+@pytest.mark.asyncio
+async def test_failed_cv_search_keeps_the_team_profile(saves, monkeypatch):
+    module = importlib.import_module("skills.team_profile.team_profile")
+    await execute_command(COMMANDS["team_profile"])
+    [report] = [insight for insight in saves if insight.skill == "team_profile"]
+    before = report.content()
+    monkeypatch.setattr(module, "dataset_search", AsyncMock(side_effect=RuntimeError("search down")))
+    monkeypatch.setattr(module, "generate_markdown", AsyncMock(return_value="Weaker report"))
+    with pytest.raises(Exception, match="search down.*was kept"):
+        await execute_command(f"{COMMANDS['team_profile']} --force-refresh")
+    assert report.content() == before

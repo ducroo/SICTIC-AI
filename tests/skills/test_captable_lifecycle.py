@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from lib.captable.insights import build_insight, read_build_insight
+from lib.captable.insights import build_insight, read_build_insight, select_consolidated
 from lib.datasets.paths import dataset_location
 from lib.insights import InsightFile
 from lib.storage import get_storage
@@ -104,3 +104,33 @@ async def test_manual_classification_cannot_silently_lose_missing_source(mock_en
     with pytest.raises(ValueError, match="absent.pdf"):
         await build.captable_build("missing-co")
     assert not build_insight("missing-co", "consolidated").exists()
+
+
+@pytest.mark.asyncio
+async def test_failed_forced_refresh_keeps_the_snapshot_usable(mock_env, monkeypatch):
+    monkeypatch.setenv("RANKED_LLMS", "ollama/test_model:1b")
+    build, calls = _patched_build(monkeypatch)
+    _install_dataset("keep-co", "Founder 900,000")
+    [previous] = await build.captable_build("keep-co")
+    stages = {name: build_insight("keep-co", name).content() for name in ("classification", "table-extraction")}
+
+    classify = build.classify_documents
+
+    async def classify_differently(dataset):
+        result = await classify(dataset)
+        result["documents"][0]["rationale"] = "another wording"
+        return result
+
+    monkeypatch.setattr(build, "classify_documents", classify_differently)
+    extraction = import_module("lib.captable.table_extraction")
+    working = extraction.extract_captable
+    monkeypatch.setattr(extraction, "extract_captable", AsyncMock(side_effect=TimeoutError("model timed out")))
+    with pytest.raises(ValueError, match="Table extraction incomplete.*earlier cap-table data was kept"):
+        await build.captable_build("keep-co", force_refresh=True)
+    assert {name: build_insight("keep-co", name).content() for name in stages} == stages
+    assert select_consolidated("keep-co").content() == previous.content()
+
+    monkeypatch.setattr(extraction, "extract_captable", working)
+    calls.update(classify=0, captable=0)
+    await build.captable_build("keep-co")
+    assert calls == {"classify": 0, "captable": 0}, "A later normal run still reuses every stage."

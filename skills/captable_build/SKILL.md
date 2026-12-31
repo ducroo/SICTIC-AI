@@ -33,7 +33,8 @@ all three selected inputs, assessment settings, tool version and evaluation date
 for maturity findings. Artifact schema configuration is included in every stage's
 freshness key. Editing a manual input invalidates generated dependents.
 A manual consolidated JSON wins before dependencies run. `--force-refresh` bypasses
-only generated reuse, without deleting files or overriding manual inputs.
+only generated reuse, without deleting files or overriding manual inputs. If it
+fails, the stages that were usable before it are put back.
 
 ## Validation convention
 

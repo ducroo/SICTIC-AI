@@ -820,6 +820,10 @@ generates the report again although the stored one is current:
 - It covers the skill's own files, including its intermediates and `batch_audit`
   checklists. Do not pass it to prerequisite skills; they reuse their results.
 - Manual files still win and are never changed.
+- A refresh that fails leaves the user with no less than before. Do not replace a
+  stored result with an incomplete one: call `keep_better_version`
+  (`lib/insights/refresh.py`) before saving a result that lacks something because
+  of an error. `batch_audit` does this for failed checks.
 - Skills that always generate, imports, skills that send email and maintenance
   tools do not take it.
 
