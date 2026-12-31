@@ -83,7 +83,7 @@ def _enrich_person(person: Person, candidates: list[Person]) -> Person:
     for candidate in matches:
         evidence = deepcopy(candidate)
         # Preserve the LLM's cleaned name over longer NER fragments such as
-        # 'Karim Itani Co-Founder'. Person.merge still owns profile-name priority.
+        # 'Karim Sample Co-Founder'. Person.merge still owns profile-name priority.
         if person.full_name.strip():
             evidence.full_name = ""
         resolved.merge(evidence)

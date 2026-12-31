@@ -170,7 +170,7 @@ async def test_find_industry_type_uses_default_retrieval_chunk_count(monkeypatch
     )
 
     result = await find_industry_type(
-        "proud-technology",
+        "sample-technology",
         {
             "industry_type_query": "classify the startup",
             "industry_type_llm_instructions": "choose one industry type",

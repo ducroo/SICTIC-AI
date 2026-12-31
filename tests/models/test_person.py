@@ -13,11 +13,11 @@ def test_unusable_name_does_not_break_identity_or_email_matching(name):
 
 
 def test_exact_id_selection_excludes_earlier_name_and_email_matches():
-    requested = Person(full_name="Mathieu Barthet", linkedin_id="mathieu-id", email_addresses=["mathieu@example.com"])
-    name = Person(full_name="Mathieu Barthet")
+    requested = Person(full_name="Mathieu Exemple", linkedin_id="mathieu-id", email_addresses=["mathieu@example.com"])
+    name = Person(full_name="Mathieu Exemple")
     email = Person(email_addresses=["mathieu@example.com"])
-    exact = Person(full_name="M. Barthet", linkedin_id="mathieu-id")
-    other = Person(full_name="Mathieu Barthet", linkedin_id="other-id")
+    exact = Person(full_name="M. Exemple", linkedin_id="mathieu-id")
+    other = Person(full_name="Mathieu Exemple", linkedin_id="other-id")
     candidates = [name, email, other, exact]
     assert requested.find_matches(candidates) == [exact]
     assert requested.find_best_match(candidates) is exact
@@ -40,21 +40,21 @@ def test_find_matches_does_not_drop_conflicting_id_implicitly():
     assert requested.find_best_match([]) is None
 
 
-@pytest.mark.parametrize("profile", [{"fullName": "Mathieu Barthet"}, {"firstName": "Mathieu", "lastName": "Barthet"}])
+@pytest.mark.parametrize("profile", [{"fullName": "Mathieu Exemple"}, {"firstName": "Mathieu", "lastName": "Exemple"}])
 def test_merge_prefers_structured_linkedin_name_and_keeps_it_on_later_merges(profile):
-    person = Person(full_name="Mathieu Barthet Co-Founder")
-    candidate = Person(full_name="M. Barthet", linkedin_id="mathieu-id", linkedin_profile=profile)
+    person = Person(full_name="Mathieu Exemple Co-Founder")
+    candidate = Person(full_name="M. Exemple", linkedin_id="mathieu-id", linkedin_profile=profile)
     person.merge(candidate)
-    assert person.full_name == "Mathieu Barthet"
-    person.merge(Person(full_name="Mathieu Barthet Some Longer Extracted Text"))
-    assert person.full_name == "Mathieu Barthet"
-    assert candidate.full_name == "M. Barthet"
+    assert person.full_name == "Mathieu Exemple"
+    person.merge(Person(full_name="Mathieu Exemple Some Longer Extracted Text"))
+    assert person.full_name == "Mathieu Exemple"
+    assert candidate.full_name == "M. Exemple"
 
 
 def test_merge_without_profile_name_retains_existing_longer_name_policy():
-    person = Person(full_name="M. Barthet", linkedin_id="mathieu-id", linkedin_profile={"headline": "Researcher"})
-    person.merge(Person(full_name="Mathieu Barthet"))
-    assert person.full_name == "Mathieu Barthet"
+    person = Person(full_name="M. Exemple", linkedin_id="mathieu-id", linkedin_profile={"headline": "Researcher"})
+    person.merge(Person(full_name="Mathieu Exemple"))
+    assert person.full_name == "Mathieu Exemple"
 
 
 def test_mismatched_profile_payload_cannot_override_name():
@@ -64,43 +64,43 @@ def test_mismatched_profile_payload_cannot_override_name():
 
 
 def test_person_linkedin_id_is_hard_identity_boundary():
-    left = Person(full_name="Urs Gubser", linkedin_id="urs-gubser", email_addresses=["urs@example.com"])
-    right = Person(full_name="Urs Gubser", linkedin_id="other-urs", email_addresses=["urs@example.com"])
+    left = Person(full_name="Uli Muster", linkedin_id="uli-muster", email_addresses=["uli@example.com"])
+    right = Person(full_name="Uli Muster", linkedin_id="other-uli", email_addresses=["uli@example.com"])
 
     assert left.match_score(right) == 0
     assert not left.matches(right)
 
 
 def test_person_matches_by_email_without_linkedin_id():
-    left = Person(full_name="Urs Gubser", email_addresses=["URS@GUBSER.CH"])
-    right = Person(email_addresses=["urs@gubser.ch"])
+    left = Person(full_name="Uli Muster", email_addresses=["ULI@MUSTER.EXAMPLE"])
+    right = Person(email_addresses=["uli@muster.example"])
 
     assert left.matches(right)
 
 
 def test_person_matches_name_against_email_local_part():
-    left = Person(full_name="Urs Gubser")
-    right = Person(email_addresses=["urs.gubser@example.com"])
+    left = Person(full_name="Uli Muster")
+    right = Person(email_addresses=["uli.muster@example.com"])
 
     assert left.matches(right)
 
 
 def test_person_merge_deduplicates_normalized_email_addresses():
-    left = Person(full_name="Urs Gubser", email_addresses=["urs@gubser.ch"])
-    right = Person(email_addresses=["URS@GUBSER.CH", "urs.gubser@investor.sictic.ch"])
+    left = Person(full_name="Uli Muster", email_addresses=["uli@muster.example"])
+    right = Person(email_addresses=["ULI@MUSTER.EXAMPLE", "uli.muster@investor.sictic.ch"])
 
     left.merge(right)
 
-    assert left.email_addresses == ["urs@gubser.ch", "urs.gubser@investor.sictic.ch"]
+    assert left.email_addresses == ["uli@muster.example", "uli.muster@investor.sictic.ch"]
 
 
 def test_person_merge_fills_missing_linkedin_id_from_matching_person():
-    left = Person(full_name="Samuel Cheng")
-    right = Person(full_name="Samuel Cheng", linkedin_id="samuel-cheng")
+    left = Person(full_name="Samuel Sample")
+    right = Person(full_name="Samuel Sample", linkedin_id="samuel-sample")
 
     left.merge(right)
 
-    assert left.linkedin_id == "samuel-cheng"
+    assert left.linkedin_id == "samuel-sample"
 
 
 def test_person_merge_preserves_distinct_mentions_on_the_same_page():
@@ -128,19 +128,19 @@ def test_person_merge_deduplicates_mentions_by_chunk_identity():
 
 def test_extract_email_addresses_recursively_scans_linkedin_payloads():
     payload = {
-        "contact": {"primary": "mailto:URS@GUBSER.CH"},
-        "nested": [{"text": "Reach me at urs.gubser@investor.sictic.ch"}],
+        "contact": {"primary": "mailto:ULI@MUSTER.EXAMPLE"},
+        "nested": [{"text": "Reach me at uli.muster@investor.sictic.ch"}],
     }
 
     assert extract_email_addresses(payload) == [
-        "urs@gubser.ch",
-        "urs.gubser@investor.sictic.ch",
+        "uli@muster.example",
+        "uli.muster@investor.sictic.ch",
     ]
 
 
 def test_extract_email_addresses_ignores_non_email_linkedin_text():
     payload = {
-        "fullName": "Urs Gubser",
+        "fullName": "Uli Muster",
         "headline": "Investor and entrepreneur",
         "summary": "Long professional biography without contact information.",
         "experience": [{"description": "Built and scaled several companies."}],

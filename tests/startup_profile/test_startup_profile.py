@@ -31,7 +31,7 @@ def classification_skill(mocker):
 @pytest.mark.asyncio
 async def test_startup_profile_saves_empty_context_response(mock_env, mocker):
     get_storage().mkdir(
-        dataset_location_for_domain("avientus", "startups").raw_rel
+        dataset_location_for_domain("sampleco", "startups").raw_rel
     )
     mocker.patch(
         "skills.startup_profile.startup_profile.InsightFile.find",
@@ -52,7 +52,7 @@ async def test_startup_profile_saves_empty_context_response(mock_env, mocker):
         "skills.startup_profile.startup_profile.dataset_chat",
         return_value="INSUFFICIENT_CONTEXT",
     )
-    result = await startup_profile("Avientus")
+    result = await startup_profile("SampleCo")
 
     save.assert_called_once_with("INSUFFICIENT_CONTEXT")
     assert len(result) == 1
@@ -62,7 +62,7 @@ async def test_startup_profile_saves_empty_context_response(mock_env, mocker):
 @pytest.mark.parametrize("empty_output", ["", "   "])
 async def test_startup_profile_rejects_empty_llm_output(mock_env, mocker, empty_output):
     get_storage().mkdir(
-        dataset_location_for_domain("avientus", "startups").raw_rel
+        dataset_location_for_domain("sampleco", "startups").raw_rel
     )
     mocker.patch(
         "skills.startup_profile.startup_profile.InsightFile.find",
@@ -85,7 +85,7 @@ async def test_startup_profile_rejects_empty_llm_output(mock_env, mocker, empty_
     )
 
     with pytest.raises(ValueError, match="empty response"):
-        await startup_profile("Avientus")
+        await startup_profile("SampleCo")
 
     save.assert_not_called()
 
@@ -93,7 +93,7 @@ async def test_startup_profile_rejects_empty_llm_output(mock_env, mocker, empty_
 @pytest.mark.asyncio
 async def test_startup_profile_splits_query_lines_for_retrieval(mock_env, mocker):
     get_storage().mkdir(
-        dataset_location_for_domain("avientus", "startups").raw_rel
+        dataset_location_for_domain("sampleco", "startups").raw_rel
     )
     mocker.patch(
         "skills.startup_profile.startup_profile.InsightFile.find",
@@ -113,10 +113,10 @@ async def test_startup_profile_splits_query_lines_for_retrieval(mock_env, mocker
         return_value="Profile output",
     )
 
-    await startup_profile("Avientus")
+    await startup_profile("SampleCo")
 
     chat.assert_awaited_once_with(
-        dataset_name="avientus",
+        dataset_name="sampleco",
         queries=["1. Oneliner", "2. Industry", "3. Technology"],
         prompt=(
             "Query: 1. Oneliner\n\n2. Industry\n\n3. Technology\n\n"

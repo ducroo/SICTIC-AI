@@ -22,7 +22,16 @@ from lib.people.model import Person
 from lib.storage import get_storage, reset_storage_singleton
 
 
-@pytest.mark.parametrize("dataset", ["avientus", "ovomind", "proud-technology", "miraex"])
+# Dossier names in the saved evidence: SICTIC_DISCOVERY_BENCHMARK_DATASETS="one,two"
+DATASETS = [name.strip() for name in os.getenv("SICTIC_DISCOVERY_BENCHMARK_DATASETS", "").split(",") if name.strip()]
+# Companies for the paid search: SICTIC_DISCOVERY_ACQUISITION_COMPANIES="dossier=Company name;other=Other name"
+COMPANIES = [
+    tuple(part.strip() for part in case.split("=", 1))
+    for case in os.getenv("SICTIC_DISCOVERY_ACQUISITION_COMPANIES", "").split(";") if "=" in case
+]
+
+
+@pytest.mark.parametrize("dataset", DATASETS)
 def test_real_cached_profiles_never_call_apify(dataset, monkeypatch, tmp_path):
     directory = os.getenv("SICTIC_DISCOVERY_BENCHMARK_OUTPUT")
     if not directory:
@@ -52,7 +61,7 @@ def test_real_cached_profiles_never_call_apify(dataset, monkeypatch, tmp_path):
         reset_storage_singleton()
 
 
-@pytest.mark.parametrize("dataset,company", [("herosupport", "HeroSupport"), ("proud-technology", "Proud Technology")])
+@pytest.mark.parametrize("dataset,company", COMPANIES)
 def test_live_company_search_and_profile_cache(dataset, company, monkeypatch):
     if os.getenv("SICTIC_DISCOVERY_ACQUISITION_EVALUATION") != "1":
         pytest.skip("opt-in paid Apify evaluation")

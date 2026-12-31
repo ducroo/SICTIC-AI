@@ -65,12 +65,12 @@ def test_preview_apply_and_repeat(applications):
 
 
 def test_latest_stage_alias_and_possible_rename(applications):
-    for name in ("checksum", "renamed", "pitched", "app", "selected"):
+    for name in ("legalform", "renamed", "pitched", "app", "selected"):
         dossier(name)
     get_storage().write_text(dealum_manifest_path("renamed"), json.dumps({"dealum_id": 42}))
     applications.return_value = [
-        {"name": "Checksum AG", "step": "Rejected by Jury", "createDate": "2025-01-01"},
-        {"name": "Checksum AG", "step": "Jury", "createDate": "2026-01-01"},
+        {"name": "LegalForm AG", "step": "Rejected by Jury", "createDate": "2025-01-01"},
+        {"name": "LegalForm AG", "step": "Jury", "createDate": "2026-01-01"},
         {"name": "New name", "step": "Under Review", "id": "42"},
         {"name": "Pitched", "step": "Pitched @ SICTIC"},
         {"name": "App", "step": "Application"},

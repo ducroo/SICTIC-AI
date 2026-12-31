@@ -90,13 +90,13 @@ def test_document_filename_fallback_retains_collision_protection(filename):
 @pytest.mark.parametrize("url", ["https://www.amazon.in/book/dp/123", "https://smile.amazon.co.uk/", "https://amzn.to/book"])
 def test_marketplace_input_is_skipped_without_fetching(mock_env, url):
     session = FakeSession({})
-    result = startup_website_import("SPDYO", url, session=session)
+    result = startup_website_import("SampleCo", url, session=session)
     assert result.skipped_reason == "Marketplace URL is not a company website"
     assert not session.requested
     assert not get_storage().exists(result.website_path)
 
 
-@pytest.mark.parametrize("target", ["https://abbey.io/blog/", "https://www.amazon.in/", "https://example.com.attacker.test/"])
+@pytest.mark.parametrize("target", ["https://unrelated.example/blog/", "https://www.amazon.in/", "https://example.com.attacker.test/"])
 def test_unapproved_homepage_redirect_is_not_saved_or_crawled(mock_env, target):
     session = FakeSession({"https://example.com/": FakeResponse(
         "<h1>Unrelated</h1><a href='/about'>About</a>", url=target)})
@@ -142,18 +142,18 @@ def test_gambling_landing_page_is_rejected(mock_env, heading):
 
 
 def test_spam_footer_removed_before_link_discovery_and_crawling(mock_env):
-    company = "Alchimist Grid connects land, air and sea transportation with intelligent fleet monitoring and fuel governance."
+    company = "Sample Grid connects land, air and sea transportation with intelligent fleet monitoring and fuel governance."
     session = FakeSession({"https://example.com/": FakeResponse(f"""
-        <title>Alchimist Grid</title><h1>Alchimist Grid</h1><p>{company}</p>
-        <footer><p>Copyright Alchimist Grid</p><a href='/slot777'>Play</a>
+        <title>Sample Grid</title><h1>Sample Grid</h1><p>{company}</p>
+        <footer><p>Copyright Sample Grid</p><a href='/slot777'>Play</a>
         <a href='https://linkedin.com/in/spam/'>badak88</a><p>slot gacor</p></footer>
         <a href='https://linkedin.com/in/real-founder/'>Founder</a>
     """)})
-    result = startup_website_import("Alchimist Grid", "https://example.com", session=session, respect_robots=False)
+    result = startup_website_import("Sample Grid", "https://example.com", session=session, respect_robots=False)
     storage = get_storage()
     text = storage.read_text(result.website_path + "/index.md")
     assert company in text
-    assert "Copyright Alchimist Grid" in text
+    assert "Copyright Sample Grid" in text
     assert "gacor" not in text and "badak88" not in text and "Play" not in text
     assert session.requested == ["https://example.com/"]
     links = storage.read_text(result.linkedin_urls_path)
@@ -185,10 +185,10 @@ def test_bare_spam_footer_removed_but_long_mixed_passage_is_not_rewritten():
     from lib.infrastructure.configuration import load_repository_config
     from skills.startup_website_import.validation import screen_html
     policy = load_repository_config("startup_website_import", "content_policy")
-    company = "<h1>Alchimist Grid</h1><p>Intelligent monitoring for land, air and sea transportation, with fuel governance and compliance reporting.</p>"
+    company = "<h1>Sample Grid</h1><p>Intelligent monitoring for land, air and sea transportation, with fuel governance and compliance reporting.</p>"
     footer = "badak88 dazbet rajajp88 hokigacor slot88 slot777 slot gacor idnslot mawar88 badak88"
     cleaned, reason = screen_html(company + f"<footer>{footer}</footer>", policy)
-    assert cleaned is not None and "Alchimist Grid" in cleaned
+    assert cleaned is not None and "Sample Grid" in cleaned
     assert "badak88" not in cleaned and "Removed" in reason
     assert screen_html(company + "<p>This is a long mixed passage with slot gacor plus unrelated ordinary words that cannot be safely separated.</p>", policy)[0] is None
 

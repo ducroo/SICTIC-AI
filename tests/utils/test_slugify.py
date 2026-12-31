@@ -9,9 +9,9 @@ from lib.slugify import slugify
     ("Hello World", "hello-world"),
     ("Some_String", "some_string"),
     ("  Extra   Spaces  ", "extra-spaces"),
-    ("Agnès Petit Markowski", "agnès-petit-markowski"),
-    ("Bernhard Trösch", "bernhard-trösch"),
-    ("Jörg Sabel", "jörg-sabel"),
+    ("Agnès Exemple Muster", "agnès-exemple-muster"),
+    ("Bernhard Müster", "bernhard-müster"),
+    ("Jörg Beispiel", "jörg-beispiel"),
     ("René Müller", "rené-müller"),
     ("Søren_123", "søren_123"),
     ("김민수", "김민수"),
@@ -29,10 +29,10 @@ def test_slugify_preserves_safe_characters(value, expected):
     assert slugify(expected) == expected
 
 
-@pytest.mark.parametrize("value", ["eloïse-casartelli", "elo%C3%AFse-casartelli", "eloi\u0308se-casartelli"])
+@pytest.mark.parametrize("value", ["eloïse-exemple", "elo%C3%AFse-exemple", "eloi\u0308se-exemple"])
 def test_slugify_url_decoding_and_canonical_unicode_equivalence(value):
     result = slugify(value)
-    assert result == "eloïse-casartelli"
+    assert result == "eloïse-exemple"
     assert unicodedata.is_normalized("NFC", result)
 
 

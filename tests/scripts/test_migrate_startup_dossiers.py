@@ -47,11 +47,11 @@ def test_migration_routes_files_and_directories_in_both_trees(mock_env, tmp_path
 def test_migration_merges_only_configured_aliases(mock_env, tmp_path):
     mirror = tmp_path / "mirror"
     _write(
-        mirror / "storage/startups/expertvision/datasets/linkedin/person.json",
+        mirror / "storage/startups/aliasco/datasets/linkedin/person.json",
         "linkedin",
     )
     _write(
-        mirror / "storage/startups/expertvision-ai/datasets/dealum/application.md",
+        mirror / "storage/startups/aliasco-ai/datasets/dealum/application.md",
         "dealum",
     )
 
@@ -61,23 +61,23 @@ def test_migration_merges_only_configured_aliases(mock_env, tmp_path):
     apply_plan(plan)
     assert (
         mirror
-        / "storage/startups/expertvision/datasets/linkedin/person.json"
+        / "storage/startups/aliasco/datasets/linkedin/person.json"
     ).exists()
     assert (
         mirror
-        / "storage/startups/expertvision/datasets/dealum/application.md"
+        / "storage/startups/aliasco/datasets/dealum/application.md"
     ).exists()
-    assert not (mirror / "storage/startups/expertvision-ai").exists()
+    assert not (mirror / "storage/startups/aliasco-ai").exists()
 
 
 def test_migration_reports_conflicting_destinations(mock_env, tmp_path):
     mirror = tmp_path / "mirror"
     _write(
-        mirror / "storage/startups/expertvision/datasets/dealum/application.md",
+        mirror / "storage/startups/aliasco/datasets/dealum/application.md",
         "old",
     )
     _write(
-        mirror / "storage/startups/expertvision-ai/datasets/dealum/application.md",
+        mirror / "storage/startups/aliasco-ai/datasets/dealum/application.md",
         "new",
     )
 

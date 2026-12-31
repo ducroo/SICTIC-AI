@@ -8,7 +8,7 @@ from skills.startup_traction.startup_traction import startup_traction
 @pytest.mark.asyncio
 async def test_startup_traction_saves_insufficient_context(mock_env, mocker):
     get_storage().mkdir(
-        dataset_location_for_domain("bewe", "startups").raw_rel
+        dataset_location_for_domain("sampleco", "startups").raw_rel
     )
     mocker.patch(
         "skills.startup_traction.startup_traction.InsightFile.find",
@@ -27,7 +27,7 @@ async def test_startup_traction_saves_insufficient_context(mock_env, mocker):
         "skills.startup_traction.startup_traction.dataset_chat",
         return_value="INSUFFICIENT_CONTEXT",
     )
-    result = await startup_traction("bewe")
+    result = await startup_traction("sampleco")
 
     save.assert_called_once_with("INSUFFICIENT_CONTEXT")
     assert len(result) == 1

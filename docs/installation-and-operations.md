@@ -410,6 +410,17 @@ Opt-in live tests require their external services and dossiers:
 SICTIC_RUN_LIVE_SMOKE=1 conda run -n sictic-env python -m pytest -q -m live
 ```
 
+Live tests that need dossiers are skipped unless `SICTIC_LIVE_STORAGE` and
+`SICTIC_LIVE_RUNTIME` name the storage folders to use, in the layout of
+`LOCAL_STORAGE_PATH` and `LOCAL_DATA_PATH`. They use the models and services from
+`.env`. The expert search test takes its cases from `SICTIC_LIVE_EXPERT_CASES`,
+and the person profile test takes its case from the `SICTIC_LIVE_PERSON_*` variables.
+
+These two tests run the real skills in those folders. They can synchronize parsed
+documents and the search index, and save or replace generated profiles. They do not
+change manual files, import from Dealum or scrape LinkedIn. Point them at a copy to
+keep the real dossiers untouched; the search index in `QDRANT_HOST` is still shared.
+
 ### Qdrant legacy migration
 
 For an explicit inventory and reviewed application, use

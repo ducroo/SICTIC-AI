@@ -21,7 +21,7 @@ class FakeStorage:
 
 
 def test_list_source_files_ignores_assets_and_metadata():
-    files = list_source_files(FakeStorage(), "storage/startups/bewe/datasets")
+    files = list_source_files(FakeStorage(), "storage/startups/sampleco/datasets")
 
     names = [name for name, _ in files]
     assert names == [

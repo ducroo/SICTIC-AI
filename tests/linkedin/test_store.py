@@ -52,13 +52,13 @@ def test_profile_store_cleans_new_profiles_before_writing():
 def test_unicode_profile_round_trip_uses_slug_filename_and_payload_identity():
     storage = _MemoryStorage()
     store = LinkedInProfileStore(storage, "profiles")
-    payload = {"publicIdentifier": "eloïse-casartelli", "fullName": "Eloïse"}
+    payload = {"publicIdentifier": "eloïse-exemple", "fullName": "Eloïse"}
     original = deepcopy(payload)
 
     store.write("requested-handle", payload)
 
-    assert set(storage.files) == {"profiles/eloïse-casartelli.json"}
-    assert store.load_all() == {"eloïse-casartelli": payload}
+    assert set(storage.files) == {"profiles/eloïse-exemple.json"}
+    assert store.load_all() == {"eloïse-exemple": payload}
     assert payload == original
 
 

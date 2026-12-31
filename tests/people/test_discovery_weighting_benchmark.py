@@ -13,7 +13,11 @@ from lib.people.model import Person
 from skills.persons_in_dataset.reconciliation import _prepare_prompt
 
 
-@pytest.mark.parametrize("dataset", ["avientus", "ovomind", "proud-technology", "herosupport", "scanvio", "miraex"])
+# Dossier names in the saved evidence: SICTIC_DISCOVERY_BENCHMARK_DATASETS="one,two"
+DATASETS = [name.strip() for name in os.getenv("SICTIC_DISCOVERY_BENCHMARK_DATASETS", "").split(",") if name.strip()]
+
+
+@pytest.mark.parametrize("dataset", DATASETS)
 def test_weighted_evidence_fits_reconciliation_budget(dataset, monkeypatch):
     output = os.getenv("SICTIC_DISCOVERY_BENCHMARK_OUTPUT")
     if not output:

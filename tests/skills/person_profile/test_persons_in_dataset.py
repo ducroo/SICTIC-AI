@@ -33,7 +33,7 @@ def test_persons_in_dataset_reads_manual_insight_table(mock_env):
                 "",
                 "| full-name | linkedin-id | email-addresses |",
                 "|---|---|---|",
-                "| Urs Gubser | urs-gubser | urs@gubser.ch, urs.gubser@investor.sictic.ch |",
+                "| Uli Muster | uli-muster | uli@muster.example, uli.muster@investor.sictic.ch |",
                 "| Jane Doe | | jane@example.com |",
                 "| | no-name | |",
                 "| | |",
@@ -46,9 +46,9 @@ def test_persons_in_dataset_reads_manual_insight_table(mock_env):
 
     assert persons == [
         Person(
-            full_name="Urs Gubser",
-            linkedin_id="urs-gubser",
-            email_addresses=["urs@gubser.ch", "urs.gubser@investor.sictic.ch"],
+            full_name="Uli Muster",
+            linkedin_id="uli-muster",
+            email_addresses=["uli@muster.example", "uli.muster@investor.sictic.ch"],
         ),
         Person(
             full_name="Jane Doe",
@@ -68,7 +68,7 @@ def test_persons_in_dataset_reads_manual_insight_url_list(mock_env):
             [
                 "# Persons in sictic-members",
                 "",
-                "https://www.linkedin.com/in/ursgubser/",
+                "https://www.linkedin.com/in/ulimuster/",
                 "https://www.linkedin.com/in/jane-doe/?originalSubdomain=ch",
                 "not a profile",
             ]
@@ -79,7 +79,7 @@ def test_persons_in_dataset_reads_manual_insight_url_list(mock_env):
     persons = persons_in_dataset("sictic-members")
 
     assert persons == [
-        Person(full_name="", linkedin_id="ursgubser"),
+        Person(full_name="", linkedin_id="ulimuster"),
         Person(full_name="", linkedin_id="jane-doe"),
     ]
 
@@ -97,7 +97,7 @@ def test_persons_in_dataset_ignores_linkedin_example_in_intro(mock_env):
                 "",
                 "| full-name | linkedin-id | email-addresses |",
                 "|---|---|---|",
-                "| Urs Gubser | urs-gubser | urs@gubser.ch |",
+                "| Uli Muster | uli-muster | uli@muster.example |",
             ]
         )
         + "\n",
@@ -107,9 +107,9 @@ def test_persons_in_dataset_ignores_linkedin_example_in_intro(mock_env):
 
     assert persons == [
         Person(
-            full_name="Urs Gubser",
-            linkedin_id="urs-gubser",
-            email_addresses=["urs@gubser.ch"],
+            full_name="Uli Muster",
+            linkedin_id="uli-muster",
+            email_addresses=["uli@muster.example"],
         )
     ]
 
@@ -127,22 +127,22 @@ def test_persons_in_dataset_reads_legacy_manual_table_headers(mock_env, mocker):
                 "",
                 "| full\\_name | linkedin_id |",
                 "| :---- | :---- |",
-                "| Patrick Schuler | schulerp |",
+                "| Patrick Tester | testerp |",
             ]
         )
         + "\n",
     )
     adapter_cls = mocker.patch("skills.persons_in_dataset.persons_in_dataset.LinkedInResolver")
     adapter_cls.return_value.get_cached_persons.return_value = [
-        Person(full_name="Patrick Schuler", linkedin_id="schulerp", email_addresses=["patrick@example.com"])
+        Person(full_name="Patrick Tester", linkedin_id="testerp", email_addresses=["patrick@example.com"])
     ]
 
     persons = persons_in_dataset("sictic-members")
 
     assert persons == [
         Person(
-            full_name="Patrick Schuler",
-            linkedin_id="schulerp",
+            full_name="Patrick Tester",
+            linkedin_id="testerp",
         )
     ]
 
@@ -154,14 +154,14 @@ async def test_persons_in_dataset_writes_discovered_people_to_manual_insight(moc
 
     adapter_cls = mocker.patch("skills.persons_in_dataset.persons_in_dataset.LinkedInResolver")
     adapter_cls.return_value.get_cached_persons.return_value = [
-        Person(full_name="Urs Gubser", linkedin_id="urs-gubser", email_addresses=["urs@gubser.ch"]),
+        Person(full_name="Uli Muster", linkedin_id="uli-muster", email_addresses=["uli@muster.example"]),
         Person(full_name="", linkedin_id="jane-doe"),
     ]
 
     persons = await persons_in_dataset_as_person_objects("sictic-members")
 
     assert persons == [
-        Person(full_name="Urs Gubser", linkedin_id="urs-gubser", email_addresses=["urs@gubser.ch"]),
+        Person(full_name="Uli Muster", linkedin_id="uli-muster", email_addresses=["uli@muster.example"]),
         Person(full_name="", linkedin_id="jane-doe"),
     ]
     assert storage.exists(manual_path)
@@ -173,7 +173,7 @@ async def test_persons_in_dataset_writes_discovered_people_to_manual_insight(moc
             "",
             "| full-name | linkedin-id | email-addresses |",
             "|---|---|---|",
-            "| Urs Gubser | urs-gubser | urs@gubser.ch |",
+            "| Uli Muster | uli-muster | uli@muster.example |",
             "|  | jane-doe |  |",
             "",
         ]
