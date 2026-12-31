@@ -3,7 +3,7 @@ import pytest
 
 from lib.people.linkedin import clean_linkedin_payload, find_cached_person
 from lib.people.model import Person
-from lib.people.linkedin.identity import extract_linkedin_id, profile_linkedin_id, profile_requested_id
+from lib.people.linkedin.identity import extract_linkedin_id, profile_full_name, profile_linkedin_id, profile_requested_id
 
 
 @pytest.mark.parametrize("value", [
@@ -103,4 +103,35 @@ def test_linkedin_cleaning_removes_links_and_technical_fields():
         "headline": "Founder at Example",
         "summary": "Built Example in Zurich",
         "publications": [{"title": "Useful research"}],
+    }
+
+
+@pytest.mark.parametrize("build", [
+    lambda text: {"about": text, "experience": [{"description": text}]},
+    lambda text: {"about": text, "experiences": [{"jobDescription": text}]},
+    lambda text: {"summary": text, "positions": [{"description": text, "positions": [{"description": text}]}]},
+])
+def test_linkedin_cleaning_keeps_line_breaks_in_narrative_fields(build):
+    text = " Built a team:\r\n•  Sales \n• Product https://example.com\n\nNow in Zurich \n"
+    assert clean_linkedin_payload(build(text)) == build("Built a team:\n• Sales\n• Product\n\nNow in Zurich")
+
+
+@pytest.mark.parametrize("payload", [
+    {"fullName": "Jane\nDoe"},
+    {"firstName": "Jane\nMarie", "lastName": "van\r\nDoe"},
+])
+def test_linkedin_cleaning_joins_line_breaks_in_names(payload):
+    expected = {key: " ".join(value.split()) for key, value in payload.items()}
+    cleaned = clean_linkedin_payload(payload)
+    assert cleaned == expected
+    assert profile_full_name(cleaned) == " ".join(expected.values())
+
+
+def test_linkedin_cleaning_joins_line_breaks_in_short_fields():
+    assert clean_linkedin_payload({
+        "headline": "Founder\nInvestor",
+        "experience": [{"position": "Head of\nSales", "companyName": "Example\nAG"}],
+    }) == {
+        "headline": "Founder Investor",
+        "experience": [{"position": "Head of Sales", "companyName": "Example AG"}],
     }
