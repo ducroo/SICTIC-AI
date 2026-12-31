@@ -614,3 +614,35 @@ async def test_failed_forced_refresh_checks_the_audits_of_every_model(
     with pytest.raises(RuntimeError, match=f"{complete.split('/')[1].split(':')[0]}.*was kept"):
         await _audit(force_refresh=True)
     assert {path: get_storage().read_text(path) for path in stored} == stored
+
+
+@pytest.mark.asyncio
+async def test_failed_normal_run_keeps_the_audit_of_the_older_documents(mock_env, monkeypatch):
+    _indexed_dataset()
+    _answers(monkeypatch)
+    stored = await _audit()
+    before = stored.content()
+
+    location = dataset_location_for_domain("example-startup", "startups")
+    manifest = IngestionManifest(get_storage(), location.parsed_rel)
+    manifest.indexed_dataset_revision = "revision-2"
+    manifest.save()
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError, match="model timed out.*was kept. It is based on older documents or settings"):
+        await _audit()
+    assert stored.content() == before
+
+    _answers(monkeypatch)
+    updated = await _audit()
+    assert updated.is_reusable(), "The next run tries again."
+
+
+@pytest.mark.asyncio
+async def test_kept_current_audit_is_not_called_older(mock_env, monkeypatch):
+    _indexed_dataset()
+    _answers(monkeypatch)
+    await _audit()
+    _answers(monkeypatch, LEGAL_FORM)
+    with pytest.raises(RuntimeError) as error:
+        await _audit(force_refresh=True)
+    assert "older" not in str(error.value)

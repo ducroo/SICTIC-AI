@@ -1,4 +1,4 @@
-"""Protect stored insights when a forced refresh cannot finish."""
+"""Protect stored insights when a run cannot finish."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -12,11 +12,11 @@ def keep_better_version(
     *,
     is_better: Callable[[str], bool] = lambda stored: True,
 ) -> None:
-    """Stop a forced refresh whose incomplete result would replace or hide a better one.
+    """Stop a run whose incomplete result would replace or hide a better one.
 
     It checks the file that the caller would overwrite first, and then those of
     the other ranked models. Without a better version it returns, and the caller
-    saves its incomplete result as in a normal run.
+    may save its incomplete result.
 
     Args:
         insight: The insight that the caller is about to save.
@@ -29,4 +29,5 @@ def keep_better_version(
     """
     for stored in insight.stored_versions():
         if is_better(stored.content()):
-            raise RuntimeError(f"The forced refresh could not finish: {problem}. The stored {stored.path} was kept.")
+            age = "" if stored.is_reusable() else " It is based on older documents or settings."
+            raise RuntimeError(f"The run could not finish: {problem}. The stored {stored.path} was kept.{age}")

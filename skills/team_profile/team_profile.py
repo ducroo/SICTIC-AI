@@ -63,8 +63,7 @@ async def team_profile(startup_name: str, *, force_refresh: bool = False) -> Ins
             )
         except Exception as e:
             logger.error(f"[{dataset_name}] Collective resume semantic search failed: {e}")
-            if force_refresh:
-                keep_better_version(insight, f"the CV search failed ({e})")
+            keep_better_version(insight, f"the CV search failed ({e})")
 
     # 2. Team Assessment Generation
     logger.info(f"[{dataset_name}] Generating final team profile report via LLM {default_llm}...")

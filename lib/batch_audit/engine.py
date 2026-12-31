@@ -129,8 +129,8 @@ async def batch_audit(
     Every check assesses the supplied context even when search finds no chunks.
     A lack of evidence is an assessment outcome, not a reason to skip the check.
     Search failures still produce technical errors rather than missing evidence.
-    With force_refresh, only a manual audit is reused. If checks then fail, a
-    stored audit with fewer failed checks is kept and an error is raised.
+    With force_refresh, only a manual audit is reused. If checks fail, a stored
+    audit with fewer failed checks is kept and an error is raised.
     """
     validate_response_schema(response_schema)
     if not isinstance(llm_instructions, str) or not llm_instructions.strip():
@@ -237,7 +237,7 @@ async def batch_audit(
         ],
     }
     failures = _failed_checks(audit)
-    if force_refresh and failures:
+    if failures:
         keep_better_version(
             insight,
             f"{len(failures)} of {len(checks)} checks failed ({'; '.join(failures)})",

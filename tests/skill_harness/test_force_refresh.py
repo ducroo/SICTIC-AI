@@ -209,14 +209,17 @@ async def test_failed_check_leaves_the_stored_files_in_use(name, saves, monkeypa
     assert saves == [], "The stored files are still reusable."
 
 
+@pytest.mark.parametrize("option", ["", " --force-refresh"])
 @pytest.mark.asyncio
-async def test_failed_cv_search_keeps_the_team_profile(saves, monkeypatch):
+async def test_failed_cv_search_keeps_the_team_profile(saves, monkeypatch, option):
     module = importlib.import_module("skills.team_profile.team_profile")
     await execute_command(COMMANDS["team_profile"])
     [report] = [insight for insight in saves if insight.skill == "team_profile"]
     before = report.content()
+    # The documents changed, so a normal run generates the report again as well.
+    monkeypatch.setattr(InsightFile, "_dataset_revisions", lambda self, missing=None: dict.fromkeys(self.source_datasets, "2"))
     monkeypatch.setattr(module, "dataset_search", AsyncMock(side_effect=RuntimeError("search down")))
     monkeypatch.setattr(module, "generate_markdown", AsyncMock(return_value="Weaker report"))
     with pytest.raises(Exception, match="search down.*was kept"):
-        await execute_command(f"{COMMANDS['team_profile']} --force-refresh")
+        await execute_command(f"{COMMANDS['team_profile']}{option}")
     assert report.content() == before

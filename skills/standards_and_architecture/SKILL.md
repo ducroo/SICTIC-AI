@@ -811,6 +811,23 @@ defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
 hand in `skills/harness/harness.py`; the options of `startup_website_import` are
 declared in its own CLI.
 
+### Failed runs
+
+A run that fails leaves the user with no less than before, in every skill, with or
+without a forced refresh:
+
+- An incomplete result never replaces or hides a better stored one, even when that
+  one is based on older documents or settings. Call `keep_better_version`
+  (`lib/insights/refresh.py`) before saving a result that lacks something because
+  of an error. It stops the run and says which file was kept and whether it is
+  older. `batch_audit` does this for failed checks.
+- Overwrite a file only with a finished result. Never delete files to make room or
+  to undo a run. A skill whose files depend on each other holds them back with
+  `save_when_finished` (`lib/insights/held.py`).
+- `persons_in_dataset` and `person_profile` are the exception in a normal run: when
+  LinkedIn or a website is unavailable, they save the available evidence with an
+  INCOMPLETE notice, so that dependent skills can continue.
+
 ### Forced refresh
 
 A skill that saves a generated report and reuses it takes `force_refresh` in its
@@ -820,12 +837,6 @@ generates the report again although the stored one is current:
 - It covers the skill's own files, including its intermediates and `batch_audit`
   checklists. Do not pass it to prerequisite skills; they reuse their results.
 - Manual files still win and are never changed.
-- A refresh that fails leaves the user with no less than before. Do not replace a
-  stored result with an incomplete one: call `keep_better_version`
-  (`lib/insights/refresh.py`) before saving a result that lacks something because
-  of an error. `batch_audit` does this for failed checks. A skill whose files
-  depend on each other holds them back with `save_when_finished`
-  (`lib/insights/held.py`). Never delete files to make room or to undo a run.
 - Skills that always generate, imports, skills that send email and maintenance
   tools do not take it.
 
