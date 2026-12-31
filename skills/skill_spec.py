@@ -58,8 +58,15 @@ class Text(SkillInput):
 
 @dataclass(frozen=True, kw_only=True)
 class Number(SkillInput):
+    minimum: int | None = None
+
     cli_type: ClassVar[type] = int
     label: ClassVar[str] = "n"
+
+    def convert(self, value: int) -> int:
+        if self.minimum is not None and value < self.minimum:
+            raise ValueError(f"{self.option} must be at least {self.minimum}.")
+        return value
 
 
 @dataclass(frozen=True, kw_only=True)

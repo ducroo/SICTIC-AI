@@ -29,7 +29,7 @@ def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
     return (
         NameList(name="include", argument=f"target_{people}", short="i", help=f"Comma-separated {people} to restrict the ranking to."),
         NameList(name="exclude", argument=f"exclude_{people}", short="x", help=f"Comma-separated {people} to leave out."),
-        Number(name="top_k", short="k", default=16, help=f"Number of {people} to return."),
+        Number(name="top_k", short="k", default=16, minimum=1, help=f"Number of {people} to return."),
     )
 
 
@@ -51,6 +51,7 @@ SKILL_REGISTRY = {
     "startup_sector": SkillSpec(
         func=startup_sector,
         domains=frozenset({"startups", "generated"}),
+        mandatory_stages=frozenset({"*"}),
     ),
     "persons_in_dataset": SkillSpec(
         func=persons_in_dataset,
