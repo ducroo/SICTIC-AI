@@ -56,19 +56,19 @@ def _prepare_outputs(
 
 
 async def suggested_startups(
-    dataset_name: str = "sictic-members",
+    dossier: str = "sictic-members",
     startups: Optional[List[str]] = None,
-    investors: Optional[List[str]] = None,
-    max_startups: int = 16,
+    include: Optional[List[str]] = None,
+    top_k: int = 16,
 ) -> InsightResult:
     """Rank stored startup profiles for canonical investors in a dataset."""
     config = load_repository_config()
     skill_config = load_skill_config(config)
     request = resolve_request(
-        dataset_name,
+        dossier,
         startups,
-        investors,
-        max_startups,
+        include,
+        top_k,
         config=config,
         available_startups=list_dataset_names("startups"),
     )

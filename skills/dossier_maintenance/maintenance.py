@@ -142,10 +142,10 @@ def prune_orphaned_qdrant_collections(
 
 
 def delete_dataset_index(
-    dataset: Optional[str] = None,
+    dossier: Optional[str] = None,
     embeddings: Optional[str] = None,
 ) -> list[str]:
-    if not dataset and not embeddings:
+    if not dossier and not embeddings:
         raise ValueError(
             "Must provide either a dataset or an embeddings target to delete."
         )
@@ -154,8 +154,8 @@ def delete_dataset_index(
     all_collections = admin.list_collections()
     deleted = []
 
-    if dataset and not embeddings:
-        dataset_slug = slugify(dataset)
+    if dossier and not embeddings:
+        dataset_slug = slugify(dossier)
         shared_collections = [
             collection
             for collection in all_collections
@@ -175,8 +175,8 @@ def delete_dataset_index(
             storage.rmtree(parsed_path)
         return deleted
 
-    if dataset and embeddings:
-        dataset_slug = slugify(dataset)
+    if dossier and embeddings:
+        dataset_slug = slugify(dossier)
         adapter = QdrantAdapter(
             dataset_slug,
             embeddings_model=embeddings,
@@ -202,13 +202,13 @@ def delete_dataset_index(
 
 
 def rebuild_dataset_index(
-    dataset: str,
+    dossier: str,
 ) -> IndexRebuild:
     """Rebuild one dataset tenant with the configured embedding model."""
-    if not dataset:
+    if not dossier:
         raise ValueError("Must provide --dossier/-d.")
 
-    dataset_slug = slugify(dataset)
+    dataset_slug = slugify(dossier)
     adapter = QdrantAdapter(dataset_slug)
     collection = adapter.collection_name
     collection_deleted = adapter.delete_dataset()
@@ -229,18 +229,18 @@ def rebuild_dataset_index(
     )
 
 
-def activate_dataset_marker(dataset: str) -> str:
-    if not dataset:
+def activate_dataset_marker(dossier: str) -> str:
+    if not dossier:
         raise ValueError("Must provide --dossier/-d.")
-    activate_dataset(dataset)
-    return slugify(dataset)
+    activate_dataset(dossier)
+    return slugify(dossier)
 
 
-def archive_dataset_marker(dataset: str) -> str:
-    if not dataset:
+def archive_dataset_marker(dossier: str) -> str:
+    if not dossier:
         raise ValueError("Must provide --dossier/-d.")
-    archive_dataset(dataset)
-    return slugify(dataset)
+    archive_dataset(dossier)
+    return slugify(dossier)
 
 
 @dataclass(frozen=True)

@@ -110,20 +110,20 @@ def render_person_ranking(rows: List[dict[str, Any]]) -> str:
 
 
 async def rank_person_rows(
-    source_datasets: Optional[List[str]] = None,
+    source_dossiers: Optional[List[str]] = None,
     skill: str = "investor_profile",
     objective: str = "",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,
     top_k: int = 16,
-    member_dataset: str = "sictic-members",
+    member_dossier: str = "sictic-members",
 ) -> List[dict[str, Any]]:
     """Rank member profiles and return structured rows."""
-    if source_datasets is None:
-        source_datasets = [member_dataset]
-    members = persons_in_dataset(member_dataset)
+    if source_dossiers is None:
+        source_dossiers = [member_dossier]
+    members = persons_in_dataset(member_dossier)
     if not members:
-        raise RuntimeError(f"No persons found in member dataset '{member_dataset}'.")
+        raise RuntimeError(f"No persons found in member dataset '{member_dossier}'.")
 
     owners = persons_by_profile_slug(person for person in members if person.linkedin_id)
     selected_members = _resolve_members(members, candidates, optout)
@@ -146,7 +146,7 @@ async def rank_person_rows(
     if not members_by_linkedin:
         raise RuntimeError("No selected members have LinkedIn IDs for profile ranking.")
 
-    profiles = select_insights(source_datasets, skill)
+    profiles = select_insights(source_dossiers, skill)
     profile_text_by_id: dict[str, str] = {}
     profile_files_by_id: dict[str, InsightFile] = {}
     for profile in profiles:
@@ -222,23 +222,23 @@ async def rank_person_rows(
 
 
 async def ranking_persons(
-    source_datasets: Optional[List[str]] = None,
+    source_dossiers: Optional[List[str]] = None,
     skill: str = "investor_profile",
     objective: str = "",
     candidates: Optional[List[str]] = None,
     optout: Optional[List[str]] = None,
     top_k: int = 16,
-    member_dataset: str = "sictic-members",
+    member_dossier: str = "sictic-members",
 ) -> str:
     """Rank member profiles and return a Markdown report."""
     rows = await rank_person_rows(
-        source_datasets=source_datasets,
+        source_dossiers=source_dossiers,
         skill=skill,
         objective=objective,
         candidates=candidates,
         optout=optout,
         top_k=top_k,
-        member_dataset=member_dataset,
+        member_dossier=member_dossier,
     )
     result = render_person_ranking(rows)
     logger.info("[%s] ranking_persons complete.", slugify(skill))

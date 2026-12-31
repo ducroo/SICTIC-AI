@@ -9,7 +9,7 @@ Summarize retrieved commercial evidence in a table and synthesis.
 
 ## Inputs and outputs
 
-The async `startup_traction(startup_name)` returns a one-element
+The async `startup_traction(startup)` returns a one-element
 `list[InsightFile]`, named `startup_traction-<startup>-<model>.md`.
 The configured query and instructions define the requested categories.
 

@@ -1,5 +1,6 @@
 """The skill table matches the code and drives every way to start a skill."""
 
+import asyncio
 import importlib
 import inspect
 from dataclasses import replace
@@ -12,6 +13,7 @@ import pytest
 from typer.main import get_command
 from typer.testing import CliRunner
 
+from lib.infrastructure.errors import InputError
 from skills.harness.harness import HarnessUsageError, build_registry, execute_command
 from skills.skill_registry import SKILL_REGISTRY
 from skills.skill_spec import SkillSpec
@@ -19,11 +21,9 @@ from skills.skill_spec import SkillSpec
 SKILLS_ROOT = Path(__file__).resolve().parents[2] / "skills"
 # Workflow parameters that only Python callers use.
 PYTHON_ONLY = {
-    "captable_build": {"fresh"},
-    "cla_review": {"fresh"},
     "import_companyresearch": {"storage", "adapter"},
     "person_profile": {"include_dataset_context"},
-    "suggested_startups": {"dataset_name"},
+    "suggested_startups": {"dossier"},
 }
 DECLARED = {name: spec for name, spec in SKILL_REGISTRY.items() if spec.inputs is not None}
 each_declared = pytest.mark.parametrize("name", DECLARED)
@@ -66,20 +66,42 @@ def test_only_bulk_refresh_skills_have_bulk_refresh_settings(name):
 
 @each_declared
 def test_declared_inputs_match_the_workflow_signature(name):
+    """The workflow uses the same parameter names as the command line."""
     spec = DECLARED[name]
     parameters = inspect.signature(spec.load()).parameters
-    declared = {item.parameter for item in spec.inputs}
+    declared = {item.name for item in spec.inputs}
     assert set(parameters) - declared == PYTHON_ONLY.get(name, set())
     assert declared <= set(parameters)
 
     # Required inputs are passed by position, so they come first and in order.
-    required = [item.parameter for item in spec.inputs if item.required]
+    required = [item.name for item in spec.inputs if item.required]
     assert required == list(parameters)[:len(required)]
     for item in spec.inputs:
-        default = parameters[item.parameter].default
+        default = parameters[item.name].default
         assert item.required == (default is inspect.Parameter.empty), item.name
         if not item.required:
             assert item.default == default, item.name
+
+
+@pytest.mark.parametrize("name,command,function", [
+    ("startup_website_import", None, "startup_website_import"),
+    ("bulk_refresh", None, "bulk_refresh"),
+    ("ranking", None, "ranking_persons"),
+    ("linkedin_maintenance", "import", "import_profiles"),
+    ("dossier_maintenance", "delete", "delete_dataset_index"),
+    ("dossier_maintenance", "migrate-startup-dossiers", "migrate_startup_dossiers"),
+])
+def test_own_command_lines_use_the_parameter_names_of_their_function(name, command, function):
+    module = importlib.import_module(f"skills.{name}.__main__")
+    cli = get_command(module.app)
+    if command:
+        cli = cli.commands[command]
+    # An option is known by its first spelling, the others are aliases.
+    names = {item.opts[0].removeprefix("--").replace("-", "_") for item in cli.params}
+    names -= {"install_completion", "show_completion"}
+    if name == "ranking":
+        names.remove("target")  # Selects the function.
+    assert names <= set(inspect.signature(getattr(module, function)).parameters)
 
 
 @each_declared
@@ -120,7 +142,7 @@ def test_reading_the_table_does_not_import_the_workflows():
     assert result.stdout.strip() == "[]"
 
 
-@pytest.mark.parametrize("name,people", [("expert_search", "experts"), ("potential_investors", "investors")])
+@pytest.mark.parametrize("name", ["expert_search", "potential_investors"])
 @pytest.mark.parametrize("options,include,exclude,top_k", [
     ([], None, None, 16),
     (["--include", ""], None, None, 16),
@@ -128,11 +150,11 @@ def test_reading_the_table_does_not_import_the_workflows():
      ["Jane Doe", "John Doe"], ["a@example.com"], 3),
 ])
 @pytest.mark.asyncio
-async def test_harness_passes_every_option(workflow, name, people, options, include, exclude, top_k):
+async def test_harness_passes_every_option(workflow, name, options, include, exclude, top_k):
     mock = workflow(name)
     await execute_command([f"/{name}", "Example One", *options])
     mock.assert_awaited_once_with("Example One", **{
-        f"target_{people}": include, f"exclude_{people}": exclude, "top_k": top_k, "force_refresh": False,
+        "include": include, "exclude": exclude, "top_k": top_k, "force_refresh": False,
     })
 
 
@@ -154,11 +176,11 @@ def test_an_option_cannot_take_the_value_given_by_position(name):
         assert not [item.name for item in inputs if item.words and not item.by_position]
 
 
-@pytest.mark.parametrize("name,people", [("expert_search", "experts"), ("potential_investors", "investors")])
+@pytest.mark.parametrize("name", ["expert_search", "potential_investors"])
 @pytest.mark.parametrize("flags", [
     ("--startup", "--include", "--exclude", "--top-k"), ("-s", "-i", "-x", "-k"),
 ])
-def test_cli_keeps_its_options(workflow, name, people, flags):
+def test_cli_keeps_its_options(workflow, name, flags):
     mock = workflow(name)
     startup, include, exclude, top_k = flags
     app = importlib.import_module(f"skills.{name}.__main__").app
@@ -167,8 +189,8 @@ def test_cli_keeps_its_options(workflow, name, people, flags):
     ])
     assert result.exit_code == 0, result.output
     mock.assert_awaited_once_with("Example One", **{
-        f"target_{people}": ["Jane Doe", "John Doe"],
-        f"exclude_{people}": ["a@example.com"], "top_k": 3, "force_refresh": False,
+        "include": ["Jane Doe", "John Doe"],
+        "exclude": ["a@example.com"], "top_k": 3, "force_refresh": False,
     })
 
 
@@ -219,6 +241,30 @@ def test_cli_reports_a_failed_workflow(workflow):
     assert "Execution failed: fixture failure" in result.output
 
 
+@each_declared
+def test_every_entry_point_reports_input_that_the_workflow_rejects(monkeypatch, workflow, name):
+    spec = DECLARED[name]
+    if name in {"startup_profile", "dealum_import"}:
+        pytest.skip("Its own command line handles several startups and their exit codes.")
+    mock = workflow(name)
+    mock.side_effect = InputError("invalid value")
+    options = [part for item in spec.inputs if item.required or item.explicit for part in (item.flags[0], "example")]
+    arguments = [part for item in spec.inputs if item.required or item.explicit
+                 for part in (["example"] if item.by_position else [item.flags[0], "example"])]
+    module = importlib.import_module(f"skills.{name}.__main__")
+    if hasattr(module, name):  # Imported by name in a separate command line.
+        monkeypatch.setattr(module, name, mock)
+    app = module.app
+    command = get_command(app)
+    subcommand = [next(n for n in ("build", "run") if n in command.commands)] if hasattr(command, "commands") else []
+    result = CliRunner().invoke(app, [*subcommand, *options])
+    assert result.exit_code == 2, result.output
+    assert "invalid value" in result.output
+    if spec.harness:
+        with pytest.raises(HarnessUsageError, match="invalid value"):
+            asyncio.run(execute_command([f"/{name}", *arguments]))
+
+
 def test_bulk_refresh_leaves_out_skills_that_do_not_allow_it(monkeypatch):
     bulk = importlib.import_module("skills.bulk_refresh.bulk_refresh")
     blocked = SkillSpec(
@@ -245,5 +291,5 @@ async def test_bulk_refresh_refuses_a_prerequisite_that_does_not_allow_it(monkey
     monkeypatch.setattr(bulk, "_resolve_targets", resolve)
 
     with pytest.raises(ValueError, match="startup_profile depends on startup_sector"):
-        await bulk.bulk_refresh(datasets="example", skills=skills)
+        await bulk.bulk_refresh(dossiers="example", skills=skills)
     resolve.assert_not_called()

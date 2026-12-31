@@ -19,7 +19,6 @@ from skills.skill_spec import (
     SkillInput,
     SkillSpec,
     Text,
-    TextFile,
     TextList,
 )
 
@@ -29,22 +28,22 @@ SCREENING_STAGES = frozenset({"Application", "Under Review"})
 LINKEDIN_REQUESTS = "can order missing LinkedIn profiles from Apify."
 
 
-# Inputs that several skills share. `argument` is the workflow's parameter name.
-def _startup(argument: str = "startup", **options: Any) -> Text:
-    return Text(name="startup", argument=argument, short="s", required=True, help="Name of the startup.", **options)
+# Inputs that several skills share.
+def _startup(**options: Any) -> Text:
+    return Text(name="startup", short="s", required=True, help="Name of the startup.", **options)
 
 
-def _dossier(argument: str = "dataset_name", *, aliases: tuple[str, ...] = (), **options: Any) -> Text:
+def _dossier(*, aliases: tuple[str, ...] = (), **options: Any) -> Text:
     return Text(**{
-        "name": "dossier", "argument": argument, "short": "d", "aliases": ("--dataset", *aliases), "required": True,
+        "name": "dossier", "short": "d", "aliases": ("--dataset", *aliases), "required": True,
         "help": "Name of the dossier.", "label": "dossier", **options,
     })
 
 
 def _ranking_filters(people: str) -> tuple[SkillInput, ...]:
     return (
-        NameList(name="include", argument=f"target_{people}", short="i", allow_blank=True, allow_all=True, help=f"Comma-separated {people} to restrict the ranking to; 'all' or omitted ranks everyone."),
-        NameList(name="exclude", argument=f"exclude_{people}", short="x", allow_blank=True, help=f"Comma-separated {people} to leave out."),
+        NameList(name="include", short="i", allow_blank=True, allow_all=True, help=f"Comma-separated {people} to restrict the ranking to; 'all' or omitted ranks everyone."),
+        NameList(name="exclude", short="x", allow_blank=True, help=f"Comma-separated {people} to leave out."),
         Number(name="top_k", short="k", default=16, minimum=1, help=f"Number of {people} to return."),
     )
 
@@ -103,7 +102,7 @@ SKILL_REGISTRY = {
         inputs=(
             _dossier(),
             NameList(
-                name="include", argument="names", short="i", aliases=("--persons", "--person", "-p"),
+                name="include", short="i", aliases=("--persons", "--person", "-p"),
                 explicit=True, allow_all=True, also_positional=True, label="names|all",
                 help="Comma-separated person names, or 'all' for everyone in the roster.",
             ),
@@ -116,7 +115,7 @@ SKILL_REGISTRY = {
     "team_profile": SkillSpec(
         summary="Generate a team profile.",
         func="skills.team_profile.team_profile:team_profile",
-        inputs=(_startup("startup_name"), FORCE_REFRESH),
+        inputs=(_startup(), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=STARTUPS,
         depends_on=("startup_profile", "person_profile"),
@@ -124,7 +123,7 @@ SKILL_REGISTRY = {
     "team_profile_revised": SkillSpec(
         summary="Assess team checklists and synthesize each category.",
         func="skills.team_profile_revised.team_profile_revised:team_profile_revised",
-        inputs=(_startup("startup_name", aliases=DATASET_ALIASES), FORCE_REFRESH),
+        inputs=(_startup(aliases=DATASET_ALIASES), FORCE_REFRESH),
         side_effects=LINKEDIN_REQUESTS,
         domains=STARTUPS,
         depends_on=("startup_profile", "person_profile"),
@@ -132,7 +131,7 @@ SKILL_REGISTRY = {
     "startup_traction": SkillSpec(
         summary="Summarize commercial traction.",
         func="skills.startup_traction.startup_traction:startup_traction",
-        inputs=(_startup("startup_name"), FORCE_REFRESH),
+        inputs=(_startup(), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile",),
         mandatory_stages=frozenset({PITCHED_STAGE, None}),
@@ -154,24 +153,24 @@ SKILL_REGISTRY = {
     "sha_review": SkillSpec(
         summary="Review a startup Shareholders' Agreement.",
         func="skills.sha_review.sha_review:sha_review",
-        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES), FORCE_REFRESH),
+        inputs=(_startup(aliases=DATASET_ALIASES), FORCE_REFRESH),
         domains=STARTUPS,
     ),
     "captable_build": SkillSpec(
         summary="Build consolidated cap-table/CLA JSON.",
         func="skills.captable_build.captable_build:captable_build",
-        inputs=(_startup("dataset_name", aliases=DATASET_ALIASES), FORCE_REFRESH_OR_FRESH),
+        inputs=(_startup(aliases=DATASET_ALIASES), FORCE_REFRESH_OR_FRESH),
         domains=STARTUPS,
     ),
     "captable": SkillSpec(
         summary="Capitalization data, scenarios and commentary as Markdown.",
         func="skills.captable.captable:captable",
         inputs=(
-            _startup("dataset_name", aliases=DATASET_ALIASES),
+            _startup(aliases=DATASET_ALIASES),
             Decimal(name="pre_money", help="Hypothetical round pre-money valuation."),
             Decimal(name="investment", help="Hypothetical round size."),
             ParsedList(
-                name="fx_rate", argument="fx_rates", parser="skills.captable.captable:parse_fx_rates", label="CUR=RATE",
+                name="fx_rate", parser="skills.captable.captable:parse_fx_rates", label="CUR=RATE",
                 help="FX rate for a loan currency: units of the scenario currency per 1 CUR (e.g. USD=0.88). "
                      "Repeatable; required for every loan currency that differs from the scenario currency.",
             ),
@@ -185,7 +184,7 @@ SKILL_REGISTRY = {
         summary="Review one CLA term sheet from the lender's side.",
         func="skills.cla_review.cla_review:cla_review",
         inputs=(
-            _startup("dataset_name", aliases=DATASET_ALIASES),
+            _startup(aliases=DATASET_ALIASES),
             Text(name="document", label="f", help="Data-room path of the term sheet; omitted, the model selects the most recent one."),
             Decimal(name="ticket", help="The member's own loan amount in the term sheet currency; omitted, an evidenced minimum or a labelled assumption is used."),
             FORCE_REFRESH_OR_FRESH,
@@ -225,8 +224,8 @@ SKILL_REGISTRY = {
         summary="Build investor profiles.",
         func="skills.investor_profile.investor_profile:investor_profile",
         inputs=(
-            _dossier("source_dataset", required=False, default="sictic-members", aliases=("--source-dataset",)),
-            NameList(name="persons", argument="names", short="p", aliases=("--person",), help="Comma-separated person names; omit for all members."),
+            _dossier(required=False, default="sictic-members", aliases=("--source-dataset",)),
+            NameList(name="persons", short="p", aliases=("--person",), help="Comma-separated person names; omit for all members."),
         ),
         domains=COMMUNITY,
         depends_on=("person_profile",),
@@ -234,14 +233,14 @@ SKILL_REGISTRY = {
     "expert_search": SkillSpec(
         summary="Rank relevant experts.",
         func="skills.expert_search.expert_search:expert_search",
-        inputs=(_startup("startup_name"), *_ranking_filters("experts"), FORCE_REFRESH),
+        inputs=(_startup(), *_ranking_filters("experts"), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile", "investor_profile"),
     ),
     "potential_investors": SkillSpec(
         summary="Rank potential investors.",
         func="skills.potential_investors.potential_investors:potential_investors",
-        inputs=(_startup("startup_name"), *_ranking_filters("investors"), FORCE_REFRESH),
+        inputs=(_startup(), *_ranking_filters("investors"), FORCE_REFRESH),
         domains=STARTUPS,
         depends_on=("startup_profile", "investor_profile"),
     ),
@@ -251,11 +250,11 @@ SKILL_REGISTRY = {
         inputs=(
             RepeatedNameList(name="startups", short="s", label="a,b", help="Comma-separated or repeated startup names; omit to rank all startup dossiers."),
             NameList(
-                name="include", argument="investors", short="i", aliases=("--investors", "--investor"), allow_all=True,
+                name="include", short="i", aliases=("--investors", "--investor"), allow_all=True,
                 help="Comma-separated names or LinkedIn IDs of the investors to suggest startups for; 'all' or omitted selects everyone eligible.",
             ),
             Number(
-                name="top_k", argument="max_startups", short="k", aliases=("--max-startups", "-m"), default=16, minimum=1,
+                name="top_k", short="k", aliases=("--max-startups", "-m"), default=16, minimum=1,
                 help="Number of startups to return per investor.",
             ),
         ),
@@ -267,9 +266,9 @@ SKILL_REGISTRY = {
         summary="Rank event advocates.",
         func="skills.advocates.advocates:advocates",
         inputs=(
-            Text(name="event", argument="event_name", short="e", required=True, help="Short name of the event."),
+            Text(name="event", short="e", required=True, help="Short name of the event."),
             Text(
-                name="description", argument="event_description", required=True, positional=False,
+                name="description", required=True, positional=False,
                 help="Description of the event and the skills it needs.",
             ),
             *_ranking_filters("members"),
@@ -282,7 +281,7 @@ SKILL_REGISTRY = {
         inputs=(
             _dossier(),
             Text(name="criteria", help="Job advert or criteria text."),
-            TextFile(name="criteria_file", argument="criteria", help="UTF-8 text or Markdown file with the job advert or criteria."),
+            Text(name="criteria_file", label="path", help="UTF-8 text or Markdown file with the job advert or criteria."),
             FORCE_REFRESH,
         ),
         side_effects=LINKEDIN_REQUESTS,

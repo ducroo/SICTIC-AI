@@ -13,16 +13,16 @@ from skills.ranking.ranking_persons import ranking_persons
 
 logger = get_logger(__name__)
 
-async def expert_search(startup_name: str, target_experts: Optional[List[str]] = None, exclude_experts: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
+async def expert_search(startup: str, include: Optional[List[str]] = None, exclude: Optional[List[str]] = None, top_k: int = 16, *, force_refresh: bool = False) -> InsightResult:
     """
     Rank stored investor profiles for a startup's due-diligence expertise needs.
     """
-    startup_slug = slugify(startup_name)
+    startup_slug = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
 
     status = await ensure_startup_dataset(startup_slug)
     startup_slug = status.dataset_slug
-    startup_name = startup_slug
+    startup = startup_slug
     default_llm = llm_model()
     
     try:
@@ -42,8 +42,8 @@ async def expert_search(startup_name: str, target_experts: Optional[List[str]] =
             config.get("ranking_rationale", {}),
             config.get("structured_output", {}),
             {
-                "target_experts": target_experts,
-                "exclude_experts": exclude_experts,
+                "target_experts": include,
+                "exclude_experts": exclude,
                 "top_k": top_k,
             },
         ),
@@ -54,7 +54,7 @@ async def expert_search(startup_name: str, target_experts: Optional[List[str]] =
     # 1. Fetch Startup Profile
     logger.info(f"[{startup_slug}] Fetching startup profile...")
     try:
-        [profile_insight] = await startup_profile(startup_name)
+        [profile_insight] = await startup_profile(startup)
         profile_content = profile_insight.content()
     except Exception as e:
         logger.error(f"[{startup_slug}] Failed to generate/fetch startup profile: {e}")
@@ -73,11 +73,11 @@ async def expert_search(startup_name: str, target_experts: Optional[List[str]] =
     logger.info(f"[{startup_slug}] Invoking ranking_persons engine for expert search...")
     
     result = await ranking_persons(
-        source_datasets=["sictic-members"],
+        source_dossiers=["sictic-members"],
         skill="investor_profile",
         objective=objective,
-        candidates=target_experts,
-        optout=exclude_experts,
+        candidates=include,
+        optout=exclude,
         top_k=top_k
     )
     

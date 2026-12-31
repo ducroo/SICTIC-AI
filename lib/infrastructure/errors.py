@@ -1,9 +1,16 @@
-"""Provider-independent infrastructure failures."""
+"""Input errors and provider-independent infrastructure failures."""
 
 from __future__ import annotations
 
 from enum import StrEnum
 from typing import Final
+
+
+class InputError(ValueError):
+    """A workflow did not start, because the caller's input is invalid.
+
+    Command lines report it as a usage error and the API as a bad request.
+    """
 
 
 class InfrastructureErrorKind(StrEnum):

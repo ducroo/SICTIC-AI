@@ -7,6 +7,7 @@ from typing import Any, TypeVar
 
 import typer
 
+from lib.infrastructure.errors import InputError
 from lib.insights import InsightFile
 
 T = TypeVar("T")
@@ -34,6 +35,8 @@ def run_command(
         return result
     except typer.Exit:
         raise
+    except InputError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     except Exception as exc:
         message = f"{error_prefix}: {exc}" if error_prefix else str(exc)
         logger.error(message)

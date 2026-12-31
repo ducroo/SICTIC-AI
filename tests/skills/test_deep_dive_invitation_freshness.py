@@ -208,7 +208,7 @@ async def test_cc_changes_keep_ranking_request_identical_and_filter_before_limit
     assert "out@investor.sictic.ch" not in first_content
     assert "Interested investors with an email in Cc: 1" in first_content
     invitation.dependencies[3].assert_awaited_once_with(
-        "example-startup", exclude_experts=["opted-out"], top_k=16,
+        "example-startup", exclude=["opted-out"], top_k=16,
     )
     first_request = invitation.dependencies[3].await_args
 

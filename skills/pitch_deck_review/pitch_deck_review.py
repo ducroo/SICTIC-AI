@@ -38,12 +38,12 @@ def _report(table: str) -> str:
     return f"{_INTRO}\n" + "\n".join(table_lines).strip() + "\n"
 
 
-async def pitch_deck_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def pitch_deck_review(dossier: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess the pitch deck in a dataset and save one Markdown report."""
-    location = find_dataset_location(dataset_name)
+    location = find_dataset_location(dossier)
     if location is None:
         raise FileNotFoundError(
-            f"Dataset {dataset_name!r} was not found. Put the pitch deck in a dataset first."
+            f"Dataset {dossier!r} was not found. Put the pitch deck in a dataset first."
         )
     dataset_slug = location.slug
     await sync_datasets([dataset_slug], raise_on_error=True)

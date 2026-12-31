@@ -15,7 +15,7 @@ app = typer.Typer(help=SKILL_REGISTRY["startup_website_import"].description)
 
 @app.command()
 def main(
-    startup_name: str = typer.Argument(..., metavar="STARTUP", help="Name of the startup."),
+    startup: str = typer.Argument(..., metavar="STARTUP", help="Name of the startup."),
     url: str | None = typer.Argument(None, help="Website URL; otherwise resolve from the dossier's evidence."),
     depth: int | None = typer.Option(None, "--depth", min=0, help="Internal crawl depth; default from shared configuration."),
     max_pages: int | None = typer.Option(
@@ -24,7 +24,7 @@ def main(
         min=1,
         help="Maximum HTML pages to import.",
     ),
-    include_documents: bool | None = typer.Option(
+    documents: bool | None = typer.Option(
         None,
         "--documents/--no-documents",
         "--pdfs/--no-pdfs",
@@ -52,11 +52,11 @@ def main(
 ) -> None:
     result = run_command(
         lambda: startup_website_import(
-            startup_name,
+            startup,
             url,
             depth=depth,
             max_pages=max_pages,
-            include_documents=include_documents,
+            documents=documents,
             max_documents=max_documents,
             max_document_mb=max_document_mb,
             respect_robots=respect_robots,

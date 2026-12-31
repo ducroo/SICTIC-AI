@@ -738,7 +738,9 @@ results and user-facing errors.
 
 At infrastructure boundaries, use `InfrastructureError` with kind,
 provider, operation and recoverability metadata. Chain the original
-exception. Domain validation may use standard exceptions.
+exception. Domain validation may use standard exceptions. A workflow that rejects
+the caller's input before it starts raises `InputError`: the command line then exits
+with code 2 and the API answers with HTTP 400.
 
 Do not silently convert technical failures into missing evidence or
 successful empty results. Preserve documented fallback behavior,
@@ -775,9 +777,10 @@ and their implementation. Instruction-only skills need no CLI;
 operational tools and shared utilities retain their established APIs.
 Follow the [skill directory structure](references/architecture.md#skill-directory-structure).
 
-Name the primary workflow API after the skill. Put the dataset argument
-first where applicable. Preserve existing public parameter names,
-defaults and return types; do not rename them merely for consistency.
+Name the primary workflow API after the skill. Put the startup or dossier
+first where applicable. Name its parameters as on the command line: `--top-k`
+is `top_k`. Older option spellings are aliases on the command line only; Python
+has one name. Preserve existing defaults and return types.
 
 Use the skill directory's snake_case name consistently in registry keys,
 dependencies, configuration, InsightFile calls and hardcoded insight paths.
@@ -797,7 +800,7 @@ only when code reads it. Prompts and settings stay in `config/`, instructions in
 
 - `func` and `render` name functions as text. Do not import workflows in the
   table: the harness and every CLI read it at start-up.
-- `inputs` declares the workflow's parameters. The harness command is built from
+- `inputs` declares the workflow's parameters, under the same names. The harness command is built from
   them, and so is the direct CLI unless it needs subcommands, a batch mode or its
   own exit codes. Do not parse those inputs or repeat the summary elsewhere.
 - `side_effects` states what the skill does outside the repository's storage and
@@ -809,7 +812,8 @@ only when code reads it. Prompts and settings stay in `config/`, instructions in
   defaults skip it, and naming it is an error.
 
 Tests compare the entries with the skill directories and with the signatures and
-defaults of the workflows. `/config`, `/sync` and `/dataset_chat` are written by
+defaults of the workflows, and fail when a parameter and its option have different
+names. `/config`, `/sync` and `/dataset_chat` are written by
 hand in `skills/harness/harness.py`; the options of `startup_website_import` are
 declared in its own CLI.
 
@@ -833,7 +837,7 @@ generates the report again although the stored one is current:
 - Skills that always generate, imports, skills that send email and maintenance
   tools do not take it.
 
-`--fresh` remains an older spelling for `captable_build` and `cla_review`.
+`--fresh` remains an older option spelling for `captable_build` and `cla_review`.
 
 ### CLI and harness
 
@@ -869,7 +873,8 @@ CLIs and the harness. Option names use lowercase hyphen-separated words without
 redundant `-name` suffixes; positional labels follow the same subject/cardinality
 rules. Existing positional syntax and list parsing remain supported. Older option
 spellings remain compatibility aliases; document and prefer canonical names.
-These naming rules do not rename Python APIs or change workflow input behavior.
+The workflow functions use the same names, see [Public APIs and structure](#public-apis-and-structure). Shared
+functions in `lib/` and script-internal helpers keep `dataset_name`.
 
 Keep Typer entry points in `__main__.py`, built with `build_cli` where the
 skill table declares the inputs. They parse and validate arguments, call the

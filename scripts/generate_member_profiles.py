@@ -71,8 +71,8 @@ async def generate_member_profiles(
     from skills.person_profile.person_profile import person_profile
 
     generated = await person_profile(
-        dataset_name=dataset,
-        names=request_names,
+        dossier=dataset,
+        include=request_names,
         include_dataset_context=not linkedin_only,
         force_refresh=force_refresh,
     )

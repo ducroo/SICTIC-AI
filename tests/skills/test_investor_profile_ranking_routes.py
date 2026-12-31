@@ -95,7 +95,7 @@ async def test_ranking_skill_uses_investor_profile_insights(
 
     assert len(result) == 1
     assert result[0].skill == func_name
-    assert ranking.await_args.kwargs["source_datasets"] == ["sictic-members"]
+    assert ranking.await_args.kwargs["source_dossiers"] == ["sictic-members"]
     assert ranking.await_args.kwargs["skill"] == "investor_profile"
     assert "ranking-v1" in result[0].config_key
     assert "rationale-v1" in result[0].config_key
@@ -104,28 +104,22 @@ async def test_ranking_skill_uses_investor_profile_insights(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "module,func_name,args,targets,excludes",
+    "module,func_name,args",
     [
         (
             expert_search_module,
             "expert_search",
             ("example-startup",),
-            {"target_experts": ["Urs Gubser"]},
-            {"exclude_experts": ["jane@sictic.ch"]},
         ),
         (
             potential_investors_module,
             "potential_investors",
             ("example-startup",),
-            {"target_investors": ["Urs Gubser"]},
-            {"exclude_investors": ["jane@sictic.ch"]},
         ),
         (
             advocates_module,
             "advocates",
             ("example-event", "Event description"),
-            {"target_members": ["Urs Gubser"]},
-            {"exclude_members": ["jane@sictic.ch"]},
         ),
     ],
 )
@@ -135,8 +129,6 @@ async def test_ranking_skills_pass_person_references_without_slugifying(
     module,
     func_name,
     args,
-    targets,
-    excludes,
 ):
     _create_route_datasets(module)
     mocker.patch.object(module.InsightFile, "save")
@@ -158,7 +150,9 @@ async def test_ranking_skills_pass_person_references_without_slugifying(
         side_effect=_fake_ranking_persons,
     )
 
-    await getattr(module, func_name)(*args, **targets, **excludes)
+    await getattr(module, func_name)(
+        *args, include=["Urs Gubser"], exclude=["jane@sictic.ch"],
+    )
 
     assert ranking.await_args.kwargs["candidates"] == ["Urs Gubser"]
     assert ranking.await_args.kwargs["optout"] == ["jane@sictic.ch"]

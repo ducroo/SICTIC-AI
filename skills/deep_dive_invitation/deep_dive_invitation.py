@@ -467,7 +467,7 @@ async def deep_dive_invitation(
     )
     [expert_insight] = await expert_search(
         startup_slug,
-        exclude_experts=preference_exclusions,
+        exclude=preference_exclusions,
         top_k=settings["expert_search_candidates"],
     )
     expert_content = expert_insight.content()

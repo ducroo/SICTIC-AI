@@ -38,10 +38,10 @@ def missing() -> None:
 @app.command("import")
 def import_command(
     file_path: str = typer.Argument(...),
-    dataset: Optional[str] = typer.Option(None, "--dossier", "-d", "--dataset"),
+    dossier: Optional[str] = typer.Option(None, "--dossier", "-d", "--dataset"),
 ) -> None:
     count = run_command(
-        lambda: import_profiles(file_path, dataset),
+        lambda: import_profiles(file_path, dossier),
         logger=logger,
     )
     typer.echo(f"Imported {count} LinkedIn profiles.")

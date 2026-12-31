@@ -167,16 +167,13 @@ class _HtmlDocument(HTMLParser):
 
 
 def startup_website_import(
-    startup_name: str,
+    startup: str,
     url: str | None = None,
     *,
     depth: int | None = None,
     max_pages: int | None = None,
-    include_pdfs: bool | None = None,
-    max_pdfs: int | None = None,
-    max_pdf_mb: int | None = None,
     respect_robots: bool | None = None,
-    include_documents: bool | None = None,
+    documents: bool | None = None,
     max_documents: int | None = None,
     max_document_mb: int | None = None,
     session: requests.Session | None = None,
@@ -184,7 +181,7 @@ def startup_website_import(
 ) -> WebsiteImportResult:
     """Acquire once, using shared crawl settings and an optional documented URL."""
     storage = storage or get_storage()
-    slug = canonical_startup_slug(startup_name)
+    slug = canonical_startup_slug(startup)
     website_root = f"{dataset_location_for_domain(slug, 'startups').raw_rel}/website"
     if list_source_files(storage, website_root):
         return _skipped_result(slug, website_root, "Website already imported")
@@ -195,29 +192,20 @@ def startup_website_import(
             return _skipped_result(slug, website_root, "Website already imported")
         options = dict(load_repository_config("startup_website_import", "crawl"))
         options.update({key: value for key, value in {
-            "depth": depth, "max_pages": max_pages, "include_pdfs": include_pdfs,
-            "max_pdfs": max_pdfs, "max_pdf_mb": max_pdf_mb,
+            "depth": depth, "max_pages": max_pages, "documents": documents,
+            "max_documents": max_documents, "max_document_mb": max_document_mb,
             "respect_robots": respect_robots,
         }.items() if value is not None})
-        # Preserve old Python/CLI callers and configuration while exposing names
-        # that describe the generalized document download policy.
-        for old, new, value in (
-            ("include_pdfs", "include_documents", include_documents),
-            ("max_pdfs", "max_documents", max_documents),
-            ("max_pdf_mb", "max_document_mb", max_document_mb),
-        ):
-            options[new] = value if value is not None else options.pop(old)
-            options.pop(old, None)
-        return _crawl_website(startup_name, url, session=session, storage=storage, **options)
+        return _crawl_website(startup, url, session=session, storage=storage, **options)
 
 
 def _crawl_website(
-    startup_name: str,
+    startup: str,
     url: str | None = None,
     *,
     depth: int = 1,
     max_pages: int = 50,
-    include_documents: bool = True,
+    documents: bool = True,
     max_documents: int = 20,
     max_document_mb: int = 25,
     respect_robots: bool = True,
@@ -234,7 +222,7 @@ def _crawl_website(
         raise ValueError("max_document_mb must be >= 1")
 
     storage = storage or get_storage()
-    dataset_slug = canonical_startup_slug(startup_name)
+    dataset_slug = canonical_startup_slug(startup)
     location = dataset_location_for_domain(dataset_slug, "startups")
     website_root = f"{location.raw_rel}/website"
     if url is None:
@@ -257,7 +245,7 @@ def _crawl_website(
     policy = load_repository_config("startup_website_import", "content_policy")
     host = urlparse(start_url).netloc.lower()
     session = session or requests.Session()
-    ensure_startup_dossier(startup_name, storage=storage, activate=False)
+    ensure_startup_dossier(startup, storage=storage, activate=False)
     # A sibling staging directory permits atomic rename even when cache is on
     # another filesystem. Hidden staging files do not count as dataset activity.
     staging_root = f"{location.raw_rel}/.website-staging-{uuid.uuid4().hex}"
@@ -281,7 +269,7 @@ def _crawl_website(
             continue
         seen.add(current_url)
         if document_link:
-            if not include_documents or len(document_records) >= max_documents:
+            if not documents or len(document_records) >= max_documents:
                 continue
         elif pages_saved >= max_pages:
             continue
@@ -327,7 +315,7 @@ def _crawl_website(
             logger.info("Website content format: %s -> %s; detected %s (Content-Type: %s)",
                         current_url, resolved_url, extension, content_type)
         if extension != ".html":
-            if not include_documents or len(document_records) >= max_documents:
+            if not documents or len(document_records) >= max_documents:
                 continue
             write_path = _document_storage_path(staging_root, current_url, extension, document_paths)
             if extension in {".txt", ".md", ".json", ".csv"}:
@@ -380,7 +368,7 @@ def _crawl_website(
                 continue
             suffix = PurePosixPath(urlparse(absolute).path).suffix.lower()
             if suffix in DOCUMENT_EXTENSIONS:
-                if include_documents and len(document_records) < max_documents:
+                if documents and len(document_records) < max_documents:
                     queue.append((absolute, current_depth + 1, True))
                 continue
             if current_depth < depth and absolute not in seen:

@@ -39,6 +39,7 @@ from lib.datasets.source import parsed_filepath
 from lib.infrastructure.ai_text_generation import Review, generate_json, generate_markdown
 from lib.infrastructure.ai_text_generation.json import copy_schema, validate_json_schema
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile
 from lib.insights.held import save_when_finished
@@ -813,12 +814,11 @@ def render_report(
 # --- public API ----------------------------------------------------------------
 
 async def cla_review(
-    dataset_name: str,
+    startup: str,
     *,
     document: str | None = None,
     ticket: float | None = None,
     force_refresh: bool = False,
-    fresh: bool = False,
 ) -> list[InsightFile]:
     """Review one CLA term sheet of a startup from the lender's side.
 
@@ -829,11 +829,10 @@ async def cla_review(
     intermediate carries the document identity in its identifier.
     ``force_refresh`` regenerates the intermediates, the audits and the report;
     they are saved only when all of them succeeded. Manual files still take
-    precedence. ``fresh`` is its older name.
+    precedence.
     """
-    force_refresh = force_refresh or fresh
     if ticket is not None and ticket <= 0:
-        raise ValueError("--ticket must be a positive amount.")
+        raise InputError("--ticket must be a positive amount.")
     repository = load_repository_config()
     config = repository[SKILL_NAME]
     captable_config = repository["captable_build"]
@@ -841,7 +840,7 @@ async def cla_review(
     load_reference_term_sheets(config)
     validate_audit_config(config, captable_config)
 
-    status = await ensure_startup_dataset(dataset_name)
+    status = await ensure_startup_dataset(startup)
     dataset = status.dataset_slug
     dataset_location(dataset)
     await sync_datasets([dataset], raise_on_error=True)

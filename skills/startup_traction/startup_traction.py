@@ -8,11 +8,11 @@ from skills.dataset_chat.dataset_chat import dataset_chat
 
 logger = get_logger(__name__)
 
-async def startup_traction(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def startup_traction(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """
     Extracts, analyzes, and summarizes all commercial traction and agreements (LoIs, MoUs, Pilot agreements) from a startup's data room into a structured overview table and synthesis.
     """
-    dataset_slug = slugify(startup_name)
+    dataset_slug = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
 
     status = await ensure_startup_dataset(dataset_slug)

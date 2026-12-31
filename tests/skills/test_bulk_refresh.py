@@ -161,7 +161,7 @@ async def test_dependencies_run_before_dependants(mock_env, mocker):
     )
 
     await bulk_refresh_module.bulk_refresh(
-        datasets="sictic-members",
+        dossiers="sictic-members",
         skills="person_profile",
     )
 
@@ -220,7 +220,7 @@ async def test_failure_continues_and_transitively_skips_dependants(
 
     with pytest.raises(bulk_refresh_module.BulkRefreshError):
         await bulk_refresh_module.bulk_refresh(
-            datasets="members",
+            dossiers="members",
             skills="root,unrelated",
         )
 
@@ -275,7 +275,7 @@ async def test_cross_domain_failure_skips_all_consumers(mock_env, mocker):
 
     with pytest.raises(bulk_refresh_module.BulkRefreshError):
         await bulk_refresh_module.bulk_refresh(
-            datasets="members,alpha,beta",
+            dossiers="members,alpha,beta",
             skills="expert_search",
         )
 
@@ -320,7 +320,7 @@ async def test_strict_scope_uses_cached_cross_domain_dependency(mock_env, mocker
     )
 
     await bulk_refresh_module.bulk_refresh(
-        datasets="alpha",
+        dossiers="alpha",
         skills="expert_search",
     )
 
@@ -351,7 +351,7 @@ async def test_ingestion_failure_isolated_to_its_dataset(mock_env, mocker, caplo
 
     with pytest.raises(bulk_refresh_module.BulkRefreshError):
         await bulk_refresh_module.bulk_refresh(
-            datasets="broken,healthy",
+            dossiers="broken,healthy",
             skills="profile",
         )
 
@@ -388,6 +388,6 @@ async def test_independent_jobs_run_concurrently(mock_env, mocker):
         clear=True,
     )
 
-    await bulk_refresh_module.bulk_refresh(datasets="members", skills="all")
+    await bulk_refresh_module.bulk_refresh(dossiers="members", skills="all")
 
     assert maximum_active == 2

@@ -358,17 +358,13 @@ def _consolidate(dataset_name: str, classification: dict, tables: dict, cla_extr
     return result
 
 
-async def captable_build(
-    dataset_name: str, *, force_refresh: bool = False, fresh: bool = False,
-) -> list[InsightFile]:
+async def captable_build(startup: str, *, force_refresh: bool = False) -> list[InsightFile]:
     """Select/build the consolidated JSON; at most four logical artifacts.
 
-    ``fresh`` is the older name of ``force_refresh``. A forced refresh saves its
-    stages only when all of them succeeded.
+    A forced refresh saves its stages only when all of them succeeded.
     """
-    force_refresh = force_refresh or fresh
     with save_when_finished(force_refresh):
-        return await _build_stages(dataset_name, force_refresh=force_refresh)
+        return await _build_stages(startup, force_refresh=force_refresh)
 
 
 async def _build_stages(dataset_name: str, *, force_refresh: bool) -> list[InsightFile]:
@@ -390,26 +386,26 @@ async def _build_stages(dataset_name: str, *, force_refresh: bool) -> list[Insig
 
 
 # Explicit structured adapters share the same managed stage implementations.
-async def build(dataset_name: str, *, force_refresh: bool = False, fresh: bool = False) -> dict[str, Any]:
-    [insight] = await captable_build(dataset_name, force_refresh=force_refresh or fresh)
+async def build(startup: str, *, force_refresh: bool = False) -> dict[str, Any]:
+    [insight] = await captable_build(startup, force_refresh=force_refresh)
     return read_build_insight(insight)
 
 
-async def classify(dataset_name: str) -> dict[str, Any]:
-    return read_build_insight(await _classification(dataset_name))
+async def classify(startup: str) -> dict[str, Any]:
+    return read_build_insight(await _classification(startup))
 
 
-async def extract(dataset_name: str) -> dict[str, Any]:
-    return read_build_insight(await _loans(dataset_name, await _classification(dataset_name)))
+async def extract(startup: str) -> dict[str, Any]:
+    return read_build_insight(await _loans(startup, await _classification(startup)))
 
 
-async def table(dataset_name: str) -> dict[str, Any]:
-    return read_build_insight(await _tables(dataset_name, await _classification(dataset_name)))
+async def table(startup: str) -> dict[str, Any]:
+    return read_build_insight(await _tables(startup, await _classification(startup)))
 
 
-async def assess(dataset_name: str) -> dict[str, Any]:
-    return _assessment(dataset_name, await extract(dataset_name), _config("assessment_rules")["assessment_rules"])
+async def assess(startup: str) -> dict[str, Any]:
+    return _assessment(startup, await extract(startup), _config("assessment_rules")["assessment_rules"])
 
 
-async def aggregate(dataset_name: str) -> dict[str, Any]:
-    return _aggregation(dataset_name, await extract(dataset_name), _config("assessment_rules")["assessment_rules"])
+async def aggregate(startup: str) -> dict[str, Any]:
+    return _aggregation(startup, await extract(startup), _config("assessment_rules")["assessment_rules"])

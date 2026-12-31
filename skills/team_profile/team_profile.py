@@ -10,12 +10,12 @@ from lib.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
 
-async def team_profile(startup_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def team_profile(startup: str, *, force_refresh: bool = False) -> InsightResult:
     """
     Performs deep-dive due diligence on a startup's leadership. Identifies founders,
     synthesizes person profiles, and evaluates the team composition.
     """
-    dataset_name = slugify(startup_name)
+    dataset_name = slugify(startup)
     from lib.startups.sources import ensure_startup_dataset
 
     status = await ensure_startup_dataset(dataset_name)
@@ -28,7 +28,7 @@ async def team_profile(startup_name: str, *, force_refresh: bool = False) -> Ins
     config = load_repository_config("team_profile")
     resume_queries = config["resume_queries"]
     assessment_prompt = config["team_assessment_prompt"]
-    assessment_prompt = assessment_prompt.replace("{{startupname}}", startup_name)
+    assessment_prompt = assessment_prompt.replace("{{startupname}}", startup)
     classification_instructions = config.get(
         "linkedin_classification_prompt",
         "",
@@ -47,7 +47,7 @@ async def team_profile(startup_name: str, *, force_refresh: bool = False) -> Ins
     
     # 1. Discovery (via person_profile)
     logger.info(f"[{dataset_name}] Fetching person profiles for the team...")
-    persons = await person_profile_as_person_objects(startup_name, names=None)
+    persons = await person_profile_as_person_objects(startup, include=None)
     
     if not persons:
         logger.warning(f"[{dataset_name}] No persons discovered. Proceeding with empty context.")

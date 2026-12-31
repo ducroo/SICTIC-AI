@@ -680,14 +680,13 @@ async def test_executability_prefix_lists_the_assumptions_and_known_constitution
     assert "Reference key:" not in prefix
 
 
-@pytest.mark.parametrize("option", ["force_refresh", "fresh"])
 @pytest.mark.asyncio
-async def test_force_refresh_regenerates_the_audits_and_the_report(mock_env, monkeypatch, option):
+async def test_force_refresh_regenerates_the_audits_and_the_report(mock_env, monkeypatch):
     _install("acme", {"legal/a/ts.md": TERM_SHEET})
     calls = _patched(monkeypatch)
     await cla_review("acme", document="legal/a/ts.md")
     checks = calls["checks"]
-    [report] = await cla_review("acme", document="legal/a/ts.md", **{option: True})
+    [report] = await cla_review("acme", document="legal/a/ts.md", force_refresh=True)
     assert calls["extract"] == 2, "force_refresh regenerates the cla_review intermediates"
     assert calls["checks"] == 2 * checks and calls["synthesis"] == 2 and report.exists()
 

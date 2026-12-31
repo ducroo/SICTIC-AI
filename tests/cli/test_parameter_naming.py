@@ -22,21 +22,21 @@ from skills.skill_registry import SKILL_REGISTRY
             ["--dossier", "members", "--persons", "Jane Doe, John Doe"],
             ["--source-dataset", "members", "--person", "Jane Doe, John Doe"],
             (),
-            {"source_dataset": "members", "names": ["Jane Doe", "John Doe"]},
+            {"dossier": "members", "persons": ["Jane Doe", "John Doe"]},
         ),
         (
             "person_profile",
             ["--dossier", "members", "--include", "Jane Doe, John Doe"],
             ["--dataset", "members", "--person", "Jane Doe, John Doe"],
             ("members",),
-            {"names": ["Jane Doe", "John Doe"], "force_refresh": False},
+            {"include": ["Jane Doe", "John Doe"], "force_refresh": False},
         ),
         (
             "suggested_startups",
             ["--include", "Jane Doe, John Doe", "--startups", "a", "--startups", "b", "--top-k", "3"],
             ["--investor", "Jane Doe, John Doe", "--startups", "a", "--startups", "b", "--max-startups", "3"],
             (),
-            {"startups": ["a", "b"], "investors": ["Jane Doe", "John Doe"], "max_startups": 3},
+            {"startups": ["a", "b"], "include": ["Jane Doe", "John Doe"], "top_k": 3},
         ),
         (
             "submission_ready",
@@ -152,7 +152,7 @@ async def test_harness_investor_dossier_aliases(monkeypatch, option):
 
     await dispatch_command(["/investor_profile", option, "Example Members"])
 
-    workflow.assert_awaited_once_with(source_dataset="Example Members", names=None)
+    workflow.assert_awaited_once_with(dossier="Example Members", persons=None)
 
 
 @pytest.mark.asyncio
@@ -167,7 +167,7 @@ async def test_harness_investor_list_aliases(monkeypatch, option):
     ])
 
     workflow.assert_awaited_once_with(
-        startups=["a", "b"], investors=["Jane Doe", "John Doe"], max_startups=16,
+        startups=["a", "b"], include=["Jane Doe", "John Doe"], top_k=16,
     )
 
 
@@ -175,8 +175,8 @@ async def test_harness_investor_list_aliases(monkeypatch, option):
     "skill,subcommand,argument,metavar",
     [
         ("dealum_import", None, "startup", "STARTUPS"),
-        ("startup_website_import", None, "startup_name", "STARTUP"),
-        ("dossier_maintenance", "create", "startup_name", "STARTUP"),
+        ("startup_website_import", None, "startup", "STARTUP"),
+        ("dossier_maintenance", "create", "startup", "STARTUP"),
         ("dataset_chat", "search", "dataset_name", "DOSSIER"),
         ("dataset_chat", "chat", "dataset_name", "DOSSIER"),
         ("dataset_chat", "chat", "questions", "QUESTION"),
@@ -227,7 +227,7 @@ def test_person_profile_is_the_same_in_the_harness_and_the_cli(monkeypatch, argu
     assert workflow.await_count == 3
     for call in workflow.await_args_list:
         assert call.args == ("members",)
-        assert call.kwargs == {"names": names, "force_refresh": False}
+        assert call.kwargs == {"include": names, "force_refresh": False}
 
 
 @pytest.mark.parametrize("arguments,message", [
@@ -249,22 +249,22 @@ async def test_person_profile_never_selects_everyone_by_accident(monkeypatch, ar
 async def test_harness_person_profile_still_takes_names_without_the_option(monkeypatch):
     workflow = _workflow(monkeypatch, "person_profile")
     await execute_command("/person_profile members Jane Doe, John Doe")
-    assert workflow.await_args.kwargs["names"] == ["Jane Doe", "John Doe"]
+    assert workflow.await_args.kwargs["include"] == ["Jane Doe", "John Doe"]
     with pytest.raises(HarnessUsageError, match="not both"):
         await execute_command("/person_profile members Jane --include John")
 
 
-@pytest.mark.parametrize("skill,arguments,argument", [
-    ("expert_search", ["example"], "target_experts"),
-    ("potential_investors", ["example"], "target_investors"),
-    ("advocates", ["event", "--description", "Panel"], "target_members"),
-    ("suggested_startups", [], "investors"),
+@pytest.mark.parametrize("skill,arguments", [
+    ("expert_search", ["example"]),
+    ("potential_investors", ["example"]),
+    ("advocates", ["event", "--description", "Panel"]),
+    ("suggested_startups", []),
 ])
 @pytest.mark.asyncio
-async def test_include_all_ranks_everyone(monkeypatch, skill, arguments, argument):
+async def test_include_all_ranks_everyone(monkeypatch, skill, arguments):
     workflow = _workflow(monkeypatch, skill)
     await execute_command([f"/{skill}", *arguments, "--include", "all"])
-    assert workflow.await_args.kwargs[argument] is None
+    assert workflow.await_args.kwargs["include"] is None
 
 
 def test_short_options_mean_the_same_everywhere():
@@ -286,4 +286,4 @@ def test_bulk_refresh_dossier_option(monkeypatch, option):
     workflow = AsyncMock(return_value=None)
     monkeypatch.setattr(module, "bulk_refresh", workflow)
     assert CliRunner().invoke(module.app, [option, "a,b"]).exit_code == 0
-    workflow.assert_awaited_once_with(datasets="a,b", skills=None, exclude=None)
+    workflow.assert_awaited_once_with(dossiers="a,b", skills=None, exclude=None)

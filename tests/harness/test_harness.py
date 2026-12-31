@@ -107,7 +107,7 @@ def test_harness_cli_preserves_multiword_dataset_and_person(monkeypatch, whole_c
     result = CliRunner().invoke(app, arguments)
 
     assert result.exit_code == 0, result.output
-    profile.assert_awaited_once_with("Example Startup", names=["Jane Founder"], force_refresh=False)
+    profile.assert_awaited_once_with("Example Startup", include=["Jane Founder"], force_refresh=False)
 
 
 def test_harness_cli_preserves_literal_argument_content(monkeypatch):
@@ -125,7 +125,7 @@ def test_harness_cli_preserves_literal_argument_content(monkeypatch):
 
     assert result.exit_code == 0, result.output
     advocates.assert_awaited_once_with(
-        "Founders' Forum", description, target_members=None, exclude_members=None, top_k=16,
+        "Founders' Forum", description, include=None, exclude=None, top_k=16,
     )
 
 

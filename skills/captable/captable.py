@@ -363,16 +363,16 @@ def build_scenarios(
 
 
 async def captable(
-    dataset_name: str, *, pre_money: float | None = None,
-    investment: float | None = None, fx_rates: dict[str, float] | None = None,
+    startup: str, *, pre_money: float | None = None,
+    investment: float | None = None, fx_rate: dict[str, float] | None = None,
     currency: str | None = None, force_refresh: bool = False,
 ) -> list[InsightFile]:
     """Read selected consolidated data and reuse or generate one Markdown report."""
-    insight = InsightFile(dataset_name, "captable", llm_model(), source_datasets=[dataset_name])
+    insight = InsightFile(startup, "captable", llm_model(), source_datasets=[startup])
     preferred = insight.find(selection="any")
     if preferred is not None and preferred.model == "manual":
         return [preferred]
-    source = select_consolidated(dataset_name)
+    source = select_consolidated(startup)
     snapshot = read_build_insight(source)
     config = load_repository_config("captable")
     settings = config["settings"]
@@ -380,7 +380,7 @@ async def captable(
         snapshot,
         pre_money=pre_money,
         investment=investment,
-        fx_rates=fx_rates,
+        fx_rates=fx_rate,
         currency=currency,
         settings=settings,
     )
@@ -414,5 +414,5 @@ async def captable(
         f"```json\n{json.dumps(computed, ensure_ascii=False, indent=2)}\n```"
     )
     insight.save(render_report(snapshot, computed, narrative))
-    logger.info("[%s] Stored capitalization report at %s", dataset_name, insight.path)
+    logger.info("[%s] Stored capitalization report at %s", startup, insight.path)
     return [insight]

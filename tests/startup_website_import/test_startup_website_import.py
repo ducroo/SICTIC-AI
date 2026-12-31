@@ -350,7 +350,7 @@ def test_startup_website_import_can_disable_pdfs_and_depth(mock_env):
         "Example",
         "https://example.com",
         depth=0,
-        include_pdfs=False,
+        documents=False,
         session=session,
         storage=get_storage(),
     )
@@ -609,10 +609,7 @@ def test_supported_downloads_use_detected_extensions(mock_env):
     assert all(session.requested.count(url) == 1 for url in session.responses)
 
 
-@pytest.mark.parametrize("options", [
-    {"max_documents": 1}, {"max_pdfs": 1},
-])
-def test_download_limit_is_shared_across_document_types(mock_env, options):
+def test_download_limit_is_shared_across_document_types(mock_env):
     session = FakeSession({
         "https://example.com/": FakeResponse(
             "<h1>Home</h1><a href='/a.txt'>Text</a><a href='/b.pdf'>PDF</a>"),
@@ -620,7 +617,7 @@ def test_download_limit_is_shared_across_document_types(mock_env, options):
         "https://example.com/b.pdf": FakeResponse(content=b"%PDF-1.7\nDeck"),
     })
     result = startup_website_import("Example", "https://example.com", session=session,
-                                    respect_robots=False, max_pages=1, **options)
+                                    respect_robots=False, max_pages=1, max_documents=1)
     assert result.documents_saved == 1
     assert "https://example.com/b.pdf" not in session.requested
 

@@ -9,7 +9,7 @@ Create the person roster before generating individual profiles.
 
 ## Inputs and outputs
 
-The async `persons_in_dataset(dataset_name)` returns `list[InsightFile]`:
+The async `persons_in_dataset(dossier)` returns `list[InsightFile]`:
 the manual, reusable generated, or newly generated roster, or `[]` if no
 supported people are found. Its async `persons_in_dataset_as_person_objects`
 adapter shares the workflow and returns `list[Person]`, retaining gathered

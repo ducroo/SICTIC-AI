@@ -31,16 +31,16 @@ def _with_ignored_documents(content: str, dataset_slug: str) -> str:
     return content.rstrip() + "\n\n" + section
 
 
-async def dataroom_review(dataset_name: str, *, force_refresh: bool = False) -> InsightResult:
+async def dataroom_review(dossier: str, *, force_refresh: bool = False) -> InsightResult:
     """Assess data-room documents in a dataset and save one Markdown report."""
-    location = find_dataset_location(dataset_name)
+    location = find_dataset_location(dossier)
     if location is None:
         raise FileNotFoundError(
-            f"Dataset {dataset_name!r} was not found. Upload the data room first."
+            f"Dataset {dossier!r} was not found. Upload the data room first."
         )
     insights = await assess_dd_dataset(
         location.slug,
-        display_name=dataset_name,
+        display_name=dossier,
         skill_name="dataroom_review",
         report_title="Data-room review",
         report_preamble=_INTRO,

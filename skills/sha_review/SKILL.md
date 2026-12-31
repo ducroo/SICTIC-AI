@@ -9,7 +9,7 @@ Identify the agreement, assess its clauses and synthesize material findings.
 
 ## Inputs and outputs
 
-The async `sha_review(dataset_name)` returns one final Markdown report in
+The async `sha_review(startup)` returns one final Markdown report in
 `list[InsightFile]`, named `sha_review-<startup>-<model>.md`.
 Detailed JSON audits remain internal. The report header identifies the agreement,
 reference template and document-selection concerns.
