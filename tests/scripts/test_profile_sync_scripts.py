@@ -487,5 +487,28 @@ async def test_generate_member_profiles_can_skip_index_and_source_sync(mocker):
         dataset_name="sictic-members",
         names=["Urs Gubser"],
         include_dataset_context=False,
+        force_refresh=False,
     )
     mock_dataset_from_insight.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_generate_member_profiles_force_refresh_keeps_stored_files(mock_env, mocker):
+    from lib.people.model import Person
+    script = _load_script("generate_member_profiles")
+    storage = get_storage()
+    _create_dataset("sictic-members", "community")
+    folder = "storage/community/sictic-members/insights/person_profile"
+    stored = {f"{folder}/urs-gubser-manual.md": "manual", f"{folder}/urs-gubser-test-model-1b.md": "generated"}
+    for path, content in stored.items():
+        storage.write_text(path, content)
+    mocker.patch(
+        "lib.people.discovery.persons_in_dataset",
+        return_value=[Person(full_name="Urs Gubser", linkedin_id="urs-gubser")],
+    )
+    profile = mocker.patch("skills.person_profile.person_profile.person_profile", return_value=[])
+
+    await script.generate_member_profiles(force_refresh=True, skip_index=True)
+
+    assert profile.call_args.kwargs["force_refresh"] is True
+    assert {path: storage.read_text(path) for path in stored} == stored
