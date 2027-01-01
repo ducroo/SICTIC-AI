@@ -105,3 +105,15 @@ def test_picture_definitions_of_google_docs_are_removed():
 
     assert requires_text_normalization(text)
     assert normalize_extracted_text(text) == "![Team photo][image1]\n\nAfter\n\n\n[1]: https://example.com\n"
+
+
+@pytest.mark.parametrize("drawing", ["<svg/>", "<svg width='1'/>", "<svg width='1'>"])
+def test_text_between_two_drawings_is_preserved(drawing):
+    text = (
+        f"![Spacer](data:image/svg+xml;utf8,{drawing})\n\nRevenue was CHF 5 million.\n\n"
+        "![Logo](data:image/svg+xml;utf8,<svg><path/></svg>)\n"
+    )
+
+    cleaned = normalize_extracted_text(text)
+    assert "\n\nRevenue was CHF 5 million.\n\n![Logo]()\n" in cleaned
+    assert not requires_text_normalization(cleaned)

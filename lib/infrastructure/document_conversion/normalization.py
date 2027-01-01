@@ -12,7 +12,8 @@ _PRESERVED_CONTROLS = {"\t", "\n"}
 # several lines, or an SVG drawing, URL-encoded or as plain markup.
 _IMAGE_ADDRESS = (
     r"data:image/[\w.+-]+(?:;[\w.=-]+)*,"
-    r"(?:<svg\b.*?</svg>)?"
+    # One drawing only: never beyond its own paragraph or into the next picture.
+    r"(?:<svg\b(?:[^<>]*/>|(?:(?!\n\s*\n|<svg\b|data:image/).)*?</svg>))?"
     r"(?:[^\s()<>\"\[\]]+|\([^\s()<>]*\)"
     r"|\s+(?=[A-Za-z0-9+/]{60}|[A-Za-z0-9+/]+={1,2}[)\"'>]))*"
 )
