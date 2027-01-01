@@ -45,6 +45,8 @@ logger = get_logger(__name__)
 MAX_MARKDOWN_ATTEMPTS = 3
 MAX_JSON_ATTEMPTS = 2
 _DEFAULT_REQUEST_TIMEOUT = 1200.0
+# Room for the instructions and the error that a second attempt adds to a prompt.
+_RETRY_CHARACTERS = 1500
 T = TypeVar("T", str, dict, list)
 Reviewer = Callable[[T], Review[T]]
 
@@ -226,6 +228,30 @@ async def generate_json(
             )
             feedback = _correction_feedback(errors[-1], output="JSON")
     raise _exhausted_error("generate_json", errors)
+
+
+def json_prompt_over_limit(
+    prompt: str,
+    schema: dict[str, Any],
+    *,
+    cacheable_prompt_prefix: str = "",
+) -> tuple[int, int] | None:
+    """Return the estimated tokens and the limit if a JSON request cannot fit.
+
+    Lets a caller refuse before the first of many requests. Only Ollama models have
+    a configured limit. The estimate includes the longer schema of a second attempt.
+    """
+    if not llm_endpoint().model.startswith("ollama/"):
+        return None
+    retry_schema, _wrapped = add_temporary_reasoning_field(schema)
+    characters = (
+        len(cacheable_prompt_prefix)
+        + len(schema_prompt_block(retry_schema))
+        + len(prompt)
+        + _RETRY_CHARACTERS
+    )
+    tokens, limit = _estimated_tokens(characters), _positive_int_env("OLLAMA_CONTEXT_LENGTH_MAX")
+    return (tokens, limit) if tokens > limit else None
 
 
 def _run_reviewer(reviewer: Reviewer[T], output: T) -> Review[T]:
@@ -480,6 +506,10 @@ def _supports_explicit_cache(model: str) -> bool:
     return model.rsplit("/", 1)[-1].startswith(("gpt-5.6", "gpt-6"))
 
 
+def _estimated_tokens(input_characters: int) -> int:
+    return max(1, math.ceil(input_characters / 3))
+
+
 def _ollama_context(input_characters: int) -> int:
     minimum = _positive_int_env("OLLAMA_CONTEXT_LENGTH")
     maximum = _positive_int_env("OLLAMA_CONTEXT_LENGTH_MAX")
@@ -491,7 +521,7 @@ def _ollama_context(input_characters: int) -> int:
             provider="ai_text_generation",
             operation="prepare_request",
         )
-    estimated_tokens = max(1, math.ceil(input_characters / 3))
+    estimated_tokens = _estimated_tokens(input_characters)
     if estimated_tokens > maximum:
         raise InfrastructureError(
             f"Prompt estimate {estimated_tokens} tokens exceeds the "

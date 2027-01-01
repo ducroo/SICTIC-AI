@@ -114,23 +114,15 @@ async def rank_chunk(objective: str, profiles: Dict[str, str]) -> List[str]:
         return profile_ids
 
     section = load_repository_config("ranking_top_k")
-    prefix = _ranking_prompt_prefix(
-        section["ranking_instructions"],
-        objective,
-    )
-    return await _request_ranking(section, prefix, _ranking_batch_prompt(profiles), profile_ids)
-
-
-async def _request_ranking(
-    section: dict[str, Any],
-    prefix: str,
-    prompt: str,
-    profile_ids: List[str],
-) -> List[str]:
     response_schema = _specialize_schema(
         section["response_schema"],
         profile_ids,
     )
+    prefix = _ranking_prompt_prefix(
+        section["ranking_instructions"],
+        objective,
+    )
+    prompt = _ranking_batch_prompt(profiles)
     response = await generate_json(
         prompt,
         response_schema,
@@ -252,15 +244,30 @@ async def rank_shared_profiles(
     if len(profiles) <= 1:
         return _ranked_items(list(profiles), profiles)
 
-    section = load_repository_config("ranking_top_k")
-    instructions = _ranking_prompt_prefix(section["ranking_instructions"], objective)
-
     async def rank(profile_ids: List[str]) -> List[str]:
         ordered = {profile_id: profiles[profile_id] for profile_id in profile_ids}
-        prefix = f"{_ranking_batch_prompt(ordered)}\n\n{instructions}"
-        return await _request_ranking(section, prefix, subject, profile_ids)
+        response = await generate_json(
+            reviewer=partial(_review_ranking, expected_ids=profile_ids),
+            **shared_ranking_request(objective, subject, ordered),
+        )
+        return response["ranked_profiles_ids"]
 
     forward = list(profiles)
     rankings = await asyncio.gather(rank(forward), rank(forward[::-1]))
     places = {profile_id: sum(ranked.index(profile_id) for ranked in rankings) for profile_id in forward}
     return _ranked_items(sorted(forward, key=places.__getitem__)[:top_k], profiles)
+
+
+def shared_ranking_request(
+    objective: str,
+    subject: str,
+    profiles: Dict[str, str],
+) -> dict[str, Any]:
+    """Return the arguments of the model request that ranks a shared list."""
+    section = load_repository_config("ranking_top_k")
+    instructions = _ranking_prompt_prefix(section["ranking_instructions"], objective)
+    return {
+        "prompt": subject,
+        "schema": _specialize_schema(section["response_schema"], list(profiles)),
+        "cacheable_prompt_prefix": f"{_ranking_batch_prompt(profiles)}\n\n{instructions}",
+    }

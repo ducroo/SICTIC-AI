@@ -25,7 +25,8 @@ names or LinkedIn IDs to roster members. Omitted or empty investor selection
 uses all eligible members; LinkedIn IDs are required.
 
 The startups must be named, up to 30: without a name or above 30, the skill stops
-with an error before any model call. Resolve the supplied names to dossier slugs
+with an error before any model call. The same happens when a local model can't take
+all named profiles in one prompt (`OLLAMA_CONTEXT_LENGTH_MAX`). Resolve the supplied names to dossier slugs
 and remove duplicates; each needs a stored `startup_profile`.
 Read preferred stored `startup_profile` and `person_profile` insights;
 manual input profiles take precedence. Validate all required profiles before

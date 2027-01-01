@@ -116,7 +116,7 @@ async def test_rejects_a_top_k_below_one():
 
 @pytest.mark.asyncio
 async def test_shared_profiles_average_the_forward_and_reversed_ranking(monkeypatch):
-    async def generate_json(_prompt, schema, _reviewer, *, cacheable_prompt_prefix):
+    async def generate_json(*, prompt, schema, reviewer, cacheable_prompt_prefix):
         ids = schema["properties"]["ranked_profiles_ids"]["items"]["enum"]
         ranked = ["b", "a", "c", "d"] if ids[0] == "a" else ["b", "c", "d", "a"]
         return {"ranked_profiles_ids": ranked}

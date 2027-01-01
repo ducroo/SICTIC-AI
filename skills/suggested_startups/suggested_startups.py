@@ -16,6 +16,7 @@ from lib.infrastructure.configuration import (
 from skills.suggested_startups.generation import (
     compile_startup_profiles,
     generate_report,
+    require_list_fits,
 )
 from skills.suggested_startups.inputs import (
     SuggestedStartupsConfig,
@@ -82,6 +83,12 @@ async def suggested_startups(
         pending_people,
     )
     compiled_startup_profiles = compile_startup_profiles(startup_profiles)
+    require_list_fits(
+        [(person.display_name, investor_profiles[person.linkedin_id]) for person in pending_people],
+        compiled_startup_profiles,
+        skill_config.prompt,
+        request.max_startups,
+    )
 
     async def generate(
         person: Person,

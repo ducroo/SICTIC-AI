@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from lib.insights import InsightFile, select_insights
 from lib.linkedin_ids import normalize_linkedin_id
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.people.discovery import persons_in_dataset
 from lib.people.model import Person
@@ -84,11 +85,11 @@ def _resolve_startups(requested: list[str] | None) -> list[str]:
     """Return the named startups without duplicates; they must fit into one list."""
     named = list(dict.fromkeys(slugify(item) for item in requested or []))
     if not named:
-        raise ValueError(
+        raise InputError(
             f"Name the startups to rank with --startups, up to {SHARED_PROFILES_LIMIT}."
         )
     if len(named) > SHARED_PROFILES_LIMIT:
-        raise ValueError(
+        raise InputError(
             f"{len(named)} startups named, but only up to {SHARED_PROFILES_LIMIT} "
             "can be ranked at once. Name fewer with --startups."
         )
