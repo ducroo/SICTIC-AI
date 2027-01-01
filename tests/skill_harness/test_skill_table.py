@@ -10,6 +10,7 @@ import sys
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from click import unstyle
 from typer.main import get_command
 from typer.testing import CliRunner
 
@@ -228,7 +229,7 @@ async def test_suggested_startups_needs_named_startups(workflow):
     app = importlib.import_module("skills.suggested_startups.__main__").app
     result = CliRunner().invoke(app, ["--include", "Jane Doe"])
     assert result.exit_code == 2
-    assert "--startups" in result.output
+    assert "--startups" in unstyle(result.output)  # GitHub colours the output
     with pytest.raises(HarnessUsageError, match="--startups"):
         await execute_command('/suggested_startups --include "Jane Doe"')
     mock.assert_not_awaited()
