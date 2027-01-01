@@ -477,7 +477,7 @@ register_operation(_complete_text_request, _inspect_text_request)
 def _supports_explicit_cache(model: str) -> bool:
     if model.startswith(("ollama/", "mlx/")):
         return False
-    return model.rsplit("/", 1)[-1].startswith("gpt-5.6")
+    return model.rsplit("/", 1)[-1].startswith(("gpt-5.6", "gpt-6"))
 
 
 def _ollama_context(input_characters: int) -> int:

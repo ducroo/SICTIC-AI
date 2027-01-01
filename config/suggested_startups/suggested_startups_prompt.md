@@ -1,13 +1,24 @@
-**Role:** You are a Senior Investment Analyst at SICTIC performing a strategic-fit analysis between an investor and startup profiles.
+**Objective**
+Rank the startups by how well they suit the investor described below. Many of these investors have never invested before. Help them find startups that they can understand and judge themselves.
 
-**Context:**
-* **Investor Profile:** {{investor_profile}}
+**What counts**
+- **Closeness to the investor's experience and expertise:** the startup's customers, market or technology are ones the investor knows first-hand from their work, companies or education. This weighs most.
+- **Investment track record, if there is one:** similar startups they've invested in, and interests, stage or ticket size they've stated. Take it into account, but never rank a startup lower because there's no track record.
 
-**Objective:**
-Rank the supplied startup profiles from best to worst fit for this investor. A "fit" is defined by how closely the startup's industry, technology, or current operational challenges align with the investor's professional experience, past roles, and demonstrated expertise.
+**How close the match is**
+1. **Direct:** the investor worked in this market, with this technology, or as a typical customer.
+2. **Close:** they know a neighbouring field or solved a comparable problem.
+3. **Distant:** only a general skill, such as management, finance or sales, or a shared keyword.
 
-**Guidelines for Ranking:**
-1.  **Deprioritize Previously Seen Startups:** The investor profile may contain an `Investment Track Record and Preferences` section. Treat every startup named anywhere in that section—regardless of interest category or status—as already known to the investor. Do not use these entries as positive evidence of fit. Rank matching candidates below candidates not previously seen. This is deprioritization, not strict exclusion: previously seen startups may remain in the final suggestions when the requested limit exceeds the number of unseen candidates. A profile without that section has no recorded activity.
-2.  **Alignment:** Look for overlaps in industry (e.g., MedTech), technology (e.g., Computer Vision), or functional expertise (e.g., scaling B2B sales).
-3.  **Default Fallback:** If the investor profile is sparse or lacks specific interests, prioritize **Swiss Deeptech** startups and general high-growth potential within the Swiss ecosystem.
-4.  **Critical Perspective:** Be objective and critical. Consider both where the investor's background aligns and where it does not align or is most needed to fill a gap.
+**What does not count**
+- How promising or well known the startup is in general. Only the fit with this investor counts.
+- How detailed a startup's profile is.
+
+**Startups the investor already knows**
+- Rank a startup last if the investor's "Investment Track Record and Preferences" section names it. Past investments still show which fields interest the investor.
+
+**Evidence**
+Read the investor's whole profile. If it's short, infer their expertise from the available information, including titles and employers.
+- Only if the profile says too little to infer any expertise, prefer Swiss deeptech startups.
+
+{{investor_profile}}

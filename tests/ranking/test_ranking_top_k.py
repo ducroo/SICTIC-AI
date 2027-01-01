@@ -112,3 +112,23 @@ async def test_returns_at_most_the_requested_number(judge, count, top_k, expecte
 async def test_rejects_a_top_k_below_one():
     with pytest.raises(ValueError, match="top_k"):
         await module.ranking_top_k("Objective", _profiles(3), top_k=0)
+
+
+@pytest.mark.asyncio
+async def test_shared_profiles_average_the_forward_and_reversed_ranking(monkeypatch):
+    async def generate_json(_prompt, schema, _reviewer, *, cacheable_prompt_prefix):
+        ids = schema["properties"]["ranked_profiles_ids"]["items"]["enum"]
+        ranked = ["b", "a", "c", "d"] if ids[0] == "a" else ["b", "c", "d", "a"]
+        return {"ranked_profiles_ids": ranked}
+
+    monkeypatch.setattr(module, "generate_json", generate_json)
+
+    ranked = await module.rank_shared_profiles("Objective", "Subject", dict.fromkeys("abcd", "Text"), 3)
+
+    assert [item["id"] for item in ranked] == ["b", "c", "a"]
+
+
+@pytest.mark.asyncio
+async def test_shared_profiles_refuse_a_list_that_is_too_long():
+    with pytest.raises(ValueError, match="up to 30"):
+        await module.rank_shared_profiles("Objective", "Subject", _profiles(31))

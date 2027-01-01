@@ -33,9 +33,15 @@ Read preferred stored `startup_profile` and `person_profile` insights;
 manual input profiles take precedence. Validate all required profiles before
 making any ranking calls.
 
-Insert each person profile into the configured objective, then call
-`ranking_top_k` and `ranking_rationale` with canonical startup dossier slugs.
-The prompt asks for previously
+Up to 30 startups are ranked as one list with `rank_shared_profiles`, once in
+each direction, and `shared_profiles_rationale` writes the reasons. The startups
+and the objective come first and the investor last, so the provider can reuse the
+startups for the next investor. Above 30, insert each person profile into the
+objective and call `ranking_top_k` and `ranking_rationale`. Both use canonical
+startup dossier slugs.
+
+The prompt puts closeness to the investor's experience and expertise first. A
+track record is taken into account, but its absence is no minus. It asks for previously
 seen startups to rank last; strict exclusion is not enforced, so they may
 appear when the requested limit exceeds the eligible candidates.
 
