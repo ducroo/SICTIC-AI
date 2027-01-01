@@ -1,6 +1,6 @@
 ---
 name: person_profile
-description: Generate individual profiles from an existing person roster, LinkedIn enrichment and dossier evidence, including founder-trait assessment for active founders. Use for selected people or the complete roster.
+description: Generate individual profiles from an existing person roster, LinkedIn enrichment and dossier evidence, including founder-trait assessment for founders. Use for selected people or the complete roster.
 ---
 
 # Person profile
@@ -42,8 +42,11 @@ collisions invalidate generated profiles; manual profiles retain precedence.
 
 The prompt fixes the headings and their order. The model copies the LinkedIn texts
 word for word, adds details from other sources below them with their source, and
-keeps the LinkedIn version where sources differ. Sections without content are left
-out. The founder-trait section is only for active founders of an operating startup.
+keeps the LinkedIn version where sources differ. The discrepancy section lists only
+material differences, such as an empty LinkedIn profile, a role missing from LinkedIn
+or dates more than 6 months apart; the prompt defines them. Sections without content
+are left out. The founder-trait section is for everyone whom a source calls a founder
+or co-founder, also of a past company or a consulting firm.
 The last section, "Investment Track Record and Preferences", comes from the same
 evidence: a track record such as `datasets/track-record/<linkedin-id>.md` enters
 `Person.dossier` like any other document of the person. No code handles it

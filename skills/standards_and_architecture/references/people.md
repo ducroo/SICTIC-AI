@@ -198,7 +198,11 @@ the known run. Preserve the existing status strings, identity and cache layout.
 
 [person_profile](../../person_profile/SKILL.md) reads the roster, enriches LinkedIn
 and gathers dataset evidence. Its standard prompt includes founder-trait
-instructions; only explicitly identified active startup founders get that section.
+instructions. Everyone whom a source calls a founder or co-founder gets that
+section, also for a past role or for an investment or consulting firm; it states
+for each company whether the role is current, past or unclear. Having the section
+does not make a person a founder of the startup under review: the team audit
+assesses only the active founders of that startup.
 The headings and their order are fixed, because the ranking and team skills read them.
 
 `person_profile` returns `list[InsightFile]`; `person_profile_as_person_objects`
