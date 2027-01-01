@@ -73,6 +73,7 @@ unidentified binary content are logged and skipped. Format detection does not
 guarantee that a document is uncorrupted; full validation remains with conversion.
 Text uses UTF-8, BOM-marked UTF-16 or an explicitly declared HTTP/HTML charset;
 saved text is normalized to UTF-8. Undecodable content is skipped.
+Pictures embedded in a page as `data:` addresses are left out; their description stays.
 Only recognizable HTML tolerates isolated control characters, such as stray
 escapes in CSS. NULs, adjacent controls and more than one control per 1,024
 characters (with a minimum allowance of two) still cause rejection.

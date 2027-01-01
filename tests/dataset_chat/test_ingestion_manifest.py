@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from lib.infrastructure.document_conversion import DocumentConversion
+from lib.infrastructure.document_conversion import DocumentConversion, converter
 from lib.infrastructure.errors import (
     InfrastructureError,
     InfrastructureErrorKind,
@@ -402,3 +402,34 @@ async def test_oversized_document_is_skipped_without_embedding(tmp_path, mocker)
         "oversized.md",
         raise_on_error=True,
     )
+
+
+@pytest.mark.asyncio
+async def test_stored_page_with_embedded_picture_is_converted_again_once(tmp_path, mocker):
+    storage = LocalStorage(tmp_path)
+    raw_rel = "datasets/example"
+    parsed_rel = "cache/datasets2md/example"
+    page = f"# Home\n\n![Team](data:image/png;base64,{'Ab3/' * 1000})\n\nWe teach driving.\n"
+    manifest = IngestionManifest(storage, parsed_rel)
+    for filename, text in (("home.md", page), ("plain.md", "# Plain\n")):
+        storage.write_text(f"{raw_rel}/{filename}", text)
+        storage.write_text(f"{parsed_rel}/{filename}", text)
+    for document in source.snapshot_source_files(storage, raw_rel):
+        manifest.documents[document.filename] = {
+            "source_sha256": document.sha256,
+            "source_mtime": document.mtime,
+            "parsed_sha256": content_hash(storage.read_text(f"{parsed_rel}/{document.filename}")),
+            "parser_version": PARSER_VERSION,
+        }
+    manifest.save()
+    mocker.patch.object(conversion, "get_storage", return_value=storage)
+    mocker.patch.object(
+        converter, "_backend", return_value=lambda path: DocumentConversion(markdown=path.read_text()),
+    )
+
+    first = await conversion.reconcile_conversions("example", raw_rel, parsed_rel)
+    second = await conversion.reconcile_conversions("example", raw_rel, parsed_rel)
+
+    assert (first.converted, second.converted) == (1, 0)
+    assert storage.read_text(f"{parsed_rel}/home.md") == "# Home\n\n![Team]()\n\nWe teach driving.\n"
+    assert storage.read_text(f"{raw_rel}/home.md") == page

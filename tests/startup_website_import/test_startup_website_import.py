@@ -658,3 +658,19 @@ def test_declared_html_encoding_is_preserved_in_markdown(mock_env):
     )})
     startup_website_import("Example", "https://example.com", session=session, respect_robots=False)
     assert "Zürich" in get_storage().read_text("storage/startups/example/datasets/website/index.md")
+
+
+def test_embedded_pictures_are_left_out_and_linked_ones_kept(mock_env):
+    session = FakeSession({"https://example.com/": FakeResponse(
+        text=(
+            f'<h1>Home</h1><p>Our team <img alt="Team photo" src=" data:image/png;base64,{"Ab3/" * 1000}"></p>'
+            "<p>Logo <img alt='Logo' src='data:image/svg+xml;utf8,<svg transform=\"scale(2)\"></svg>'></p>"
+            '<p>Map <img alt="Map" src="https://example.com/map.png"></p>'
+        ),
+    )})
+    startup_website_import("Example", "https://example.com", session=session, respect_robots=False)
+    page = get_storage().read_text("storage/startups/example/datasets/website/index.md")
+    assert "Our team ![Team photo]()" in page
+    assert "Logo ![Logo]()" in page
+    assert "Map ![Map](https://example.com/map.png)" in page
+    assert "data:image" not in page
