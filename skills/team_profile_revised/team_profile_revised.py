@@ -10,6 +10,7 @@ from lib.infrastructure.ai_text_generation import generate_markdown
 from lib.infrastructure.configuration import config_cache_key, load_repository_config
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile, InsightResult
+from lib.insights.held import save_when_finished
 from lib.model_config import llm_model
 from lib.people.model import Person
 from lib.startups.sources import ensure_startup_dataset
@@ -125,12 +126,13 @@ async def team_profile_revised(startup: str, *, force_refresh: bool = False) -> 
         return [reusable]
 
     logger.info("[%s] Assessing team checklists", dataset_slug)
-    audits = await _run_audits(dataset_slug, shared_context, team_config, force_refresh=force_refresh)
-    summary = await generate_markdown(
-        _summary_prompt(dataset_slug, audits, team_config["summary_instructions"])
-    )
-    if not summary or not summary.strip():
-        raise ValueError("Team-profile synthesis returned an empty response.")
-    output.save(f"# Team Profile — {dataset_slug}\n\n{summary.strip()}\n")
+    with save_when_finished(force_refresh):
+        audits = await _run_audits(dataset_slug, shared_context, team_config, force_refresh=force_refresh)
+        summary = await generate_markdown(
+            _summary_prompt(dataset_slug, audits, team_config["summary_instructions"])
+        )
+        if not summary or not summary.strip():
+            raise ValueError("Team-profile synthesis returned an empty response.")
+        output.save(f"# Team Profile — {dataset_slug}\n\n{summary.strip()}\n")
     logger.info("[%s] Revised team profile saved to %s", dataset_slug, output.path)
     return [output]

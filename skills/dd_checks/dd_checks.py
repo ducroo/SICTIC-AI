@@ -14,6 +14,7 @@ from lib.batch_audit.schema import validate_audit_document
 from lib.datasets.ingestion import sync_datasets
 from lib.datasets.paths import dataset_raw_path
 from lib.insights import InsightFile, InsightResult
+from lib.insights.held import save_when_finished
 from lib.infrastructure.ai_text_generation import Review
 from lib.infrastructure.ai_text_generation.json import (
     copy_schema,
@@ -382,30 +383,31 @@ async def assess_dd_dataset(
     industry_type = await find_industry_type(
         dataset_slug, dd_config, allowed_industry_types
     )
-    chapter_audits = await chapter_by_chapter(
-        dataset_slug,
-        sorted_chapters,
-        industry_type,
-        dd_config,
-        audit_instructions_with_context(dd_config, industry_type),
-        force_refresh=force_refresh,
-    )
-    top_findings = top_findings_section(
-        [chapter.audit for chapter in chapter_audits],
-        dd_config,
-    )
-    label = display_name or dataset_slug
-    title = report_title or f"M&A Due Diligence Checks for {label}"
-    body = (
-        f"**Product type:** {industry_type}\n\n"
-        + "\n\n".join([top_findings, *(chapter.section for chapter in chapter_audits)])
-        + "\n"
-    )
-    if report_preamble:
-        report = f"{report_preamble.rstrip()}\n\n{body}"
-    else:
-        report = f"# {title}\n\n{body}"
-    insight.save(report)
+    with save_when_finished(force_refresh):
+        chapter_audits = await chapter_by_chapter(
+            dataset_slug,
+            sorted_chapters,
+            industry_type,
+            dd_config,
+            audit_instructions_with_context(dd_config, industry_type),
+            force_refresh=force_refresh,
+        )
+        top_findings = top_findings_section(
+            [chapter.audit for chapter in chapter_audits],
+            dd_config,
+        )
+        label = display_name or dataset_slug
+        title = report_title or f"M&A Due Diligence Checks for {label}"
+        body = (
+            f"**Product type:** {industry_type}\n\n"
+            + "\n\n".join([top_findings, *(chapter.section for chapter in chapter_audits)])
+            + "\n"
+        )
+        if report_preamble:
+            report = f"{report_preamble.rstrip()}\n\n{body}"
+        else:
+            report = f"# {title}\n\n{body}"
+        insight.save(report)
     return [insight]
 
 
