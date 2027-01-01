@@ -10,7 +10,6 @@ from lib.infrastructure.configuration import (
 )
 from skills.startup_profile.startup_profile import startup_profile
 from skills.ranking.ranking_persons import load_person_profiles, ranking_persons
-from skills.ranking.ranking_strikes import ranking_strikes
 
 logger = get_logger(__name__)
 
@@ -85,7 +84,6 @@ async def expert_search(startup: str, include: Optional[List[str]] = None, exclu
         **selection,
         objective=objective,
         top_k=top_k,
-        engine=ranking_strikes,
     )
     
     # 4. Output & Persistence

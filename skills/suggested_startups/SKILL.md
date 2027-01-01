@@ -35,7 +35,7 @@ making any ranking calls.
 
 Insert each person profile into the configured objective, then call
 `ranking_top_k` and `ranking_rationale` with canonical startup dossier slugs.
-Use the shared engine's default batch size. The prompt asks for previously
+The prompt asks for previously
 seen startups to rank last; strict exclusion is not enforced, so they may
 appear when the requested limit exceeds the eligible candidates.
 

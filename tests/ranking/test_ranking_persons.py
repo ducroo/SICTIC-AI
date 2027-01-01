@@ -64,11 +64,6 @@ async def test_ranking_reads_slug_filename_but_returns_canonical_id(mock_env, mo
     assert list(ranker.await_args.kwargs["all_profiles"]) == ["eloïse"]
     assert rows[0]["linkedin_id"] == "eloïse"
 
-    engine = mocker.AsyncMock(return_value=([item], 1))
-    assert await rank_person_rows(engine=engine) == rows
-    assert engine.await_args == ranker.await_args
-    ranker.assert_awaited_once()
-
 
 @pytest.mark.asyncio
 async def test_ranking_rejects_ambiguous_filename_even_when_one_owner_is_excluded(mock_env, mocker):

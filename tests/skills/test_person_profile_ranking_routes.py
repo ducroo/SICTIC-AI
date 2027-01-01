@@ -3,7 +3,6 @@ from importlib import import_module
 
 from lib.storage import get_storage
 from lib.datasets.paths import dataset_location_for_domain
-from skills.ranking.ranking_strikes import ranking_strikes
 
 advocates_module = import_module("skills.advocates.advocates")
 expert_search_module = import_module("skills.expert_search.expert_search")
@@ -99,8 +98,6 @@ async def test_ranking_skill_uses_person_profile_insights(
     assert result[0].skill == func_name
     assert ranking.await_args.kwargs["source_dossiers"] == ["sictic-members"]
     assert ranking.await_args.kwargs["skill"] == "person_profile"
-    engine = ranking_strikes if module is expert_search_module else None
-    assert ranking.await_args.kwargs.get("engine") is engine
     assert "ranking-v1" in result[0].config_key
     assert "rationale-v1" in result[0].config_key
     assert "json-v1" in result[0].config_key

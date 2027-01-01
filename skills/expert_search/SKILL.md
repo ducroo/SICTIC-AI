@@ -23,8 +23,7 @@ override before preparing dependencies. Otherwise request the normal
 and rank stored `person_profile` insights from `sictic-members`.
 The objective looks for first-hand insight into the startup's customers, its market
 or its technology, then weighs calibre and rare knowledge. Skills in team building,
-finance or legal matters do not count. Profiles are compared with `ranking_strikes`,
-described under [ranking](../ranking/SKILL.md#workflow-and-dependencies).
+finance or legal matters do not count.
 
 Direct calls require an existing member roster and person profiles; they do
 not discover or refresh members. Bulk refresh runs the prerequisites in the
