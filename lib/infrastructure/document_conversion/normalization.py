@@ -8,14 +8,20 @@ import unicodedata
 
 _PRIVATE_USE_DENSITY_THRESHOLD = 0.1
 _PRESERVED_CONTROLS = {"\t", "\n"}
-# A picture written into the text as a data address: base64, possibly wrapped over
-# several lines, or an SVG drawing, URL-encoded or as plain markup.
+# A picture written into the text as a data address. Base64 may be wrapped over
+# several lines, but only between brackets or quotes: without them, the next line
+# can be ordinary text. Otherwise the address ends at the first space or line break.
 _IMAGE_ADDRESS = (
+    r"(?:"
+    r"(?<=[(<\"'])data:image/[\w.+-]+(?:;[\w.=-]+)*;base64,(?:\r?\n)?"
+    r"(?:[A-Za-z0-9+/]{40,}+[ \t]*\r?\n[ \t]*)+[A-Za-z0-9+/]*={0,2}"
+    r"(?=[ \t]*(?:\r?\n)?[ \t]*[)>\"'])"
+    r"|"
     r"data:image/[\w.+-]+(?:;[\w.=-]+)*,"
-    # One drawing only: never beyond its own paragraph or into the next picture.
+    # One plain SVG drawing: never beyond its own paragraph or into the next picture.
     r"(?:<svg\b(?:[^<>]*/>|(?:(?!\n\s*\n|<svg\b|data:image/).)*?</svg>))?"
-    r"(?:[^\s()<>\"\[\]]+|\([^\s()<>]*\)"
-    r"|\s+(?=[A-Za-z0-9+/]{60}|[A-Za-z0-9+/]+={1,2}[)\"'>]))*"
+    r"(?:[^\s()<>\"\[\]]+|\([^\s()<>]*\))*"
+    r")"
 )
 _EMBEDDED_IMAGE = re.compile(_IMAGE_ADDRESS, re.IGNORECASE | re.DOTALL)
 # Google Docs lists pictures at the end of its Markdown: [image1]: <data:image/...>

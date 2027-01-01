@@ -117,3 +117,43 @@ def test_text_between_two_drawings_is_preserved(drawing):
     cleaned = normalize_extracted_text(text)
     assert "\n\nRevenue was CHF 5 million.\n\n![Logo]()\n" in cleaned
     assert not requires_text_normalization(cleaned)
+
+
+LINE = "Ab3/" * 19
+CHECKSUM = "0123456789abcdef" * 4
+
+
+@pytest.mark.parametrize("gap", ["\n\n", "\n"])
+@pytest.mark.parametrize(
+    "picture",
+    [
+        f"[image1]: <data:image/png;base64,{LINE}>",
+        f"[image1]: data:image/png;base64,{LINE}",
+        f"![Logo](data:image/png;base64,{LINE})",
+        f"data:image/png;base64,{LINE}",
+    ],
+)
+def test_text_after_a_picture_is_preserved(picture, gap):
+    cleaned = normalize_extracted_text(f"Before\n\n{picture}{gap}{CHECKSUM}\n\nAfter\n")
+
+    assert LINE not in cleaned
+    assert cleaned.startswith("Before\n\n")
+    assert cleaned.endswith(f"\n{CHECKSUM}\n\nAfter\n")
+
+
+@pytest.mark.parametrize("last_line", ["Ab3/", "Ab==", "A", "", LINE])
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\n  "])
+def test_wrapped_picture_is_removed_up_to_its_last_line(last_line, line_break):
+    payload = line_break.join([LINE, LINE, last_line])
+
+    image = normalize_extracted_text(f"![Logo](data:image/png;base64,{payload})\n\n{CHECKSUM}\n")
+    definition = normalize_extracted_text(f"[image1]: <data:image/png;base64,{payload}>\n\n{CHECKSUM}\n")
+
+    assert "".join(image.split()) == f"![Logo](){CHECKSUM}"
+    assert definition == f"\n{CHECKSUM}\n"
+
+
+def test_wrapped_picture_without_an_end_keeps_the_following_text():
+    text = f"![Logo](data:image/png;base64,{LINE}\n{LINE}\n\n{CHECKSUM}\n"
+
+    assert normalize_extracted_text(text).endswith(f"\n\n{CHECKSUM}\n")
