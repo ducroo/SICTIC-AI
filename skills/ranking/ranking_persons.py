@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any, Awaitable, Callable, List, Optional
 
 from lib.insights import InsightFile, select_insights
 from lib.infrastructure.logging import get_logger
@@ -11,6 +11,8 @@ from skills.ranking.ranking_rationale import ranking_rationale
 from skills.ranking.ranking_top_k import ranking_top_k
 
 logger = get_logger(__name__)
+
+RankingEngine = Callable[..., Awaitable[tuple[List[dict[str, Any]], int]]]
 
 
 def _person_reference(value: str, members: List[Person]) -> Person:
@@ -194,17 +196,18 @@ async def rank_person_rows(
     optout: Optional[List[str]] = None,
     top_k: int = 16,
     member_dossier: str = "sictic-members",
+    engine: Optional[RankingEngine] = None,
 ) -> List[dict[str, Any]]:
-    """Rank member profiles and return structured rows."""
+    """Rank member profiles, by default with ranking_top_k, and return structured rows."""
     members_by_linkedin, profile_text_by_id = load_person_profiles(
         source_dossiers, skill, candidates, optout, member_dossier,
     )
     logger.info(
-        "Starting ranking_top_k with %d candidates (target top_k: %d).",
+        "Starting the ranking with %d candidates (target top_k: %d).",
         len(profile_text_by_id),
         top_k,
     )
-    ranked_items, actual_top_k = await ranking_top_k(
+    ranked_items, actual_top_k = await (engine or ranking_top_k)(
         objective=objective,
         all_profiles=profile_text_by_id,
         top_k=top_k,
@@ -242,6 +245,7 @@ async def ranking_persons(
     optout: Optional[List[str]] = None,
     top_k: int = 16,
     member_dossier: str = "sictic-members",
+    engine: Optional[RankingEngine] = None,
 ) -> str:
     """Rank member profiles and return a Markdown report."""
     rows = await rank_person_rows(
@@ -252,6 +256,7 @@ async def ranking_persons(
         optout=optout,
         top_k=top_k,
         member_dossier=member_dossier,
+        engine=engine,
     )
     result = render_person_ranking(rows)
     logger.info("[%s] ranking_persons complete.", slugify(skill))

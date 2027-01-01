@@ -74,9 +74,10 @@ The agents of `dd_checks` and `submission_ready` use it.
 ## Ranking workflows
 
 Use the existing `skills.ranking` engine to compare stored profiles directly.
-`ranking_top_k` selects ranked IDs; `ranking_rationale` adds explanations while
-preserving identity and order. `rank_person_rows` supplies structured results;
-`ranking_persons` supplies the common Markdown table.
+`ranking_top_k` selects ranked IDs, or `ranking_strikes` for `expert_search`;
+`ranking_rationale` adds explanations while preserving identity and order.
+`rank_person_rows` supplies structured results; `ranking_persons` supplies the
+common Markdown table.
 
 Resolve people through the existing roster and select stored insights through
 shared readers. Person ranking currently requires LinkedIn IDs; output contact

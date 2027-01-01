@@ -12,6 +12,8 @@ Rank supplied profile content and explain the finalists.
 - `ranking_top_k(objective, all_profiles, top_k=16, batch_size=16)` accepts an
   ID-to-content mapping and returns `(ranked_items, actual_count)`; items contain
   `id`, `text` and one-based `rank`. Empty input returns `([], 0)`.
+- `ranking_strikes(objective, all_profiles, top_k=16)` takes and returns the same,
+  with another method. Only `expert_search` uses it.
 - `ranking_rationale(objective, ranked_items)` adds each item's `rationale`
   in place, preserving IDs, ranks and order.
 - `rank_person_rows(...)` returns rows with `rank`, `full_name`,
@@ -19,6 +21,7 @@ Rank supplied profile content and explain the finalists.
   `ranking_persons(...)` renders those rows as a Markdown table.
   Both default to `top_k=16`, `skill="person_profile"` and
   `member_dossier="sictic-members"`; omitted `source_dossiers` uses that dossier.
+  They rank with `ranking_top_k` unless the caller passes another `engine`.
 
 - `load_person_profiles(...)` returns the selected members and the profile texts
   that these adapters rank. Callers that cache a ranking add the texts to their key.
@@ -40,11 +43,18 @@ output IDs retain the original LinkedIn handle. Candidate and opt-out IDs use
 the shared LinkedIn parser rather than slugification; filename collisions fail
 before reading or ranking an ambiguous profile.
 
-The bucketed tournament shuffles candidates, compares batches, progressively
+The bucketed tournament of `ranking_top_k` shuffles candidates, compares batches, progressively
 retains stronger buckets, then ranks the survivors together. Selection is
 approximate and can vary between runs; it does not guarantee the global best
 `top_k`. Intermediate batches default to 16; the final comparison can exceed
 that size. Return at most the requested number, limited by available survivors.
+
+`ranking_strikes` compares groups of 8. A place in the lower half is a strike.
+While more than 150 profiles are left, one strike is out; after that, two. Each
+group gets the same share of profiles with a strike. The last 8 are ranked together
+twice and their places averaged; those who went out last follow them. It reads each
+profile more often than `ranking_top_k`, and loses fewer of the best. The reason for
+the limit of 150 is next to `ONE_STRIKE_ABOVE` in the code.
 
 Keep domain objectives in the calling skill's configuration. This package owns
 `ranking_top_k` and `ranking_rationale` prompts and schemas. Use shared
@@ -81,5 +91,6 @@ conda run -n sictic-env python -m skills.ranking --target persons --objective "E
 ## References
 
 - [Person adapters](ranking_persons.py)
-- [Tournament and ID review](ranking_top_k.py), [rationale generation](ranking_rationale.py)
+- [Tournament and ID review](ranking_top_k.py), [strikes](ranking_strikes.py),
+  [rationale generation](ranking_rationale.py)
 - [Shared contracts](../standards_and_architecture/references/assessments.md#ranking-workflows)
