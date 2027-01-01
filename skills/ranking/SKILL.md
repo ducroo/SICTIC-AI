@@ -9,7 +9,7 @@ Rank supplied profile content and explain the finalists.
 
 ## Inputs and outputs
 
-- `ranking_top_k(objective, all_profiles, top_k=16, batch_size=16)` accepts an
+- `ranking_top_k(objective, all_profiles, top_k=16)` accepts an
   ID-to-content mapping and returns `(ranked_items, actual_count)`; items contain
   `id`, `text` and one-based `rank`. Empty input returns `([], 0)`.
 - `ranking_rationale(objective, ranked_items)` adds each item's `rationale`
@@ -40,11 +40,13 @@ output IDs retain the original LinkedIn handle. Candidate and opt-out IDs use
 the shared LinkedIn parser rather than slugification; filename collisions fail
 before reading or ranking an ambiguous profile.
 
-The bucketed tournament shuffles candidates, compares batches, progressively
-retains stronger buckets, then ranks the survivors together. Selection is
-approximate and can vary between runs; it does not guarantee the global best
-`top_k`. Intermediate batches default to 16; the final comparison can exceed
-that size. Return at most the requested number, limited by available survivors.
+`ranking_top_k` compares the candidates in groups of 8. A place in the lower half is
+a strike. While more than 150 candidates are left, one strike is out; after that, two.
+Each group gets the same share of candidates with a strike. The last 8 are ranked
+together twice and their places averaged; those that went out last follow them.
+Selection is approximate and can vary between runs; it does not guarantee the global
+best `top_k`. The reason for the limit of 150 is next to `ONE_STRIKE_ABOVE` in the
+code. Return at most the requested number, limited by the number of candidates.
 
 Keep domain objectives in the calling skill's configuration. This package owns
 `ranking_top_k` and `ranking_rationale` prompts and schemas. Use shared

@@ -1,11 +1,11 @@
 ---
 name: expert_search
-description: Rank SICTIC members for a startup's due-diligence needs using stored person profiles and the startup profile. Use for domain, functional and strategic expertise matching.
+description: Rank SICTIC members for a startup's due-diligence needs using stored person profiles and the startup profile. Use to find people who can judge its customers, market or technology.
 ---
 
 # Expert search
 
-Find members whose professional experience fits a startup's due-diligence needs.
+Find the members who can best judge whether a startup's key claims are true.
 
 ## Inputs and outputs
 
@@ -21,8 +21,9 @@ Resolve the dossier through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
 `startup_profile`, insert its content into the configured expert_search objective,
 and rank stored `person_profile` insights from `sictic-members`.
-The objective prioritizes direct domain experience, then functional expertise
-and strategic experience.
+The objective looks for first-hand insight into the startup's customers, its market
+or its technology, then weighs calibre and rare knowledge. Skills in team building,
+finance or legal matters do not count.
 
 Direct calls require an existing member roster and person profiles; they do
 not discover or refresh members. Bulk refresh runs the prerequisites in the
