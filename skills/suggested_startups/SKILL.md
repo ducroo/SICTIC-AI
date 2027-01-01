@@ -1,6 +1,6 @@
 ---
 name: suggested_startups
-description: Rank stored startup profiles for selected investors using their existing person profiles. Use for personalized startup suggestions without discovery or profile generation.
+description: Rank 1 to 30 named startups for selected investors using stored startup and person profiles. Ask the user for the startups if none are named. Use for personalized startup suggestions without discovery or profile generation.
 ---
 
 # Suggested startups
@@ -25,7 +25,8 @@ names or LinkedIn IDs to roster members. Omitted or empty investor selection
 uses all eligible members; LinkedIn IDs are required.
 
 The startups must be named, up to 30: without a name or above 30, the skill stops
-with an error before any model call. The same happens when a local model can't take
+with an error before any model call. If the user names none, ask for them instead of
+choosing them. The same happens when a local model can't take
 all named profiles in one prompt (`OLLAMA_CONTEXT_LENGTH_MAX`). Resolve the supplied names to dossier slugs
 and remove duplicates; each needs a stored `startup_profile`.
 Read preferred stored `startup_profile` and `person_profile` insights;
