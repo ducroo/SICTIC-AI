@@ -122,11 +122,27 @@ Useful options:
 ./install.sh --non-interactive
 ```
 
-Re-run the installer after changing `SKILL.md` files if you use copied skills.
 Each installed skill includes the source repository and skill-document locations.
 Follow repository references from the source documents. Before editing repository
 code, read the source repository's `AGENTS.md`; installation does not copy those
 working instructions into the agent's general configuration directory.
+
+### Update the toolkit
+
+After every update of the toolkit, run the installer again. If your agent uses
+copied skills, pass their directory as the target:
+
+```bash
+git switch main
+git pull --ff-only origin main
+./install.sh --target /absolute/path/to/agent/skills
+```
+
+The copies hold the skills' code as well as their `SKILL.md` files, and `git pull`
+doesn't update them. An agent with old copies follows outdated instructions, and its
+skills may fail to start. The installer backs up the old copies first. It leaves
+copies of skills that the toolkit no longer has in place; remove those yourself. If
+your agent keeps a list of allowed skills, add new ones there.
 
 ## Environment configuration
 
@@ -156,7 +172,7 @@ The bundled local models make the default installation widely accessible, but
 more capable models are available if your hardware or budget permits. Local
 options include the [Gemma 4](https://ollama.com/library/gemma4) and
 [Qwen 3.6](https://ollama.com/library/qwen3.6) families through Ollama; cloud
-options include `gpt-5.6-luna` through the OpenAI API. Larger local models
+options include `gpt-6-luna` through the OpenAI API. Larger local models
 generally require substantially more memory and disk space.
 
 The example below switches text generation to OpenAI while retaining the local
@@ -164,7 +180,7 @@ vision and embedding models. Other local models and cloud providers follow a
 similar route: select the model and configure its endpoint and API key when
 required.
 
-To use `gpt-5.6-luna`:
+To use `gpt-6-luna`:
 
 1. Create an account at [platform.openai.com](https://platform.openai.com/),
    configure billing, and create an
@@ -172,14 +188,14 @@ To use `gpt-5.6-luna`:
 2. Replace these values in `.env`:
 
 ```dotenv
-LLM_MODEL=openai/gpt-5.6-luna
+LLM_MODEL=openai/gpt-6-luna
 LLM_BASE_URL=
 LLM_API_KEY=your-api-key
 ```
 
 Treat the API key like a password: never commit or share your `.env` file. The
 model name and API-key workflow are documented in the
-[official OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-5.6-luna)
+[official OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna)
 and [API quickstart](https://platform.openai.com/docs/quickstart).
 
 ## Background services
