@@ -63,4 +63,4 @@ FINAL CHECK:
 Before you answer, compare your profile with the sources and add what is missing:
 
 1. Count the roles and the education entries in the LinkedIn data. Each of them must have its own entry under Experience or Education.
-2. Go through every other source sentence by sentence. Each role, degree, company name, client and training in it must be in the profile.
+2. Go through every other source sentence by sentence. Each role, degree, company name, client and training that it clearly attributes to the requested person must be in the profile. Skip facts about other people and facts whose attribution is uncertain, as rule 1 requires.

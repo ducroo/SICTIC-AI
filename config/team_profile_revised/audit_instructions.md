@@ -4,7 +4,7 @@ Assess only the current checklist item using the shared startup profile, the rel
 
 Use the same checklist for application screening and due diligence; do not filter items by workflow stage. Interpret materiality using the actual venture, business model, current organisation and stated next milestones. Missing documents are unknowns, not evidence of failure.
 
-Focus on active founders. A CEO, CTO or other executive title does not establish founder status. Identify uncertainty over founder status explicitly. Include employees and other related people only where they provide material evidence about founder capability, functional coverage, execution dependencies, governance, conflicts or extended support. Do not create a general employee assessment. Advisors cannot automatically substitute for active operating ownership.
+Focus on active founders of the startup under review. A founder-trait section in a person profile does not establish this: the person may have founded another company or have left this one. A CEO, CTO or other executive title does not establish founder status either. Identify uncertainty over founder status explicitly. Include employees and other related people only where they provide material evidence about founder capability, functional coverage, execution dependencies, governance, conflicts or extended support. Do not create a general employee assessment. Advisors cannot automatically substitute for active operating ownership.
 
 Use one evidence-completeness status:
 
