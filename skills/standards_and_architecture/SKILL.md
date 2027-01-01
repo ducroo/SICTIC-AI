@@ -124,7 +124,8 @@ fails saves nothing over the stored files, and never deletes any. This applies t
 every skill, with or without a forced refresh. `batch_audit` does not save an audit
 with a failed check. A forced refresh of a skill whose files depend on each other
 holds them back with `save_when_finished` (`lib/insights/held.py`). If the process
-stops while it saves them, the next run generates the missing ones again.
+stops while it saves them, the next run generates the missing ones again, also if
+another ranked model has an older version.
 
 ### Composition and compatibility
 

@@ -15,6 +15,7 @@ from lib.insights.held import save_when_finished
 from lib.storage import get_storage
 
 MODEL = "ollama/test_model:1b"
+FALLBACK = "ollama/fallback_model:1b"
 
 
 @pytest.fixture
@@ -74,6 +75,23 @@ def test_files_not_reached_before_a_stop_are_generated_again(dataset, monkeypatc
     assert other.find(selection="reusable") is not None
 
 
+@pytest.mark.parametrize(("refreshed", "older"), [(MODEL, FALLBACK), (FALLBACK, MODEL)])
+def test_a_stop_leaves_no_older_version_of_another_model_reusable(dataset, monkeypatch, refreshed, older):
+    monkeypatch.setenv("RANKED_LLMS", f"{MODEL},{FALLBACK}")
+    for model in (refreshed, older):
+        for skill in ("audit", "report"):
+            InsightFile(dataset, skill, model).save("old")
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        _stop_at_file(patch, 2)
+        with save_when_finished():
+            InsightFile(dataset, "audit", refreshed).save("new")
+            InsightFile(dataset, "report", refreshed).save("new")
+
+    assert InsightFile(dataset, "audit", MODEL).find(selection="reusable").content() == "new"
+    assert InsightFile(dataset, "report", MODEL).find(selection="reusable") is None
+
+
 @pytest.fixture
 def sha_review(dataset, monkeypatch):
     module = importlib.import_module("skills.sha_review.sha_review")
@@ -115,6 +133,23 @@ async def test_normal_run_repairs_a_forced_sha_review_stopped_while_saving(datas
     sha_review.version = "new"
     with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
         _stop_at_file(patch, 3)
+        await sha_review.module.sha_review(dataset, force_refresh=True)
+
+    [report] = await sha_review.module.sha_review(dataset)
+    assert "new summary" in report.content()
+
+
+@pytest.mark.asyncio
+async def test_normal_run_repairs_a_stopped_sha_review_despite_a_fallback_report(dataset, sha_review, monkeypatch):
+    for model in (FALLBACK, MODEL):
+        monkeypatch.setenv("RANKED_LLMS", model)
+        monkeypatch.setenv("LLM_MODEL", model)
+        await sha_review.module.sha_review(dataset)
+    monkeypatch.setenv("RANKED_LLMS", f"{MODEL},{FALLBACK}")
+
+    sha_review.version = "new"
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        _stop_at_file(patch, 2)
         await sha_review.module.sha_review(dataset, force_refresh=True)
 
     [report] = await sha_review.module.sha_review(dataset)
