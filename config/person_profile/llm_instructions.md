@@ -43,7 +43,7 @@ List only differences that could change how a reader judges the person. Write on
 - **Contradictory facts:** a different employer, university or degree for the same entry.
 - **Dates:** the start or end of the same role or degree differs by more than 6 months, or by a year if a source gives only years. Compare only dates that both sources give for that role or degree itself. A year within a range is no difference.
 - **Unsupported claim:** a claim to be a founder, an investor or in a current position that another source or entry contradicts, for example because the role has ended.
-- **Doubtful source:** a source that may be about another person, for example because of a different first name, or that contradicts itself about the same startup. Still include its content in the profile.
+- **Doubtful source:** a source that may be about another person, for example because of a different first name, or that contradicts itself about the same startup. Include its content only if the document itself is this person's own, for example a track record filed under their LinkedIn ID. Otherwise name only the doubt here and leave its facts out of the profile, as rule 1 requires.
 - **Documented concerns**, such as a legal dispute.
 
 Never list wording of titles, spelling, short forms of a name, different LinkedIn IDs, overlapping roles, scores, an empty track record, missing confirmation or differences that the evidence explains. Do not write that there are no discrepancies.
