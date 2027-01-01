@@ -18,8 +18,10 @@ Save through `InsightFile` under the `sictic-members` insights directory at
 ## Workflow and dependencies
 
 Insert the event description into the configured advocates objective and rank
-stored `person_profile` insights from `sictic-members`. The objective covers
-event fit, ecosystem involvement, speaking and leadership experience.
+stored `person_profile` insights from `sictic-members`. The objective looks
+for senior people with an investment track record, specific knowledge of the
+event's topic and evidence that they are convincing in public. Without a specific
+topic in the description, startups and angel investing are the topic.
 An existing member roster and eligible person profiles are prerequisites.
 
 Recompute on every invocation; this workflow does not select a cached or manual
