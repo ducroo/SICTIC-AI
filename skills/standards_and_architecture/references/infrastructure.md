@@ -92,6 +92,8 @@ Use `document_conversion.convert_document` for individual conversion.
 It returns `DocumentConversion(markdown, warnings)`. Preserve warnings,
 normalization and shared format handling. Dataset ingestion owns
 source selection, persistence and indexing.
+Normalization removes pictures embedded in the text as `data:image/` addresses.
+Ingestion converts a stored text again if it still needs normalization.
 
 Spreadsheet conversion prefers cached calculated values. For XLSX/XLSM formula
 cells without a cached result, retain the formula in the Markdown cell and mark

@@ -99,9 +99,11 @@ class _HtmlDocument(HTMLParser):
                 self._current_href = href
         if tag == "img":
             alt = attrs_dict.get("alt")
-            src = attrs_dict.get("src")
+            src = attrs_dict.get("src") or ""
+            if src.strip().lower().startswith("data:"):
+                src = ""  # The picture itself, not a link to it.
             if alt and self._current_tag:
-                self._current_text.append(f"![{alt}]({src or ''})")
+                self._current_text.append(f"![{alt}]({src})")
         if tag in {"h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "blockquote", "th", "td"}:
             self._flush_current()
             self._current_tag = tag

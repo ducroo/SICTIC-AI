@@ -67,3 +67,32 @@ def test_rejects_unknown_dense_private_use_encoding():
 )
 def test_excludes_all_target_character_classes(character):
     assert normalize_extracted_text(f"before{character}after") == "before after"
+
+
+PICTURE = "iVBORw0KGgo" + "Ab3/+x9Z" * 5000 + "Q=="
+WRAPPED_PICTURE = "\n".join(PICTURE[start:start + 76] for start in range(0, len(PICTURE), 76))
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        f"data:image/png;base64,{PICTURE}",
+        f"DATA:image/jpeg;charset=utf-8;base64,{PICTURE}",
+        f"data:image/png;base64,{WRAPPED_PICTURE}",
+        "data:image/svg+xml,%3Csvg%20width=%2210%22%3E%3C/svg%3E",
+    ],
+)
+def test_embedded_picture_is_removed_and_its_description_kept(address):
+    text = f"Before\n\n![Team photo]({address}) caption\n\nAfter\n"
+
+    assert requires_text_normalization(text)
+    cleaned = normalize_extracted_text(text)
+    assert cleaned == "Before\n\n![Team photo]() caption\n\nAfter\n"
+    assert not requires_text_normalization(cleaned)
+
+
+def test_linked_pictures_and_text_about_data_are_preserved():
+    text = "![Logo](https://example.com/logo.png) Our data: image/png files, base64 encoded.\n"
+
+    assert not requires_text_normalization(text)
+    assert normalize_extracted_text(text) == text
