@@ -58,6 +58,21 @@ def load_insight_manifest(storage, path: str) -> dict:
         return {"version": MANIFEST_VERSION, "entries": {}}
 
 
+def drop_insight_entries(storage, manifest_path: str, insight_paths: set[str]) -> None:
+    """Forget the freshness of insights, so that the next run generates them again."""
+    local_manifest = Path(storage.local_path(manifest_path))
+    with manifest_write_lock(local_manifest):
+        manifest = load_insight_manifest(storage, manifest_path)
+        remaining = {path: entry for path, entry in manifest["entries"].items() if path not in insight_paths}
+        if remaining == manifest["entries"]:
+            return
+        manifest["entries"] = remaining
+        atomic_write(
+            local_manifest,
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        )
+
+
 def save_insight_entry(
     storage,
     *,

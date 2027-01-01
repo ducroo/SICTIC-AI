@@ -23,7 +23,8 @@ The API returns one canonical JSON `InsightFile` per checklist. Version 2 stores
 the response schema and nests each assessment under `result`, alongside the
 engine-owned check number, name and `error`. If a check fails technically, the run
 raises and the audit is not saved; no domain status is synthesized. Run several
-audits with `finish_audits`, so that the successful ones are saved. Older files can
+audits with `finish_audits`, so that the successful ones are saved, unless a forced
+refresh holds them back. Older files can
 contain checks with a null result and an error. Old audit formats
 are unsupported and require regeneration or replacement. Use
 `validate_audit_document(..., require_complete=True)` before final output, and
