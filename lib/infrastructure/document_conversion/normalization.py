@@ -8,12 +8,19 @@ import unicodedata
 
 _PRIVATE_USE_DENSITY_THRESHOLD = 0.1
 _PRESERVED_CONTROLS = {"\t", "\n"}
-# A picture written into the text as a data address, in base64 or URL-encoded.
-# Base64 may be wrapped over several lines.
-_EMBEDDED_IMAGE = re.compile(
+# A picture written into the text as a data address: base64, possibly wrapped over
+# several lines, or an SVG drawing, URL-encoded or as plain markup.
+_IMAGE_ADDRESS = (
     r"data:image/[\w.+-]+(?:;[\w.=-]+)*,"
-    r"(?:[^\s()<>\"'\[\]]+|\s+(?=[A-Za-z0-9+/]{60}|[A-Za-z0-9+/]+={1,2}[)\"'>]))*",
-    re.IGNORECASE,
+    r"(?:<svg\b.*?</svg>)?"
+    r"(?:[^\s()<>\"\[\]]+|\([^\s()<>]*\)"
+    r"|\s+(?=[A-Za-z0-9+/]{60}|[A-Za-z0-9+/]+={1,2}[)\"'>]))*"
+)
+_EMBEDDED_IMAGE = re.compile(_IMAGE_ADDRESS, re.IGNORECASE | re.DOTALL)
+# Google Docs lists pictures at the end of its Markdown: [image1]: <data:image/...>
+_EMBEDDED_IMAGE_DEFINITION = re.compile(
+    r"^[ \t]*\[[^\]\n]+\]:[ \t]*<?" + _IMAGE_ADDRESS + r">?[ \t]*\n?",
+    re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
 
 
@@ -27,7 +34,7 @@ def has_dense_private_use_encoding(text: str) -> bool:
 
 def remove_embedded_images(text: str) -> str:
     """Drop pictures that are part of the text, and keep their description."""
-    return _EMBEDDED_IMAGE.sub("", text)
+    return _EMBEDDED_IMAGE.sub("", _EMBEDDED_IMAGE_DEFINITION.sub("", text))
 
 
 def requires_text_normalization(text: str) -> bool:

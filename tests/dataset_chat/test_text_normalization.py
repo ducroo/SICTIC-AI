@@ -80,6 +80,8 @@ WRAPPED_PICTURE = "\n".join(PICTURE[start:start + 76] for start in range(0, len(
         f"DATA:image/jpeg;charset=utf-8;base64,{PICTURE}",
         f"data:image/png;base64,{WRAPPED_PICTURE}",
         "data:image/svg+xml,%3Csvg%20width=%2210%22%3E%3C/svg%3E",
+        "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%203%202'%3E%3C/svg%3E",
+        "data:image/svg+xml;utf8,<svg width='10' transform='scale(2)'><path d='M0 0'/></svg>",
     ],
 )
 def test_embedded_picture_is_removed_and_its_description_kept(address):
@@ -96,3 +98,10 @@ def test_linked_pictures_and_text_about_data_are_preserved():
 
     assert not requires_text_normalization(text)
     assert normalize_extracted_text(text) == text
+
+
+def test_picture_definitions_of_google_docs_are_removed():
+    text = f"![Team photo][image1]\n\nAfter\n\n[image1]: <data:image/png;base64,{PICTURE}>\n\n[image2]: <data:image/png;base64,{PICTURE}>\n[1]: https://example.com\n"
+
+    assert requires_text_normalization(text)
+    assert normalize_extracted_text(text) == "![Team photo][image1]\n\nAfter\n\n\n[1]: https://example.com\n"
