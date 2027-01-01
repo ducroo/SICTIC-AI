@@ -9,13 +9,13 @@ from lib.infrastructure.configuration import load_repository_config
 def _specialize_schema(
     response_schema: dict[str, Any],
     profile_ids: list[str],
-    count: int,
+    count: int | None = None,
 ) -> dict[str, Any]:
     specialized = copy_schema(response_schema)
     try:
         results = specialized["properties"]["results"]
-        results["minItems"] = count
-        results["maxItems"] = count
+        results["minItems"] = len(profile_ids) if count is None else count
+        results["maxItems"] = results["minItems"]
         results["items"]["properties"]["id"]["enum"] = profile_ids
     except (KeyError, TypeError) as error:
         raise ValueError(
@@ -53,7 +53,6 @@ async def ranking_rationale(
     response_schema = _specialize_schema(
         section["response_schema"],
         profile_ids,
-        len(profile_ids),
     )
     profiles_text = "\n\n---\n\n".join(
         f"### Rank {item['rank']} | Profile ID: {item['id']}\n\n"
