@@ -93,7 +93,7 @@ async def test_team_profile_uses_mocked_person_context(mocked_skill_boundaries):
         (
             "skills.suggested_startups.suggested_startups",
             "suggested_startups",
-            ("sictic-members", ["example-startup"], ["Jane Doe"], 1),
+            (["example-startup"], "sictic-members", ["Jane Doe"], 1),
             "Fixture rationale",
         ),
     ],
@@ -132,8 +132,8 @@ async def test_suggested_startups_does_not_save_invalid_response(
         match="Failed to generate suggestions for 1 investor",
     ):
         await module.suggested_startups(
-            "sictic-members",
             ["example-startup"],
+            "sictic-members",
             ["Jane Doe"],
             1,
         )
@@ -184,8 +184,8 @@ async def test_suggested_startups_continues_after_investor_failure(
         match="Failed to generate suggestions for 1 investor",
     ):
         await module.suggested_startups(
-            "sictic-members",
             ["example-startup"],
+            "sictic-members",
             ["Jane Doe", "John Roe"],
             1,
         )

@@ -10,6 +10,7 @@ import sys
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from click import unstyle
 from typer.main import get_command
 from typer.testing import CliRunner
 
@@ -209,7 +210,7 @@ async def test_invalid_input_never_starts_the_workflow(workflow, options):
 @pytest.mark.parametrize("blank", ["", "  ", ","])
 @pytest.mark.parametrize("name,before,option", [
     ("person_profile", ["--dataset", "members"], "--persons"),
-    ("suggested_startups", [], "--investors"),
+    ("suggested_startups", ["--startups", "a"], "--investors"),
     ("suggested_startups", [], "--startups"),
 ])
 @pytest.mark.asyncio
@@ -218,7 +219,19 @@ async def test_blank_names_never_select_everyone(workflow, name, before, option,
     app = importlib.import_module(f"skills.{name}.__main__").app
     assert CliRunner().invoke(app, [*before, option, blank]).exit_code == 2
     with pytest.raises(HarnessUsageError):
-        await execute_command([f"/{name}", *(["members", blank] if name == "person_profile" else [option, blank])])
+        await execute_command([f"/{name}", *(["members", blank] if name == "person_profile" else [*before, option, blank])])
+    mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_suggested_startups_needs_named_startups(workflow):
+    mock = workflow("suggested_startups")
+    app = importlib.import_module("skills.suggested_startups.__main__").app
+    result = CliRunner().invoke(app, ["--include", "Jane Doe"])
+    assert result.exit_code == 2
+    assert "--startups" in unstyle(result.output)  # GitHub colours the output
+    with pytest.raises(HarnessUsageError, match="--startups"):
+        await execute_command('/suggested_startups --include "Jane Doe"')
     mock.assert_not_awaited()
 
 
@@ -226,9 +239,9 @@ async def test_blank_names_never_select_everyone(workflow, name, before, option,
 async def test_max_startups_below_one_never_starts_the_workflow(workflow):
     mock = workflow("suggested_startups")
     app = importlib.import_module("skills.suggested_startups.__main__").app
-    assert CliRunner().invoke(app, ["--max-startups", "0"]).exit_code == 2
+    assert CliRunner().invoke(app, ["--startups", "a", "--max-startups", "0"]).exit_code == 2
     with pytest.raises(HarnessUsageError, match="must be at least 1"):
-        await execute_command("/suggested_startups --max-startups 0")
+        await execute_command("/suggested_startups --startups a --max-startups 0")
     mock.assert_not_awaited()
 
 

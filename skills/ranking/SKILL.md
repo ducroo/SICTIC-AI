@@ -48,6 +48,11 @@ Selection is approximate and can vary between runs; it does not guarantee the gl
 best `top_k`. The reason for the limit of 150 is next to `ONE_STRIKE_ABOVE` in the
 code. Return at most the requested number, limited by the number of candidates.
 
+To rank one list of up to 30 profiles for many subjects, such as startups for
+investors, use `rank_shared_profiles` and `shared_profiles_rationale`. They put the
+list first, in the same order for every subject, so that the provider's prompt cache
+can reuse it. The list is ranked forward and reversed, and the places are averaged.
+
 Keep domain objectives in the calling skill's configuration. This package owns
 `ranking_top_k` and `ranking_rationale` prompts and schemas. Use shared
 `generate_json` and its `Review` mechanism. Ranking schemas restrict IDs to the

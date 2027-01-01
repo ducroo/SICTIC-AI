@@ -24,18 +24,21 @@ Read the existing canonical roster with the synchronous
 names or LinkedIn IDs to roster members. Omitted or empty investor selection
 uses all eligible members; LinkedIn IDs are required.
 
-Omitted or empty startup selection ranks the active startups: those with the
-active marker that [bulk_refresh](../bulk_refresh/SKILL.md) maintains. `all`
-ranks every startup dossier. Both skip startups without a stored
-`startup_profile` and list them in one warning. Otherwise resolve the supplied
-names to dossier slugs and remove duplicates; each needs a stored profile.
+The startups must be named, up to 30: without a name or above 30, the skill stops
+with an error before any model call. The same happens when a local model can't take
+all named profiles in one prompt (`OLLAMA_CONTEXT_LENGTH_MAX`). Resolve the supplied names to dossier slugs
+and remove duplicates; each needs a stored `startup_profile`.
 Read preferred stored `startup_profile` and `person_profile` insights;
 manual input profiles take precedence. Validate all required profiles before
 making any ranking calls.
 
-Insert each person profile into the configured objective, then call
-`ranking_top_k` and `ranking_rationale` with canonical startup dossier slugs.
-The prompt asks for previously
+The startups are ranked as one list with `rank_shared_profiles`, once in
+each direction, and `shared_profiles_rationale` writes the reasons. The startups
+and the objective come first and the investor last, so the provider can reuse the
+startups for the next investor. The profile IDs are canonical startup dossier slugs.
+
+The prompt puts closeness to the investor's experience and expertise first. A
+track record is taken into account, but its absence is no minus. It asks for previously
 seen startups to rank last; strict exclusion is not enforced, so they may
 appear when the requested limit exceeds the eligible candidates.
 

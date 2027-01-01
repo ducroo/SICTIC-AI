@@ -31,6 +31,11 @@ GROUP_SIZE = 8
 # Revisit it when the model, the prompt or the number of members changes a lot.
 ONE_STRIKE_ABOVE = 150
 
+# `rank_shared_profiles` ranks up to this many profiles in one call. Tested with 20.
+# SICTIC suggests startups about once a quarter, for about 24 deep dives. Test a
+# longer list before raising the limit.
+SHARED_PROFILES_LIMIT = 30
+
 
 @dataclass(frozen=True)
 class RankingInspection:
@@ -208,8 +213,61 @@ async def ranking_top_k(
         for index, profile_id in enumerate(await rank(finalists)):
             places[profile_id] += index
     ranked_ids = (sorted(finalists, key=places.__getitem__) + reserves)[:top_k]
-    results = [
-        {"id": profile_id, "text": all_profiles[profile_id], "rank": index + 1}
+    results = _ranked_items(ranked_ids, all_profiles)
+    return results, len(results)
+
+
+def _ranked_items(ranked_ids: List[str], profiles: Dict[str, str]) -> List[Dict[str, Any]]:
+    return [
+        {"id": profile_id, "text": profiles[profile_id], "rank": index + 1}
         for index, profile_id in enumerate(ranked_ids)
     ]
-    return results, len(results)
+
+
+async def rank_shared_profiles(
+    objective: str,
+    subject: str,
+    profiles: Dict[str, str],
+    top_k: int = 16,
+) -> List[Dict[str, Any]]:
+    """Rank one short list for one of many subjects, such as startups for an investor.
+
+    The profiles and the objective come first and the subject last, so the provider
+    can reuse everything before the subject. This needs the same text and the same
+    order of IDs for every subject: the list is ranked once forward and once
+    reversed instead of shuffled, and the average place counts.
+    """
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
+    if len(profiles) > SHARED_PROFILES_LIMIT:
+        raise ValueError(f"Only up to {SHARED_PROFILES_LIMIT} profiles can share one list.")
+    if len(profiles) <= 1:
+        return _ranked_items(list(profiles), profiles)
+
+    async def rank(profile_ids: List[str]) -> List[str]:
+        ordered = {profile_id: profiles[profile_id] for profile_id in profile_ids}
+        response = await generate_json(
+            reviewer=partial(_review_ranking, expected_ids=profile_ids),
+            **shared_ranking_request(objective, subject, ordered),
+        )
+        return response["ranked_profiles_ids"]
+
+    forward = list(profiles)
+    rankings = await asyncio.gather(rank(forward), rank(forward[::-1]))
+    places = {profile_id: sum(ranked.index(profile_id) for ranked in rankings) for profile_id in forward}
+    return _ranked_items(sorted(forward, key=places.__getitem__)[:top_k], profiles)
+
+
+def shared_ranking_request(
+    objective: str,
+    subject: str,
+    profiles: Dict[str, str],
+) -> dict[str, Any]:
+    """Return the arguments of the model request that ranks a shared list."""
+    section = load_repository_config("ranking_top_k")
+    instructions = _ranking_prompt_prefix(section["ranking_instructions"], objective)
+    return {
+        "prompt": subject,
+        "schema": _specialize_schema(section["response_schema"], list(profiles)),
+        "cacheable_prompt_prefix": f"{_ranking_batch_prompt(profiles)}\n\n{instructions}",
+    }

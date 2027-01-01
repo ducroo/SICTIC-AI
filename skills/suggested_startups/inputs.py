@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from lib.datasets.state import is_active_dataset
 from lib.insights import InsightFile, select_insights
 from lib.linkedin_ids import normalize_linkedin_id
+from lib.infrastructure.errors import InputError
 from lib.infrastructure.logging import get_logger
 from lib.people.discovery import persons_in_dataset
 from lib.people.model import Person
 from lib.slugify import slugify
 from lib.infrastructure.configuration import config_cache_key
+from skills.ranking.ranking_top_k import SHARED_PROFILES_LIMIT
 
 logger = get_logger(__name__)
 
@@ -63,23 +64,15 @@ def resolve_request(
     startups: list[str] | None,
     investors: list[str] | None,
     max_startups: int,
-    *,
-    available_startups: list[str],
 ) -> SuggestedStartupsRequest:
     if max_startups < 1:
         raise ValueError("max_startups must be at least 1.")
 
     dataset = slugify(dataset_name)
-    resolved_startups = _resolve_startups(
-        startups,
-        available_startups,
-    )
+    resolved_startups = _resolve_startups(startups)
     resolved_investors = _resolve_investors(dataset, investors)
-    if not resolved_startups or not resolved_investors:
-        raise ValueError(
-            "Startups and investors lists cannot be empty after default "
-            "resolution."
-        )
+    if not resolved_investors:
+        raise ValueError("No eligible investors found.")
     return SuggestedStartupsRequest(
         dataset=dataset,
         startups=resolved_startups,
@@ -88,30 +81,19 @@ def resolve_request(
     )
 
 
-def _resolve_startups(
-    requested: list[str] | None,
-    available: list[str],
-) -> list[str]:
-    """Return the named startups, or all or the active ones with a stored profile."""
+def _resolve_startups(requested: list[str] | None) -> list[str]:
+    """Return the named startups without duplicates; they must fit into one list."""
     named = list(dict.fromkeys(slugify(item) for item in requested or []))
-    if named and named != ["all"]:
-        return named
-
-    selected = [
-        slugify(item) for item in available if named or is_active_dataset(item)
-    ]
-    stored = {
-        slugify(profile.dataset)
-        for profile in select_insights(selected, "startup_profile")
-    }
-    missing = [startup for startup in selected if startup not in stored]
-    if missing:
-        logger.warning(
-            "Skipping %d startups without a stored startup profile: %s",
-            len(missing),
-            ", ".join(missing),
+    if not named:
+        raise InputError(
+            f"Name the startups to rank with --startups, up to {SHARED_PROFILES_LIMIT}."
         )
-    return [startup for startup in selected if startup in stored]
+    if len(named) > SHARED_PROFILES_LIMIT:
+        raise InputError(
+            f"{len(named)} startups named, but only up to {SHARED_PROFILES_LIMIT} "
+            "can be ranked at once. Name fewer with --startups."
+        )
+    return named
 
 
 def _resolve_investors(

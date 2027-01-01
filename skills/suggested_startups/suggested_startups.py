@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 from typing import List, Optional
 
-from lib.datasets.paths import list_dataset_names
 from lib.insights import InsightFile, InsightResult
 from lib.infrastructure.logging import get_logger
 from lib.model_config import llm_model
@@ -17,6 +16,7 @@ from lib.infrastructure.configuration import (
 from skills.suggested_startups.generation import (
     compile_startup_profiles,
     generate_report,
+    require_list_fits,
 )
 from skills.suggested_startups.inputs import (
     SuggestedStartupsConfig,
@@ -56,14 +56,14 @@ def _prepare_outputs(
 
 
 async def suggested_startups(
+    startups: List[str],
     dossier: str = "sictic-members",
-    startups: Optional[List[str]] = None,
     include: Optional[List[str]] = None,
     top_k: int = 16,
 ) -> InsightResult:
     """Rank stored startup profiles for canonical investors in a dataset.
 
-    Without startups, the active startups are ranked; ["all"] ranks every startup.
+    The startups must be named, up to 30.
     """
     config = load_repository_config()
     skill_config = load_skill_config(config)
@@ -72,7 +72,6 @@ async def suggested_startups(
         startups,
         include,
         top_k,
-        available_startups=list_dataset_names("startups"),
     )
 
     startup_profiles = await load_startup_profiles(request.startups)
@@ -84,6 +83,12 @@ async def suggested_startups(
         pending_people,
     )
     compiled_startup_profiles = compile_startup_profiles(startup_profiles)
+    require_list_fits(
+        [(person.display_name, investor_profiles[person.linkedin_id]) for person in pending_people],
+        compiled_startup_profiles,
+        skill_config.prompt,
+        request.max_startups,
+    )
 
     async def generate(
         person: Person,

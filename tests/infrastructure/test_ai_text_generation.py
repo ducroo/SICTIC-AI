@@ -276,11 +276,13 @@ async def test_generate_json_wraps_array_schema_on_fallback(mocker):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("model", ["openai/gpt-5.6-luna", "openai/gpt-6-luna"])
 async def test_generate_json_places_schema_after_stable_prefix(
     monkeypatch,
     mocker,
+    model,
 ):
-    monkeypatch.setenv("LLM_MODEL", "openai/gpt-5.6-luna")
+    monkeypatch.setenv("LLM_MODEL", model)
     completion = mocker.patch.object(
         generation,
         "_completion",
