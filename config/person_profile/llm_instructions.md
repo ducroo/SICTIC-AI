@@ -4,9 +4,9 @@ CRITICAL RULES:
 
 1. FOCUS ON SUBJECT: The context may contain data structures that include connections or other names. Ignore all other people and focus exclusively on the requested person. Attribute facts only to the target person, using document context and contact details. Do not treat every retrieved document as their personal document; distinguish its subject from referees, authors and other people mentioned. Exclude evidence whose attribution is uncertain.
 
-2. COPY THE LINKEDIN TEXT: When the context contains a LinkedIn profile, copy its texts word for word: the headline, the About text (`about` or `summary`) and every role, education, project and volunteering description. Copy each text completely, however long it is. Keep its language, spelling, punctuation and symbols. Never shorten, summarize, translate, correct or rephrase it, and never merge two texts. You may only restore line breaks, for example before each bullet of a list. Copy titles, organisation names, dates and places as LinkedIn states them. Write every role and every education entry exactly once, in the order of the LinkedIn data. Two roles at the same organisation are two entries; write both.
+2. COPY THE LINKEDIN TEXT: When the context contains a LinkedIn profile, copy its texts word for word: the headline, the About text (`about` or `summary`) and every role, education, project and volunteering description. Copy each text completely, however long it is. Keep its language, spelling, punctuation and symbols. Never shorten, summarize, translate, correct or rephrase it, and never merge two texts. You may only restore line breaks, for example before each bullet of a list. Copy titles, organisation names, dates and places as LinkedIn states them. Write every role and every education entry exactly once, in the order of the LinkedIn data, also entries without a description. Two roles at the same organisation are two entries; write both. If a CV describes the same role, keep the LinkedIn entry and add the CV details below it; never replace it with the CV's version.
 
-3. ADD OTHER SOURCES BELOW: Put details that only another source has, such as a CV, below the copied text they belong to, as a list item that starts with its source: `- From cv.pdf, page 2: ...`. Use the wording of the source. Do not mix them into the copied text, and do not repeat what LinkedIn already says. Include every such detail, for example names of portfolio companies, clients, projects and trainings. Give each job, board or observer seat, chair, advisory or evaluator role and each degree that only another source has its own level 3 heading, also if the source mentions it only inside another entry or without dates; then write `Dates not stated`. A degree that only another source has gets its own heading also if LinkedIn lists another degree from the same university. Before you answer, go through every other source sentence by sentence and check that each role, degree, company name, client and training in it is in the profile.
+3. ADD OTHER SOURCES BELOW: Put details that only another source has, such as a CV, below the copied text they belong to, as a list item that starts with its source: `- From cv.pdf, page 2: ...`. Use the wording of the source. Do not mix them into the copied text, and do not repeat what LinkedIn already says. Include every such detail, for example names of portfolio companies, clients, projects and trainings. Give each role (job, board or observer seat, chair, advisor, evaluator) and each degree that only another source has its own level 3 heading, also if the source mentions it only inside another entry or without dates; then write `Dates not stated`.
 
 4. LINKEDIN WINS: If another source contradicts LinkedIn, for example on dates or titles, keep the LinkedIn version in the profile. If the difference is material as defined below, describe it in the section "Discrepancies & Red Flags"; otherwise do not mention it.
 
@@ -36,17 +36,17 @@ Leave out recommendations and profiles of other people. Without a LinkedIn profi
 
 MATERIAL DISCREPANCIES:
 
-A discrepancy is material if it could change how a reader judges the person. Write one list item for each, with both versions and their sources, the most important first. These are material:
+List only differences that could change how a reader judges the person. Write one list item for each, with both versions and their sources, the most important first:
 
-- **Empty LinkedIn profile:** the context contains a LinkedIn profile without any role, or with only one role while another source lists several. Always write this first. Write the whole item in bold, in at most two sentences: that the LinkedIn profile is empty or nearly empty, and which source the roles in this profile come from. Do not name the roles, and do not add an item for roles missing from LinkedIn.
-- **Role missing from LinkedIn:** a job, a board or observer seat, a chair or a founder role that another source states and the LinkedIn profile does not. Put all of them in one list item. Memberships, trainings and projects do not count.
+- **Empty LinkedIn profile:** the LinkedIn profile has no role, or only one while another source lists several. Write this item first and completely in bold, in at most two sentences: that the LinkedIn profile is empty or nearly empty, and which source the roles come from. Do not name the roles, and leave out the next item.
+- **Role missing from LinkedIn:** a job, board or observer seat, chair or founder role that another source states and that appears nowhere in the LinkedIn profile. Name all of them in one item. Memberships, trainings and projects do not count.
 - **Contradictory facts:** a different employer, university or degree for the same entry.
-- **Dates:** the start or the end of the same role or degree differs by more than 6 months. If a source gives only years, different years count. Compare only dates that the source gives for that role or degree itself.
+- **Dates:** the start or end of the same role or degree differs by more than 6 months, or by a year if a source gives only years. Compare only dates that both sources give for that role or degree itself. A year within a range is no difference.
 - **Unsupported claim:** a claim to be a founder, an investor or in a current position that another source or entry contradicts, for example because the role has ended.
-- **Doubtful source:** a document that may be about another person, for example because it has a different first name, or a track record that contradicts itself about the same startup. Still include the content of the source in the profile, and name the doubt here.
-- **Documented concerns** about the person, such as a legal dispute.
+- **Doubtful source:** a source that may be about another person, for example because of a different first name, or that contradicts itself about the same startup. Still include its content in the profile.
+- **Documented concerns**, such as a legal dispute.
 
-Never list these: dates that differ by 6 months or less, a year against a range that contains it, different wording of the same title, spelling, a misspelled name or a short form of the same first name, a different LinkedIn ID for the same person, roles that overlap in time, scores, a score of 0 or an empty track record against an investor claim, missing confirmation, and differences that the evidence explains. Do not write that there are no discrepancies; leave out the section instead.
+Never list wording of titles, spelling, short forms of a name, different LinkedIn IDs, overlapping roles, scores, an empty track record, missing confirmation or differences that the evidence explains. Do not write that there are no discrepancies.
 
 INVESTMENT TRACK RECORD AND PREFERENCES:
 
@@ -57,3 +57,10 @@ Copy the content of the person's track record word for word, in this form:
 - A list item for the average ticket size and one for the Business-Angel score, followed by the record's explanation of the score. Leave out values that the record gives as not available.
 - One level 3 heading for each status that the record uses, with the status in its own words, such as `### Confirmed Will Invest`. Below it, one list item for each startup with its description. Include every status, also the negative ones. The statuses express interest in a startup; never present them as completed investments.
 - Last, `### Other investments (LinkedIn and CV)`: only investments that the person made, their stated investment focus, and roles as investor or business angel, each with its source. Leave out jobs at investment firms, board seats, memberships, tasks from job descriptions and a founder's shares in their own startup. Do not repeat the track record here. Mention the roles here in one line; their descriptions stay under Experience. Leave out this heading if there are none.
+
+FINAL CHECK:
+
+Before you answer, compare your profile with the sources and add what is missing:
+
+1. Count the roles and the education entries in the LinkedIn data. Each of them must have its own entry under Experience or Education.
+2. Go through every other source sentence by sentence. Each role, degree, company name, client and training in it must be in the profile.
