@@ -28,8 +28,8 @@ from skills.skill_registry import SKILL_REGISTRY
             "suggested_startups",
             ["--include", "Jane Doe, John Doe", "--startups", "a", "--startups", "b", "--top-k", "3"],
             ["--investor", "Jane Doe, John Doe", "--startups", "a", "--startups", "b", "--max-startups", "3"],
-            (),
-            {"startups": ["a", "b"], "include": ["Jane Doe", "John Doe"], "top_k": 3},
+            (["a", "b"],),
+            {"include": ["Jane Doe", "John Doe"], "top_k": 3},
         ),
         (
             "submission_ready",
@@ -148,7 +148,7 @@ async def test_harness_investor_list_aliases(monkeypatch, option):
     ])
 
     workflow.assert_awaited_once_with(
-        startups=["a", "b"], include=["Jane Doe", "John Doe"], top_k=16,
+        ["a", "b"], include=["Jane Doe", "John Doe"], top_k=16,
     )
 
 
@@ -175,7 +175,7 @@ def test_positional_labels_express_subject_and_cardinality(skill, subcommand, ar
 
 def test_harness_help_advertises_canonical_selectors():
     text = help_text()
-    assert "/suggested_startups [--startups all|a,b] [--include x,y] [--top-k n]" in text
+    assert "/suggested_startups --startups a,b [--include x,y] [--top-k n]" in text
     assert "/person_profile <dossier> --include names|all" in text
     assert "/sha_review <startup>" in text
     assert "/submission_ready [startups ...]" in text
@@ -238,7 +238,7 @@ async def test_harness_person_profile_still_takes_names_without_the_option(monke
     ("expert_search", ["example"]),
     ("potential_investors", ["example"]),
     ("advocates", ["event", "--description", "Panel"]),
-    ("suggested_startups", []),
+    ("suggested_startups", ["--startups", "a,b"]),
 ])
 @pytest.mark.asyncio
 async def test_include_all_ranks_everyone(monkeypatch, skill, arguments):

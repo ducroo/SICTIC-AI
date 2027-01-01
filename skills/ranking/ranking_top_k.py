@@ -31,8 +31,9 @@ GROUP_SIZE = 8
 # Revisit it when the model, the prompt or the number of members changes a lot.
 ONE_STRIKE_ABOVE = 150
 
-# Up to this many profiles fit into one call, so `rank_shared_profiles` can keep
-# the same list for every objective.
+# `rank_shared_profiles` ranks up to this many profiles in one call. Tested with 20.
+# SICTIC suggests startups about once a quarter, for about 24 deep dives. Test a
+# longer list before raising the limit.
 SHARED_PROFILES_LIMIT = 30
 
 

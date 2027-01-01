@@ -7,8 +7,6 @@ import pytest
 from skills.ranking import ranking_rationale, ranking_top_k
 from skills.suggested_startups import generation
 
-MANY = {f"startup-{index}": f"Profile {index}" for index in range(31)}
-
 
 def test_compile_startup_profiles_returns_id_to_content_mapping():
     profiles = [
@@ -33,94 +31,24 @@ def test_compile_startup_profiles_rejects_duplicate_ids():
 
 
 @pytest.mark.asyncio
-async def test_generate_report_uses_the_normal_ranking_above_30_startups(
-    monkeypatch,
-):
-    captured = {}
-
-    async def fake_ranking_top_k(**kwargs):
-        captured["ranking"] = kwargs
-        return (
-            [
-                {"id": "alpha", "text": "Alpha profile", "rank": 1},
-                {"id": "beta", "text": "Beta profile", "rank": 2},
-            ],
-            2,
-        )
-
-    async def fake_ranking_rationale(**kwargs):
-        captured["rationale"] = kwargs
-        return [
-            {
-                **item,
-                "rationale": f"Rationale for {item['id']}.",
-            }
-            for item in kwargs["ranked_items"]
-        ]
-
-    monkeypatch.setattr(generation, "ranking_top_k", fake_ranking_top_k)
-    monkeypatch.setattr(
-        generation,
-        "ranking_rationale",
-        fake_ranking_rationale,
-    )
-    monkeypatch.setattr(
-        generation,
-        "dealum_url_for_startup",
-        lambda startup: "https://dealum.test/alpha"
-        if startup == "alpha"
-        else None,
-    )
-
-    report = await generation.generate_report(
-        "Jane Doe",
-        "Investor profile",
-        {"alpha": "Alpha profile", "beta": "Beta profile"} | MANY,
-        "Assess fit for {{investor_profile}}",
-        2,
-    )
-
-    assert captured["ranking"] == {
-        "objective": (
-            "Assess fit for === INVESTOR PROFILE: Jane Doe ===\n"
-            "Investor profile"
-        ),
-        "all_profiles": {
-            "alpha": "Alpha profile",
-            "beta": "Beta profile",
-        } | MANY,
-        "top_k": 2,
-    }
-    assert "batch_size" not in captured["ranking"]
-    assert captured["rationale"]["objective"] == captured["ranking"][
-        "objective"
-    ]
-    assert (
-        "| alpha | [Open in Dealum](https://dealum.test/alpha) | "
-        "Rationale for alpha. |"
-    ) in report
-    assert "| beta | — | Rationale for beta. |" in report
-
-
-@pytest.mark.asyncio
 async def test_generate_report_propagates_ranking_failure(monkeypatch):
     async def failing_ranking(**_kwargs):
         raise ValueError("invalid chunk ranking")
 
-    monkeypatch.setattr(generation, "ranking_top_k", failing_ranking)
+    monkeypatch.setattr(generation, "rank_shared_profiles", failing_ranking)
 
     with pytest.raises(ValueError, match="invalid chunk ranking"):
         await generation.generate_report(
             "Jane Doe",
             "Investor profile",
-            MANY,
+            {"alpha": "Alpha profile"},
             "Assess fit for {{investor_profile}}",
             1,
         )
 
 
 @pytest.mark.asyncio
-async def test_up_to_30_startups_share_everything_but_the_investor(monkeypatch):
+async def test_investors_share_everything_but_their_own_profile(monkeypatch):
     calls = []
 
     async def fake_generate_json(prompt, schema, reviewer, *, cacheable_prompt_prefix):
@@ -136,7 +64,7 @@ async def test_up_to_30_startups_share_everything_but_the_investor(monkeypatch):
 
     monkeypatch.setattr(ranking_top_k, "generate_json", fake_generate_json)
     monkeypatch.setattr(ranking_rationale, "generate_json", fake_generate_json)
-    monkeypatch.setattr(generation, "dealum_url_for_startup", lambda _startup: None)
+    monkeypatch.setattr(generation, "dealum_url_for_startup", {"alpha": "https://dealum.test/alpha"}.get)
     startups = {"alpha": "Alpha profile", "beta": "Beta profile", "gamma": "Gamma profile"}
 
     async def report(investor):
@@ -150,6 +78,8 @@ async def test_up_to_30_startups_share_everything_but_the_investor(monkeypatch):
     _, second = await report("John Roe")
 
     assert text.index("About beta.") < text.index("About alpha.")
+    assert "| alpha | [Open in Dealum](https://dealum.test/alpha) | About alpha. |" in text
+    assert "| beta | — | About beta. |" in text
     assert "gamma" not in text
     assert len(first) == 3
     assert [call[:2] for call in first] == [call[:2] for call in second]

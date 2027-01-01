@@ -160,7 +160,7 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
     module = importlib.import_module("skills.suggested_startups.__main__")
     captured = {}
 
-    async def fake_suggested_startups(*, startups, include, top_k):
+    async def fake_suggested_startups(startups, *, include, top_k):
         captured["startups"] = startups
         captured["include"] = include
         captured["top_k"] = top_k
@@ -171,6 +171,8 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
     result = CliRunner().invoke(
         module.app,
         [
+            "--startups",
+            "alpha",
             "--investor",
             "Lucas du Bois de Monte, , Bolko Beispiel",
             "--max-startups",
@@ -180,7 +182,7 @@ def test_suggested_startups_cli_accepts_comma_separated_investors(monkeypatch):
 
     assert result.exit_code == 0
     assert captured == {
-        "startups": None,
+        "startups": ["alpha"],
         "include": ["Lucas du Bois de Monte", "Bolko Beispiel"],
         "top_k": 10,
     }

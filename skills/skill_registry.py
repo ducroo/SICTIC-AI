@@ -240,7 +240,7 @@ SKILL_REGISTRY = {
         summary="Suggest startups for investors.",
         func="skills.suggested_startups.suggested_startups:suggested_startups",
         inputs=(
-            RepeatedNameList(name="startups", short="s", label="all|a,b", help="Comma-separated or repeated startup names, or 'all' for every startup; omit to rank the active startups."),
+            RepeatedNameList(name="startups", short="s", label="a,b", required=True, positional=False, help="Comma-separated or repeated names of the startups to rank, up to 30."),
             NameList(
                 name="include", short="i", aliases=("--investors", "--investor"), allow_all=True,
                 help="Comma-separated names or LinkedIn IDs of the investors to suggest startups for; 'all' or omitted selects everyone eligible.",

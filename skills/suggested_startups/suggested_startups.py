@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 from typing import List, Optional
 
-from lib.datasets.paths import list_dataset_names
 from lib.insights import InsightFile, InsightResult
 from lib.infrastructure.logging import get_logger
 from lib.model_config import llm_model
@@ -56,14 +55,14 @@ def _prepare_outputs(
 
 
 async def suggested_startups(
+    startups: List[str],
     dossier: str = "sictic-members",
-    startups: Optional[List[str]] = None,
     include: Optional[List[str]] = None,
     top_k: int = 16,
 ) -> InsightResult:
     """Rank stored startup profiles for canonical investors in a dataset.
 
-    Without startups, the active startups are ranked; ["all"] ranks every startup.
+    The startups must be named, up to 30.
     """
     config = load_repository_config()
     skill_config = load_skill_config(config)
@@ -72,7 +71,6 @@ async def suggested_startups(
         startups,
         include,
         top_k,
-        available_startups=list_dataset_names("startups"),
     )
 
     startup_profiles = await load_startup_profiles(request.startups)

@@ -11,8 +11,8 @@ ROUTES = [
      "/potential_investors example"),
     ("advocates", "advocates", ["--event", "event", "--description", "Panel"], "top_k", "--top-k",
      '/advocates event --description "Panel on new technology"'),
-    ("suggested_startups", "suggested_startups", [], "top_k", "--top-k",
-     "/suggested_startups"),
+    ("suggested_startups", "suggested_startups", ["--startups", "a,b"], "top_k", "--top-k",
+     "/suggested_startups --startups a,b"),
     ("ranking", "ranking_persons", ["--objective", "Find experts"], "top_k", "--top-k", None),
 ]
 

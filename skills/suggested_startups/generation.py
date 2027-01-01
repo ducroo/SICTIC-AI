@@ -7,12 +7,8 @@ from dataclasses import dataclass
 from lib.insights import InsightFile
 from lib.infrastructure.logging import get_logger
 from lib.startups.dealum.manifest import dealum_url_for_startup
-from skills.ranking.ranking_rationale import ranking_rationale, shared_profiles_rationale
-from skills.ranking.ranking_top_k import (
-    SHARED_PROFILES_LIMIT,
-    rank_shared_profiles,
-    ranking_top_k,
-)
+from skills.ranking.ranking_rationale import shared_profiles_rationale
+from skills.ranking.ranking_top_k import rank_shared_profiles
 
 logger = get_logger(__name__)
 
@@ -52,34 +48,22 @@ async def generate_report(
         len(startup_profiles),
         investor,
     )
-    if len(startup_profiles) <= SHARED_PROFILES_LIMIT:
-        # Everything before the investor is the same for all investors.
-        shared_objective, _, rest = objective_template.partition("{{investor_profile}}")
-        shared_objective = shared_objective.strip()
-        subject = f"{investor_text}{rest}".strip()
-        ranked_items = await rank_shared_profiles(
-            objective=shared_objective,
-            subject=subject,
-            profiles=startup_profiles,
-            top_k=max_startups,
-        )
-        ranked_items = await shared_profiles_rationale(
-            ranked_items=ranked_items,
-            objective=shared_objective,
-            subject=subject,
-            profiles=startup_profiles,
-        )
-    else:
-        objective = objective_template.replace("{{investor_profile}}", investor_text)
-        ranked_items, _actual_top_k = await ranking_top_k(
-            objective=objective,
-            all_profiles=startup_profiles,
-            top_k=max_startups,
-        )
-        ranked_items = await ranking_rationale(
-            ranked_items=ranked_items,
-            objective=objective,
-        )
+    # Everything before the investor is the same for all investors.
+    shared_objective, _, rest = objective_template.partition("{{investor_profile}}")
+    shared_objective = shared_objective.strip()
+    subject = f"{investor_text}{rest}".strip()
+    ranked_items = await rank_shared_profiles(
+        objective=shared_objective,
+        subject=subject,
+        profiles=startup_profiles,
+        top_k=max_startups,
+    )
+    ranked_items = await shared_profiles_rationale(
+        ranked_items=ranked_items,
+        objective=shared_objective,
+        subject=subject,
+        profiles=startup_profiles,
+    )
     suggestions = [
         Suggestion(
             startup_name=item["id"],
