@@ -1,6 +1,6 @@
 ---
 name: potential_investors
-description: Rank SICTIC members as potential investors for a startup using its profile and stored person profiles, considering professional fit, risk appetite and investment experience.
+description: Rank SICTIC members as potential investors for a startup using its profile and stored person profiles, considering investment track record, investor status and experience with the startup's field.
 ---
 
 # Potential investors
@@ -21,8 +21,9 @@ Resolve the dossier through `ensure_startup_dataset`. Preserve a manual ranking
 override before preparing dependencies. Otherwise request the normal
 `startup_profile`, insert its content into the configured potential-investor
 objective, and rank stored `person_profile` insights from `sictic-members`.
-The objective considers professional fit, executive experience, risk appetite
-and investment track record.
+The objective weighs investment track record most, together with investor status
+and experience with the startup's field. A missing investment record counts as
+unknown, not as a sign that the person doesn't invest.
 
 Direct calls require an existing member roster and person profiles; they do
 not discover or refresh members. Bulk refresh runs the prerequisites in the
