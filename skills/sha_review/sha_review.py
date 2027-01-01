@@ -22,6 +22,7 @@ from lib.infrastructure.configuration import (
 )
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile, InsightResult
+from lib.insights.held import save_when_finished
 from lib.model_config import llm_model
 from lib.startups.sources import ensure_startup_dataset
 from lib.storage import get_storage
@@ -359,30 +360,31 @@ async def sha_review(startup: str, *, force_refresh: bool = False) -> InsightRes
         reference_key,
         ranking[0]["rationale_for_rank"],
     )
-    audits = await _run_audits(
-        dataset_slug,
-        sha_path,
-        sha_markdown,
-        reference_key,
-        sha_config,
-        force_refresh=force_refresh,
-    )
-    summary = await generate_markdown(
-        _summary_prompt(
+    with save_when_finished(force_refresh):
+        audits = await _run_audits(
             dataset_slug,
-            audits,
-            sha_config["summary_instructions"],
+            sha_path,
+            sha_markdown,
+            reference_key,
+            sha_config,
+            force_refresh=force_refresh,
         )
-    )
+        summary = await generate_markdown(
+            _summary_prompt(
+                dataset_slug,
+                audits,
+                sha_config["summary_instructions"],
+            )
+        )
 
-    output.save(
-        _review_output(
-            summary,
-            sha_path=sha_path,
-            document_match=identification["document_match"],
-            concerns=identification["concerns"],
-            reference_key=reference_key,
+        output.save(
+            _review_output(
+                summary,
+                sha_path=sha_path,
+                document_match=identification["document_match"],
+                concerns=identification["concerns"],
+                reference_key=reference_key,
+            )
         )
-    )
     logger.info("[%s] SHA review saved to %s", dataset_slug, output.path)
     return [output]

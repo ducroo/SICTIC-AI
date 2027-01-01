@@ -20,6 +20,7 @@ from lib.batch_audit.rendering import json_to_markdown_table
 from lib.datasets.data_room import DataRoom
 from lib.infrastructure.logging import get_logger
 from lib.insights import InsightFile
+from lib.insights.held import save_when_finished
 from lib.model_config import llm_model
 from lib.startups.dealum.manifest import read_manifest
 from skills.dd_checks.dd_checks import (
@@ -162,16 +163,17 @@ async def agent_dd_checks(
 
     await run_checklist_review(review, run_review, config, agent_name="DD agent")
 
-    audits = review.save_audits(model, config_key)
-    sections = [
-        f"## Chapter: {chapter}\n\n{json_to_markdown_table(audit)}\n"
-        for chapter, audit in zip(review.chapter_keys, audits)
-    ]
-    report.save(
-        f"# M&A Due Diligence Checks for {startup_name}\n\n"
-        f"**Product type:** {review.product_type}\n\n"
-        + "\n\n".join([top_findings_section(audits, dd_config), *sections])
-        + "\n"
-    )
-    priorities.save(review.priorities + "\n")
+    with save_when_finished(force_refresh):
+        audits = review.save_audits(model, config_key)
+        sections = [
+            f"## Chapter: {chapter}\n\n{json_to_markdown_table(audit)}\n"
+            for chapter, audit in zip(review.chapter_keys, audits)
+        ]
+        report.save(
+            f"# M&A Due Diligence Checks for {startup_name}\n\n"
+            f"**Product type:** {review.product_type}\n\n"
+            + "\n\n".join([top_findings_section(audits, dd_config), *sections])
+            + "\n"
+        )
+        priorities.save(review.priorities + "\n")
     return [report]

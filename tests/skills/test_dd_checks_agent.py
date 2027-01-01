@@ -15,6 +15,7 @@ from lib.datasets.source import parsed_filepath
 from lib.infrastructure.configuration import load_repository_config
 from lib.infrastructure.ai_text_generation.agent_model import TokenBudgetExceeded, TokenUsage
 from lib.insights import InsightFile
+from lib.insights import file as insight_file_module
 from lib.storage import get_storage
 from skills.dd_checks import agent as module
 from skills.dd_checks import dd_checks as dd_checks_module
@@ -234,6 +235,25 @@ async def test_dd_checks_agent_reuses_results_and_a_manual_report(fake_run):
     [report] = await dd_checks("alpha-bio")
     assert report.path == manual.path
     assert len(fake_run) == 2
+
+
+@pytest.mark.asyncio
+async def test_normal_run_repairs_a_forced_run_stopped_while_saving(fake_run, monkeypatch):
+    await dd_checks("alpha-bio")
+    write, written = insight_file_module.write_if_changed, []
+
+    def stop(storage, path, content):
+        if written:
+            raise KeyboardInterrupt
+        written.append(path)
+        write(storage, path, content)
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(insight_file_module, "write_if_changed", stop)
+        await dd_checks("alpha-bio", force_refresh=True)
+
+    await dd_checks("alpha-bio")
+    assert len(fake_run) == 3
 
 
 @pytest.mark.asyncio

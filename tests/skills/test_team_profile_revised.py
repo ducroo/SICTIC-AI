@@ -158,6 +158,24 @@ async def test_empty_synthesis_is_not_saved(revised_runtime):
 
 
 @pytest.mark.asyncio
+async def test_failed_forced_refresh_keeps_audits_and_report(revised_runtime):
+    runtime = revised_runtime
+    await runtime.module.team_profile_revised("acme")
+    storage, folder = get_storage(), "storage/startups/acme/insights"
+
+    def files():
+        return {path: storage.read_text(f"{folder}/{path}") for path, _ in storage.list_with_mtime(folder, recursive=True)}
+
+    before = files()
+    runtime.generation.return_value = {**runtime.generation.return_value, "rationale": "A new assessment."}
+    runtime.synthesis.side_effect = TimeoutError("model timed out")
+    with pytest.raises(TimeoutError):
+        await runtime.module.team_profile_revised("acme", force_refresh=True)
+    assert runtime.generation.await_count == 80
+    assert files() == before
+
+
+@pytest.mark.asyncio
 async def test_no_discovered_people_still_runs_checks(revised_runtime):
     runtime = revised_runtime
     runtime.person_call.return_value = []
